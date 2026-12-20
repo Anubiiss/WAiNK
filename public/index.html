@@ -1270,7 +1270,7 @@
             <div class="flex items-center justify-between mb-3">
               <div>
                 <div class="text-[10px] uppercase tracking-wider text-slate-500">Market Value</div>
-                <div class="text-base font-black tabular text-white flex items-baseline flex-wrap gap-1">${formatPrice(car)}${(car.modType && car.modType !== "none") ? `<span class="text-[10px] font-black uppercase tracking-wider text-amber-200">STOCK</span>` : ``}</div>
+                <div class="text-base font-black tabular text-white">${(car.modType && car.modType !== "none" && !car.priceOverride) ? `~` : ``}${formatPrice(car)}</div>
               </div>
               <div class="text-right">
                 <div class="text-[10px] uppercase tracking-wider text-slate-500 mb-0.5">Theft Risk</div>
@@ -1284,7 +1284,8 @@
               </div>
               <div class="flex items-center justify-end gap-1.5 text-slate-200">
                 <i data-lucide="timer" class="w-3.5 h-3.5 text-cyan-400"></i>
-                <span class="font-bold tabular">${car.accel.toFixed(1)}s</span>${(car.modType && car.modType !== "none" && !car.customAccel) ? `<span class="text-[10px] font-black uppercase tracking-wider text-amber-200">STOCK</span>` : `<span class="text-[10px] text-slate-500">0–100</span>`}
+                <span class="font-bold tabular">${car.accel.toFixed(1)}s</span>
+                <span class="text-[10px] text-slate-500">0–100</span>
               </div>
             </div>
           </div>
@@ -1311,8 +1312,8 @@
       document.getElementById('modalRarityNote').textContent = car.rarityNote || r.note;
       const isModForPrice = car.modType && car.modType !== 'none';
       const priceEl = document.getElementById('modalCarPrice');
-      if (isModForPrice) {
-        priceEl.innerHTML = `${formatPrice(car)} <span class="font-black text-[11px] uppercase tracking-wider text-amber-200">STOCK</span>`;
+      if (isModForPrice && !car.priceOverride) {
+        priceEl.textContent = `~${formatPrice(car)}`;
       } else {
         priceEl.textContent = formatPrice(car);
       }
@@ -1358,9 +1359,9 @@
       }
       const accelEl = document.getElementById('modalCarAccel');
       if (isMod) {
-        const accelStockTag = !car.customAccel
-          ? ` <span class="font-black text-[11px] uppercase tracking-wider text-amber-200">STOCK</span>`
-          : ` <button type="button" onclick="resetCarAccelStock('${modalKey}')" class="text-[10px] font-semibold underline text-slate-400 hover:text-white ml-1 cursor-pointer">reset</button>`;
+        const accelStockTag = car.customAccel
+          ? ` <button type="button" onclick="resetCarAccelStock('${modalKey}')" class="text-[10px] font-semibold underline text-slate-400 hover:text-white ml-1 cursor-pointer">reset</button>`
+          : ``;
         accelEl.innerHTML = `<div class="flex items-center justify-between gap-1.5">
           <span class="truncate">${Number(car.accel).toFixed(1)} s${accelStockTag}</span>
           <button type="button" onclick="editCarAccel('${modalKey}')" title="Edit modified 0–100 time" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0 cursor-pointer">
