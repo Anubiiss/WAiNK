@@ -1094,6 +1094,50 @@
       showToast('HP reset to stock', 'bg-slate-400');
     }
 
+    function editCarAccel(uid) {
+      const target = uid === '__pending__' ? pendingSpotCar : state.garage.find(c => c.uid === uid);
+      if (!target) return;
+      const wrap = document.getElementById('modalAccelEditWrap');
+      const input = document.getElementById('modalAccelInput');
+      if (!wrap || !input) return;
+      input.value = target.customAccel ? target.customAccel : Number(target.accel).toFixed(1);
+      wrap.classList.remove('hidden');
+      input.focus();
+      input.select();
+    }
+
+    function saveCarAccel(uid) {
+      const target = uid === '__pending__' ? pendingSpotCar : state.garage.find(c => c.uid === uid);
+      const input = document.getElementById('modalAccelInput');
+      if (!target || !input) return;
+      const val = parseFloat(input.value);
+      if (!val || val < 0.5 || val > 30) {
+        showToast('Enter a valid 0–100 time (0.5–30 s).', 'bg-amber-400');
+        return;
+      }
+      const rounded = Math.round(val * 10) / 10;
+      if (target.stockAccel === undefined) target.stockAccel = target.accel;
+      target.customAccel = rounded;
+      target.accel = rounded;
+      if (uid !== '__pending__') saveState();
+      renderGarage();
+      renderProfile();
+      populateCarModal(target, uid === '__pending__' ? 'register' : 'view');
+      showToast(`Updated 0–100 to ${rounded.toFixed(1)} s`, 'bg-emerald-400');
+    }
+
+    function resetCarAccelStock(uid) {
+      const target = uid === '__pending__' ? pendingSpotCar : state.garage.find(c => c.uid === uid);
+      if (!target || target.stockAccel === undefined) return;
+      target.accel = target.stockAccel;
+      delete target.customAccel;
+      if (uid !== '__pending__') saveState();
+      renderGarage();
+      renderProfile();
+      populateCarModal(target, uid === '__pending__' ? 'register' : 'view');
+      showToast('0–100 reset to stock', 'bg-slate-400');
+    }
+
     let toastTimer = null;
     function showToast(msg, color = 'bg-emerald-400') {
       const el = document.getElementById('toast');
@@ -1226,7 +1270,7 @@
             <div class="flex items-center justify-between mb-3">
               <div>
                 <div class="text-[10px] uppercase tracking-wider text-slate-500">Market Value</div>
-                <div class="text-base font-black tabular text-white">${formatPrice(car)}</div>
+                <div class="text-base font-black tabular text-white flex items-baseline flex-wrap gap-1">${formatPrice(car)}${(car.modType && car.modType !== "none") ? `<span class="text-[10px] font-black uppercase tracking-wider text-amber-200">STOCK</span>` : ``}</div>
               </div>
               <div class="text-right">
                 <div class="text-[10px] uppercase tracking-wider text-slate-500 mb-0.5">Theft Risk</div>
@@ -1240,8 +1284,7 @@
               </div>
               <div class="flex items-center justify-end gap-1.5 text-slate-200">
                 <i data-lucide="timer" class="w-3.5 h-3.5 text-cyan-400"></i>
-                <span class="font-bold tabular">${car.accel.toFixed(1)}s</span>
-                <span class="text-[10px] text-slate-500">0–100</span>
+                <span class="font-bold tabular">${car.accel.toFixed(1)}s</span>${(car.modType && car.modType !== "none" && !car.customAccel) ? `<span class="text-[10px] font-black uppercase tracking-wider text-amber-200">STOCK</span>` : `<span class="text-[10px] text-slate-500">0–100</span>`}
               </div>
             </div>
           </div>
@@ -1266,7 +1309,13 @@
       document.getElementById('modalRarityStrip').className = `rounded-2xl p-3 mb-4 flex items-center justify-between border ${r.stripBg}`;
       document.getElementById('modalRarityTitle').textContent = r.label;
       document.getElementById('modalRarityNote').textContent = car.rarityNote || r.note;
-      document.getElementById('modalCarPrice').textContent = formatPrice(car);
+      const isModForPrice = car.modType && car.modType !== 'none';
+      const priceEl = document.getElementById('modalCarPrice');
+      if (isModForPrice) {
+        priceEl.innerHTML = `${formatPrice(car)} <span class="font-black text-[11px] uppercase tracking-wider text-amber-200">STOCK</span>`;
+      } else {
+        priceEl.textContent = formatPrice(car);
+      }
       document.getElementById('modalCarStars').innerHTML = renderStars(car.theftRisk, 'w-4 h-4') + renderTheftMethodIcon(car, 'w-5 h-5');
       const tagCtrl = document.getElementById('modalTagControls');
       if (tagCtrl) {
@@ -1307,7 +1356,24 @@
       } else {
         hpEl.textContent = car.hpLabel || `${car.hp} HP`;
       }
-      document.getElementById('modalCarAccel').textContent = `${Number(car.accel).toFixed(1)} s`;
+      const accelEl = document.getElementById('modalCarAccel');
+      if (isMod) {
+        const accelStockTag = !car.customAccel
+          ? ` <span class="font-black text-[11px] uppercase tracking-wider text-amber-200">STOCK</span>`
+          : ` <button type="button" onclick="resetCarAccelStock('${modalKey}')" class="text-[10px] font-semibold underline text-slate-400 hover:text-white ml-1 cursor-pointer">reset</button>`;
+        accelEl.innerHTML = `<div class="flex items-center justify-between gap-1.5">
+          <span class="truncate">${Number(car.accel).toFixed(1)} s${accelStockTag}</span>
+          <button type="button" onclick="editCarAccel('${modalKey}')" title="Edit modified 0–100 time" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0 cursor-pointer">
+            <i data-lucide="pencil" class="w-3 h-3 text-cyan-300"></i>
+          </button>
+        </div>
+        <div id="modalAccelEditWrap" class="hidden flex items-center gap-1.5 mt-2">
+          <input id="modalAccelInput" type="number" step="0.1" min="0.5" max="30" placeholder="sec" class="w-full bg-black/70 border border-white/20 rounded-lg px-2 py-1 text-xs text-white outline-none focus:border-cyan-400" onkeydown="if(event.key==='Enter') saveCarAccel('${modalKey}')" />
+          <button type="button" onclick="saveCarAccel('${modalKey}')" class="px-2.5 py-1 rounded-lg bg-cyan-400 text-black text-[11px] font-extrabold cursor-pointer">Save</button>
+        </div>`;
+      } else {
+        accelEl.textContent = `${Number(car.accel).toFixed(1)} s`;
+      }
       document.getElementById('modalCarMeta').textContent = car.description || 'Identified via WAiNK Vision AI.';
 
       const actions = document.getElementById('modalCarActions');
@@ -1730,8 +1796,8 @@
             added++;
           } else {
             const cur = mergedMap.get(c.uid);
-            const curScore = (cur.manualModOverride ? 1 : 0) + (cur.manualMotionOverride ? 1 : 0) + (cur.customHp ? 1 : 0);
-            const impScore = (c.manualModOverride ? 1 : 0) + (c.manualMotionOverride ? 1 : 0) + (c.customHp ? 1 : 0);
+            const curScore = (cur.manualModOverride ? 1 : 0) + (cur.manualMotionOverride ? 1 : 0) + (cur.customHp ? 1 : 0) + (cur.customAccel ? 1 : 0);
+            const impScore = (c.manualModOverride ? 1 : 0) + (c.manualMotionOverride ? 1 : 0) + (c.customHp ? 1 : 0) + (c.customAccel ? 1 : 0);
             if (impScore > curScore) mergedMap.set(c.uid, c);
           }
         });
