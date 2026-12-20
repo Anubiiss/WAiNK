@@ -50,6 +50,9 @@ app.post('/api/identify', async (req, res) => {
     '  "priceSAR": 50625,',
     '  "theftRisk": 2,',
     '  "theftMethod": "hotwire | key_clone | car_hacking",',
+    '  "inMotion": false,',
+    '  "modType": "none | drag | drift | stance",',
+    '  "carColor": "#ffffff",',
     '  "rarity": "common | uncommon | rare | epic | collectors",',
     '  "rarityNote": "Short 2-3 word rarity tag",',
     '  "description": "One concise sentence describing the vehicle."',
@@ -57,6 +60,9 @@ app.post('/api/identify', async (req, res) => {
     'Use theftRisk as an integer 1 to 5. Use priceSAR = round(priceUSD * 3.75).',
     'Pricing rule: For cars UNDER 5 years old (2022 or newer), base priceUSD and priceSAR strictly on the current USED / secondary market value rather than new MSRP. For older cars (5+ years old) and classics/collectors, estimate typical clean-example current market or auction value.',
     'theftMethod rules: "hotwire" (classic/vintage cars without modern immobilizers, typically pre-1998), "key_clone" (keyless-entry / push-button start cars vulnerable to relay/fob cloning), "car_hacking" (connected EVs, software-defined cars, or high-end exotics vulnerable to CAN-bus/digital exploits).',
+    'inMotion rule: true if the car appears to be moving/driving on a road (rolling shot, motion blur, highway/street driving, active brake/taillights in traffic); false if parked/stationary.',
+    'modType rule: "drag" (fat rear slicks/drag pack, parachute, hood exit exhaust, wheelie bars), "drift" (aggressive angle kit/livery/rear wing/track-drift stance), "stance" (extremely lowered/slammed, deep camber, stretched tires, tucked fitment/air suspension), or "none" if stock/mildly modified.',
+    'carColor rule: dominant exterior paint color as a bright, readable 6-digit hex code (e.g. "#f8fafc" for white/silver, "#ef4444" for red, "#3b82f6" for blue, "#f59e0b" for yellow/orange; for black cars use "#cbd5e1" so glowing text stays visible).',
     'Rarity rules (be generous with vintage classics):',
     '- common: Everyday modern sedans, vans, hatchbacks, economy commuters.',
     '- uncommon: Sport trims, hot hatches, entry luxury, popular performance SUVs.',
@@ -135,6 +141,33 @@ app.post('/api/identify', async (req, res) => {
       ? rawMethod
       : (year < 1998 ? 'hotwire' : year >= 2022 ? 'car_hacking' : 'key_clone');
 
+    const inMotion = Boolean(parsed.inMotion);
+    const validMods = ['none', 'drag', 'drift', 'stance'];
+    const rawMod = String(parsed.modType || 'none').toLowerCase();
+    const modType = validMods.includes(rawMod) ? rawMod : 'none';
+    const rawColor = String(parsed.carColor || '').trim();
+    const carColor = /^#[0-9a-fA-F]{6}$/.test(rawColor) ? rawColor : '#f8fafc';
+
+    const carName = String(parsed.name || 'Unknown Vehicle');
+    let description = String(parsed.description || 'Identified via WAiNK Vision AI.');
+    let priceOverride = null;
+
+    // v15.1 custom rules
+    if (/chrysler\s*300/i.test(carName)) {
+      if (rarity === 'common') rarity = 'uncommon';
+      description = "Even though it's common traffic it's a stylish and spacious full-size American sedan parked on a city street at night.";
+    }
+
+    const hexToRgb = (hex) => {
+      const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+      return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : null;
+    };
+    const rgb = hexToRgb(carColor);
+    const isRedColor = rgb && rgb[0] >= 145 && rgb[0] > rgb[1] * 1.45 && rgb[0] > rgb[2] * 1.45;
+    if (/camaro/i.test(carName) && isRedColor) {
+      priceOverride = "Daddy's money";
+    }
+
     const priceUSD = Math.max(0, Number(parsed.priceUSD) || 15000);
     const priceSAR = Number(parsed.priceSAR) || Math.round(priceUSD * 3.75);
     const hp = Math.max(30, Number(parsed.hp) || 120);
@@ -143,7 +176,7 @@ app.post('/api/identify', async (req, res) => {
       mode: 'ai',
       car: {
         id: 'ai-' + Date.now(),
-        name: String(parsed.name || 'Unknown Vehicle'),
+        name: carName,
         year,
         trim: String(parsed.trim || 'Detected Spec'),
         hp,
@@ -151,11 +184,15 @@ app.post('/api/identify', async (req, res) => {
         accel: Math.max(1.5, Number(parsed.accel) || 9.0),
         priceUSD,
         priceSAR,
+        priceOverride,
         theftRisk: Math.min(5, Math.max(1, Math.round(Number(parsed.theftRisk) || 2))),
         theftMethod,
+        inMotion,
+        modType,
+        carColor,
         rarity,
         rarityNote: String(parsed.rarityNote || 'AI Verified'),
-        description: String(parsed.description || 'Identified via wAink Vision AI.')
+        description
       }
     });
   } catch (err) {

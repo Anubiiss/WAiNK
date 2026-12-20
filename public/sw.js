@@ -1,4 +1,4 @@
-const CACHE_NAME = 'waink-shell-v14';
+const CACHE_NAME = 'waink-shell-v15.1';
 const ASSETS = [
   '/',
   '/index.html',
