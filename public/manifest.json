@@ -1,0 +1,17 @@
+{
+  "name": "wAink — Car Spotting & Garage",
+  "short_name": "wAink",
+  "description": "Spot cars, analyze market value, HP, 0-100 km/h, theft risk, and rarity in a frosted-glass garage.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070812",
+  "theme_color": "#070812",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/assets/carrera-gt.jpg",
+      "sizes": "1152x864",
+      "type": "image/jpeg"
+    }
+  ]
+}

@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>wAink — Car Spotting & Garage</title>
+    <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#070812" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+    :root {
+      --bg-base: #070812;
+      --glass-bg: rgba(255, 255, 255, 0.07);
+      --glass-bg-hover: rgba(255, 255, 255, 0.11);
+      --glass-border: rgba(255, 255, 255, 0.15);
+      --glass-strong: rgba(14, 17, 32, 0.72);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-base);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Ambient Twilight Aurora Background */
+    .aurora-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      background: radial-gradient(circle at 20% 10%, #151238 0%, #070812 60%, #05060c 100%);
+    }
+    .orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(90px);
+      opacity: 0.45;
+      animation: drift 18s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+    .orb-1 {
+      width: 520px; height: 520px;
+      top: -140px; left: -120px;
+      background: radial-gradient(circle, #ff4da6, #7c3aed 65%, transparent);
+    }
+    .orb-2 {
+      width: 480px; height: 480px;
+      bottom: -140px; right: -100px;
+      background: radial-gradient(circle, #06b6d4, #2563eb 65%, transparent);
+      animation-delay: -6s;
+      animation-duration: 22s;
+    }
+    .orb-3 {
+      width: 380px; height: 380px;
+      top: 42%; left: 52%;
+      background: radial-gradient(circle, #f59e0b, #ec4899 70%, transparent);
+      opacity: 0.24;
+      animation-delay: -11s;
+      animation-duration: 26s;
+    }
+    @keyframes drift {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(40px, -30px) scale(1.08); }
+      100% { transform: translate(-30px, 35px) scale(0.95); }
+    }
+
+    /* Frosted Glass Utilities */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    .glass-strong {
+      background: var(--glass-strong);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    /* Rarity Tier Emphasized Styling */
+    .rarity-common {
+      border-color: rgba(148, 163, 184, 0.35);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .rarity-uncommon {
+      border-color: rgba(16, 185, 129, 0.5);
+      box-shadow: 0 10px 30px rgba(16, 185, 129, 0.14), inset 0 1px 0 rgba(110, 231, 183, 0.25);
+    }
+    .rarity-rare {
+      border-color: rgba(59, 130, 246, 0.6);
+      box-shadow: 0 12px 34px rgba(59, 130, 246, 0.22), inset 0 1px 0 rgba(147, 197, 253, 0.35);
+    }
+    .rarity-epic {
+      border-color: rgba(192, 132, 252, 0.7);
+      box-shadow: 0 14px 40px rgba(168, 85, 247, 0.3), inset 0 1px 0 rgba(233, 213, 255, 0.45);
+    }
+    .rarity-collectors {
+      position: relative;
+      border: 1.5px solid rgba(251, 191, 36, 0.85);
+      box-shadow: 0 16px 46px rgba(245, 158, 11, 0.32), 0 0 24px rgba(236, 72, 153, 0.22), inset 0 1px 0 rgba(254, 240, 138, 0.65);
+    }
+    .rarity-collectors::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(115deg, transparent 25%, rgba(254, 240, 138, 0.16) 45%, rgba(244, 114, 182, 0.12) 55%, transparent 75%);
+      background-size: 240% 240%;
+      animation: foilShimmer 4.5s ease-in-out infinite;
+    }
+    @keyframes foilShimmer {
+      0% { background-position: 180% 0; }
+      100% { background-position: -80% 0; }
+    }
+
+    /* Card Hover Lift */
+    .car-card {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+    }
+    .car-card:hover {
+      transform: translateY(-4px) scale(1.01);
+    }
+
+    /* Page Transitions */
+    .page-section {
+      display: none;
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    .page-section.active {
+      display: block;
+      animation: pageIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes pageIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Floating Navigation Pill */
+    .floating-nav {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      padding: 6px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .nav-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 9999px;
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(248, 250, 252, 0.65);
+      transition: color 0.25s ease, background 0.25s ease, transform 0.2s ease;
+      cursor: pointer;
+      white-space: nowrap;
+      border: none;
+      background: transparent;
+    }
+    .nav-btn:hover { color: #ffffff; }
+    .nav-btn.active {
+      color: #ffffff;
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.55), rgba(124, 58, 237, 0.55));
+      box-shadow: 0 4px 18px rgba(236, 72, 153, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+
+    /* Scanner Laser Animation */
+    @keyframes scanSweep {
+      0% { top: 4%; opacity: 0.9; }
+      50% { top: 92%; opacity: 1; }
+      100% { top: 4%; opacity: 0.9; }
+    }
+    .scan-laser {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #22d3ee, #f472b6, transparent);
+      box-shadow: 0 0 18px #22d3ee, 0 0 32px #f472b6;
+      animation: scanSweep 1.6s ease-in-out infinite;
+    }
+    @keyframes spinSlow {
+      to { transform: rotate(360deg); }
+    }
+    .spin-slow { animation: spinSlow 1.4s linear infinite; }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(5, 6, 15, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .modal-backdrop.open {
+      display: flex;
+      opacity: 1;
+    }
+    .modal-card {
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      transform: scale(0.95) translateY(8px);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-backdrop.open .modal-card {
+      transform: scale(1) translateY(0);
+    }
+
+    /* Hide Scrollbar Nicely */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-pink-500/40">
+
+  <!-- Animated Ambient Background -->
+  <div class="aurora-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="glass-strong rounded-full px-5 py-2.5 text-sm font-medium flex items-center gap-2.5 shadow-2xl">
+    <span id="toastIcon" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastMsg">Notification</span>
+  </div>
+
+  <!-- Main Container -->
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-28">
+
+    <!-- Top Glass Header -->
+    <header class="glass rounded-2xl px-4 sm:px-5 py-3 mb-6 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchPage('garage')">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-pink-500 via-purple-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-pink-500/25">
+          <i data-lucide="aperture" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="leading-tight">
+          <div class="flex items-center gap-1.5">
+            <span class="font-black text-lg tracking-tight bg-gradient-to-r from-white via-pink-100 to-cyan-200 bg-clip-text text-transparent">wAink</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-white/10 text-cyan-200 border border-white/10">V6</span>
+          </div>
+          <p class="text-[11px] text-slate-300/80 hidden sm:block">AI Street Car Scanner & Garage</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <button onclick="openShareTop5()" class="glass-pill hover:bg-white/15 transition px-3 sm:px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 text-pink-100 cursor-pointer">
+          <i data-lucide="share-2" class="w-3.5 h-3.5 text-pink-400"></i>
+          <span class="hidden sm:inline">Top 5 Share</span>
+          <span class="sm:hidden">Top 5</span>
+        </button>
+        <button id="headerAuthBtn" onclick="handleHeaderAuthClick()" class="glass-pill hover:bg-white/15 transition pl-1.5 pr-3 py-1 rounded-full flex items-center gap-2 cursor-pointer">
+          <div id="headerAvatar" class="w-7 h-7 rounded-full bg-gradient-to-br from-cyan-400 to-violet-500 flex items-center justify-center text-xs font-bold">G</div>
+          <span id="headerUserName" class="text-xs font-semibold text-white/90 max-w-[90px] truncate">Sign In</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ================================================================ -->
+    <!-- PAGE 1: GARAGE                                                    -->
+    <!-- ================================================================ -->
+    <section id="page-garage" class="page-section active">
+      <!-- Garage Summary Banner -->
+      <div class="glass rounded-3xl p-5 sm:p-6 mb-5">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-widest text-cyan-300/90 mb-1">Personal Collection</p>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">My Garage</h1>
+            <p id="garageSubtitle" class="text-sm text-slate-300/80 mt-1">5 spotted vehicles · Ranked by rarity & market value</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="glass-pill rounded-2xl px-4 py-2.5">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400">Garage Value</div>
+              <div id="totalValueDisplay" class="text-lg sm:text-xl font-extrabold tabular text-white">SAR 0</div>
+            </div>
+            <button onclick="openShareTop5()" class="rounded-2xl px-4 py-3 font-bold text-xs sm:text-sm bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 hover:brightness-110 transition shadow-lg shadow-pink-500/25 flex items-center gap-2 cursor-pointer">
+              <i data-lucide="trophy" class="w-4 h-4"></i>
+              Share Top 5
+            </button>
+          </div>
+        </div>
+
+        <!-- Rarity Distribution Bar -->
+        <div class="mt-5 pt-4 border-t border-white/10">
+          <div class="flex items-center justify-between text-[11px] text-slate-300/80 mb-2">
+            <span class="font-semibold uppercase tracking-wider">Rarity Mix</span>
+            <span id="collectorCountText" class="tabular">1 Collector's Item</span>
+          </div>
+          <div id="rarityBar" class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden flex gap-0.5"></div>
+          <div id="rarityLegend" class="flex flex-wrap gap-x-4 gap-y-1.5 mt-2.5 text-[11px] text-slate-300/90"></div>
+        </div>
+      </div>
+
+      <!-- Filter & Sort Controls -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
+        <div id="rarityFilters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <!-- Injected by JS -->
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-slate-400"></i>
+          <select id="sortSelect" onchange="renderGarage()" class="glass-pill rounded-xl px-3 py-2 text-xs font-semibold text-white bg-slate-900/60 outline-none cursor-pointer">
+            <option value="rarity" class="bg-slate-900">Sort: Rarity Tier</option>
+            <option value="price" class="bg-slate-900">Sort: Market Price</option>
+            <option value="hp" class="bg-slate-900">Sort: Horsepower</option>
+            <option value="accel" class="bg-slate-900">Sort: Fastest 0–100</option>
+            <option value="recent" class="bg-slate-900">Sort: Recently Spotted</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Garage Grid -->
+      <div id="garageGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"></div>
+
+      <!-- Empty State -->
+      <div id="garageEmpty" class="hidden glass rounded-3xl p-10 text-center">
+        <div class="w-14 h-14 rounded-2xl bg-white/10 mx-auto flex items-center justify-center mb-3">
+          <i data-lucide="car" class="w-7 h-7 text-slate-400"></i>
+        </div>
+        <h3 class="font-bold text-lg">No cars match this filter</h3>
+        <p class="text-sm text-slate-400 mt-1 mb-4">Spot a new ride on the camera tab or clear your filter.</p>
+        <button onclick="setRarityFilter('all')" class="glass-pill px-4 py-2 rounded-xl text-xs font-semibold hover:bg-white/15 cursor-pointer">Show All Cars</button>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- PAGE 2: SPOT / CAMERA                                             -->
+    <!-- ================================================================ -->
+    <section id="page-spot" class="page-section">
+      <div class="glass rounded-3xl p-4 sm:p-6 mb-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-widest text-pink-300/90 mb-0.5">wAink Vision Lens</p>
+            <h1 class="text-2xl font-extrabold tracking-tight">Spot a Car</h1>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="toggleCameraBtn" onclick="toggleCamera()" class="glass-pill hover:bg-white/15 transition px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="video" class="w-3.5 h-3.5 text-cyan-300"></i>
+              <span id="toggleCameraLabel">Enable Live Camera</span>
+            </button>
+            <label class="glass-pill hover:bg-white/15 transition px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5 text-pink-300"></i>
+              <span>Upload Photo</span>
+              <input id="photoUploadInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Viewfinder Area -->
+        <div id="viewfinder" class="relative w-full aspect-[4/3] sm:aspect-[16/9] max-h-[430px] rounded-2xl overflow-hidden bg-slate-950/70 border border-white/15 flex items-center justify-center">
+          <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+          <img id="previewImage" src="" alt="Car preview" class="w-full h-full object-cover hidden" />
+
+          <!-- Idle Placeholder -->
+          <div id="cameraIdle" class="text-center px-6 py-8 max-w-md">
+            <div class="w-16 h-16 rounded-3xl mx-auto mb-4 bg-gradient-to-br from-pink-500/25 to-cyan-500/25 border border-white/15 flex items-center justify-center">
+              <i data-lucide="scan-line" class="w-8 h-8 text-cyan-300"></i>
+            </div>
+            <h3 class="font-bold text-base sm:text-lg">Ready to Scan</h3>
+            <p class="text-xs sm:text-sm text-slate-300/80 mt-1.5">Turn on your live camera, upload a car photo, or pick a street target below to run instant wAink recognition.</p>
+          </div>
+
+          <!-- Viewfinder Corner Brackets HUD -->
+          <div class="pointer-events-none absolute inset-4 sm:inset-6">
+            <div class="absolute top-0 left-0 w-7 h-7 border-t-2 border-l-2 border-cyan-400/80 rounded-tl-lg"></div>
+            <div class="absolute top-0 right-0 w-7 h-7 border-t-2 border-r-2 border-cyan-400/80 rounded-tr-lg"></div>
+            <div class="absolute bottom-0 left-0 w-7 h-7 border-b-2 border-l-2 border-pink-400/80 rounded-bl-lg"></div>
+            <div class="absolute bottom-0 right-0 w-7 h-7 border-b-2 border-r-2 border-pink-400/80 rounded-br-lg"></div>
+            <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1 flex items-center gap-1.5 glass-strong px-2.5 py-1 rounded-full text-[10px] font-bold tracking-widest uppercase text-cyan-200">
+              <span id="hudDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span id="hudLabel">STANDBY</span>
+            </div>
+          </div>
+
+          <!-- Scanning Overlay (Hidden until scanning) -->
+          <div id="scanOverlay" class="hidden absolute inset-0 bg-slate-950/65 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
+            <div class="scan-laser"></div>
+            <div class="relative w-20 h-20 mb-4 flex items-center justify-center">
+              <div class="absolute inset-0 rounded-full border-2 border-white/15"></div>
+              <div class="absolute inset-0 rounded-full border-2 border-t-cyan-400 border-r-pink-500 border-b-transparent border-l-transparent spin-slow"></div>
+              <i data-lucide="sparkles" class="w-7 h-7 text-white"></i>
+            </div>
+            <div class="text-base font-extrabold tracking-tight" id="scanStageTitle">Analyzing Vehicle...</div>
+            <div class="text-xs text-cyan-200/90 mt-1" id="scanStageSub">Extracting chassis silhouette & aero profile</div>
+            <div class="w-52 h-1.5 rounded-full bg-white/15 overflow-hidden mt-4">
+              <div id="scanProgressBar" class="h-full bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-500 transition-all duration-300" style="width: 12%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shutter Controls -->
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-3">
+          <button id="shutterBtn" onclick="triggerShutter()" class="px-6 py-3 rounded-2xl font-bold text-sm bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 hover:brightness-110 transition shadow-xl shadow-purple-500/25 flex items-center gap-2 cursor-pointer">
+            <i data-lucide="camera" class="w-4 h-4"></i>
+            Capture & Identify
+          </button>
+          <button onclick="spotRandomCar()" class="glass-pill hover:bg-white/15 transition px-4 py-3 rounded-2xl text-sm font-semibold flex items-center gap-2 cursor-pointer">
+            <i data-lucide="shuffle" class="w-4 h-4 text-amber-300"></i>
+            Surprise Spot
+          </button>
+        </div>
+      </div>
+
+      <!-- Sample Street Targets -->
+      <div class="glass rounded-3xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="font-bold text-sm sm:text-base">Street Targets (Instant Scan)</h2>
+            <p class="text-[11px] text-slate-400">Tap any vehicle below to test recognition, rarity reveal, and registration</p>
+          </div>
+          <span class="text-[11px] text-cyan-300 font-semibold px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/20">6 Models</span>
+        </div>
+        <div id="sampleTargetsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- PAGE 3: PROFILE                                                   -->
+    <!-- ================================================================ -->
+    <section id="page-profile" class="page-section">
+      <!-- Account Card -->
+      <div class="glass rounded-3xl p-5 sm:p-6 mb-5">
+        <div id="profileSignedOut" class="flex flex-col sm:flex-row items-center justify-between gap-5">
+          <div class="flex items-center gap-4 text-center sm:text-left flex-col sm:flex-row">
+            <div class="w-16 h-16 rounded-3xl bg-gradient-to-br from-pink-500 via-purple-500 to-cyan-400 flex items-center justify-center shadow-xl">
+              <i data-lucide="user-round" class="w-8 h-8 text-white"></i>
+            </div>
+            <div>
+              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Sign in to wAink</h1>
+              <p class="text-sm text-slate-300/80 mt-0.5 max-w-md">Connect your Google account to save your personal garage profile, rarity badges, and Top 5 share card.</p>
+            </div>
+          </div>
+          <button onclick="openGoogleSignIn()" class="bg-white text-slate-900 hover:bg-slate-100 transition font-bold text-sm px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 shrink-0 cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+            </svg>
+            Continue with Google
+          </button>
+        </div>
+
+        <div id="profileSignedIn" class="hidden flex-col sm:flex-row items-center justify-between gap-5">
+          <div class="flex items-center gap-4 text-center sm:text-left flex-col sm:flex-row">
+            <div id="profileAvatar" class="w-16 h-16 rounded-3xl bg-gradient-to-br from-cyan-400 to-violet-600 flex items-center justify-center text-2xl font-black shadow-xl border border-white/25">A</div>
+            <div>
+              <div class="flex items-center justify-center sm:justify-start gap-2">
+                <h1 id="profileName" class="text-xl sm:text-2xl font-extrabold tracking-tight">Alex Rivera</h1>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1">
+                  <i data-lucide="badge-check" class="w-3 h-3"></i> Verified
+                </span>
+              </div>
+              <p id="profileEmail" class="text-sm text-slate-300/80">alex.rivera@gmail.com</p>
+              <p class="text-[11px] text-slate-400 mt-1">Signed in locally (demo Google session)</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button onclick="openShareTop5()" class="glass-pill hover:bg-white/15 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="share-2" class="w-3.5 h-3.5 text-pink-400"></i>
+              Share Top 5
+            </button>
+            <button onclick="signOut()" class="glass-pill hover:bg-rose-500/20 hover:border-rose-400/30 text-rose-200 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Driver Stats Grid -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5">
+        <div class="glass rounded-2xl p-4">
+          <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
+            <span>Cars Spotted</span>
+            <i data-lucide="car-front" class="w-4 h-4 text-cyan-300"></i>
+          </div>
+          <div id="statCount" class="text-2xl font-black tabular">0</div>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
+            <span>Collector Score</span>
+            <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
+          </div>
+          <div id="statScore" class="text-2xl font-black tabular">0</div>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
+            <span>Peak Power</span>
+            <i data-lucide="gauge" class="w-4 h-4 text-pink-400"></i>
+          </div>
+          <div id="statPeakHp" class="text-2xl font-black tabular">0 HP</div>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
+            <span>Fastest 0–100</span>
+            <i data-lucide="timer" class="w-4 h-4 text-emerald-300"></i>
+          </div>
+          <div id="statFastest" class="text-2xl font-black tabular">— s</div>
+        </div>
+      </div>
+
+      <!-- Rarity Collection Progress & Preferences -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="glass rounded-3xl p-5">
+          <h2 class="font-bold text-base mb-1">Rarity Progress</h2>
+          <p class="text-xs text-slate-400 mb-4">Collect every tier to unlock Master Spotter status</p>
+          <div id="rarityProgressList" class="space-y-3"></div>
+        </div>
+
+        <div class="glass rounded-3xl p-5 flex flex-col justify-between gap-4">
+          <div>
+            <h2 class="font-bold text-base mb-1">App Preferences</h2>
+            <p class="text-xs text-slate-400 mb-4">Display market prices and manage demo data</p>
+
+            <div class="glass-pill rounded-2xl p-3.5 flex items-center justify-between mb-3">
+              <div>
+                <div class="text-sm font-semibold">Market Currency</div>
+                <div class="text-[11px] text-slate-400">Switch between SAR and USD</div>
+              </div>
+              <div class="flex items-center bg-black/30 p-1 rounded-xl border border-white/10">
+                <button id="currSAR" onclick="setCurrency('SAR')" class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer">SAR</button>
+                <button id="currUSD" onclick="setCurrency('USD')" class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer">USD</button>
+              </div>
+            </div>
+
+            <div class="glass-pill rounded-2xl p-3.5 flex items-center justify-between">
+              <div>
+                <div class="text-sm font-semibold">Demo Account Note</div>
+                <div class="text-[11px] text-slate-400">Google login & garage save locally in your browser.</div>
+              </div>
+              <i data-lucide="shield-check" class="w-5 h-5 text-cyan-300 shrink-0"></i>
+            </div>
+          </div>
+
+          <button onclick="resetDemoGarage()" class="glass-pill hover:bg-white/15 transition w-full py-2.5 rounded-xl text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            Reset Starter Garage
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- FLOATING GLASS NAVIGATION BAR -->
+  <nav class="floating-nav glass-strong" aria-label="Primary Navigation">
+    <button id="nav-garage" class="nav-btn active" onclick="switchPage('garage')">
+      <i data-lucide="layout-grid" class="w-4 h-4"></i>
+      <span>Garage</span>
+    </button>
+    <button id="nav-spot" class="nav-btn" onclick="switchPage('spot')">
+      <i data-lucide="camera" class="w-4 h-4"></i>
+      <span>Spot</span>
+    </button>
+    <button id="nav-profile" class="nav-btn" onclick="switchPage('profile')">
+      <i data-lucide="user" class="w-4 h-4"></i>
+      <span>Profile</span>
+    </button>
+  </nav>
+
+  <!-- ================================================================ -->
+  <!-- MODAL: GOOGLE SIGN-IN                                             -->
+  <!-- ================================================================ -->
+  <div id="modal-auth" class="modal-backdrop" onclick="if(event.target===this) closeModal('modal-auth')">
+    <div class="modal-card max-w-sm glass-strong rounded-3xl p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <svg class="w-5 h-5" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          <span class="font-bold text-base">Sign in with Google</span>
+        </div>
+        <button onclick="closeModal('modal-auth')" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-300/80 mb-4">Choose an account to continue to <span class="font-semibold text-white">wAink</span> (simulated local Google login for preview).</p>
+
+      <div id="realGoogleBtnWrap" class="hidden flex justify-center mb-4"></div>
+      <div id="authAccounts" class="space-y-2 mb-4">
+        <button onclick="performSignIn('Alex Rivera', 'alex.rivera@gmail.com', 'A')" class="w-full glass-pill hover:bg-white/15 transition rounded-2xl p-3 flex items-center gap-3 text-left cursor-pointer">
+          <div class="w-10 h-10 rounded-full bg-gradient-to-br from-pink-500 to-amber-400 flex items-center justify-center font-bold">A</div>
+          <div class="min-w-0">
+            <div class="text-sm font-bold truncate">Alex Rivera</div>
+            <div class="text-xs text-slate-400 truncate">alex.rivera@gmail.com</div>
+          </div>
+        </button>
+        <button onclick="performSignIn('Faisal Al-Harbi', 'faisal.spotter@gmail.com', 'F')" class="w-full glass-pill hover:bg-white/15 transition rounded-2xl p-3 flex items-center gap-3 text-left cursor-pointer">
+          <div class="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center font-bold">F</div>
+          <div class="min-w-0">
+            <div class="text-sm font-bold truncate">Faisal Al-Harbi</div>
+            <div class="text-xs text-slate-400 truncate">faisal.spotter@gmail.com</div>
+          </div>
+        </button>
+      </div>
+
+      <div id="authCustomForm" class="pt-3 border-t border-white/10">
+        <label class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Or enter your email</label>
+        <div class="flex gap-2 mt-1.5">
+          <input id="customEmailInput" type="email" placeholder="you@gmail.com" class="flex-1 glass-pill rounded-xl px-3 py-2 text-xs text-white placeholder-slate-400 outline-none focus:border-cyan-400/60" />
+          <button onclick="submitCustomSignIn()" class="px-3.5 py-2 rounded-xl bg-white text-slate-900 font-bold text-xs hover:bg-slate-200 cursor-pointer">Go</button>
+        </div>
+      </div>
+
+      <div id="authLoading" class="hidden py-8 text-center">
+        <div class="w-10 h-10 rounded-full border-2 border-white/20 border-t-cyan-400 border-r-pink-500 mx-auto mb-3 spin-slow"></div>
+        <div class="text-sm font-semibold">Connecting Google Account...</div>
+        <div class="text-xs text-slate-400 mt-1">Syncing garage & rarity badges</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================ -->
+  <!-- MODAL: SPOT RESULT / CAR DETAIL                                   -->
+  <!-- ================================================================ -->
+  <div id="modal-car" class="modal-backdrop" onclick="if(event.target===this) closeModal('modal-car')">
+    <div id="modal-car-card" class="modal-card max-w-md glass-strong rounded-3xl overflow-hidden border">
+      <div class="relative aspect-[4/3] w-full bg-slate-950">
+        <img id="modalCarImg" src="" alt="" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/15 to-transparent"></div>
+        <button onclick="closeModal('modal-car')" class="absolute top-3 right-3 w-8 h-8 rounded-full glass-strong flex items-center justify-center hover:bg-white/20 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+        <div id="modalCarRarityBadge" class="absolute top-3 left-3"></div>
+        <div class="absolute bottom-3 left-4 right-4">
+          <p id="modalCarTag" class="text-[11px] font-bold uppercase tracking-widest text-cyan-300"></p>
+          <h2 id="modalCarName" class="text-2xl font-black tracking-tight leading-tight">Car Name</h2>
+        </div>
+      </div>
+
+      <div class="p-5">
+        <!-- Rarity Emphasis Strip -->
+        <div id="modalRarityStrip" class="rounded-2xl p-3 mb-4 flex items-center justify-between border">
+          <div>
+            <div class="text-[10px] uppercase tracking-widest opacity-80 font-bold">Rarity Classification</div>
+            <div id="modalRarityTitle" class="text-sm font-extrabold"></div>
+          </div>
+          <div id="modalRarityNote" class="text-[11px] font-semibold opacity-90 text-right"></div>
+        </div>
+
+        <!-- Specs Grid -->
+        <div class="grid grid-cols-2 gap-2.5 mb-4">
+          <div class="glass-pill rounded-2xl p-3">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Market Price</div>
+            <div id="modalCarPrice" class="text-base font-extrabold tabular mt-0.5">—</div>
+          </div>
+          <div class="glass-pill rounded-2xl p-3">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Theft Risk</div>
+            <div id="modalCarStars" class="flex items-center gap-0.5 mt-1"></div>
+          </div>
+          <div class="glass-pill rounded-2xl p-3">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Horsepower</div>
+            <div id="modalCarHp" class="text-base font-extrabold tabular mt-0.5">— HP</div>
+          </div>
+          <div class="glass-pill rounded-2xl p-3">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">0–100 km/h</div>
+            <div id="modalCarAccel" class="text-base font-extrabold tabular mt-0.5">— s</div>
+          </div>
+        </div>
+
+        <p id="modalCarMeta" class="text-xs text-slate-300/80 mb-4"></p>
+
+        <div id="modalCarActions" class="flex items-center gap-2.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================ -->
+  <!-- MODAL: SHARE TOP 5                                                -->
+  <!-- ================================================================ -->
+  <div id="modal-share" class="modal-backdrop" onclick="if(event.target===this) closeModal('modal-share')">
+    <div class="modal-card max-w-md glass-strong rounded-3xl p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-lg font-extrabold tracking-tight flex items-center gap-2">
+            <i data-lucide="trophy" class="w-5 h-5 text-amber-300"></i>
+            Top 5 Garage
+          </h2>
+          <p class="text-[11px] text-slate-400">Shareable showcase card</p>
+        </div>
+        <button onclick="closeModal('modal-share')" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Rank Selector -->
+      <div class="flex items-center gap-1.5 mb-3 overflow-x-auto no-scrollbar">
+        <button onclick="setTop5Sort('rarity')" id="t5-rarity" class="glass-pill px-3 py-1 rounded-full text-[11px] font-semibold cursor-pointer">Rarity</button>
+        <button onclick="setTop5Sort('price')" id="t5-price" class="glass-pill px-3 py-1 rounded-full text-[11px] font-semibold cursor-pointer">Price</button>
+        <button onclick="setTop5Sort('hp')" id="t5-hp" class="glass-pill px-3 py-1 rounded-full text-[11px] font-semibold cursor-pointer">HP</button>
+        <button onclick="setTop5Sort('accel')" id="t5-accel" class="glass-pill px-3 py-1 rounded-full text-[11px] font-semibold cursor-pointer">0–100</button>
+      </div>
+
+      <!-- Visual Share Card -->
+      <div class="rounded-2xl p-4 bg-gradient-to-br from-[#1b1136] via-[#0e152f] to-[#081f2c] border border-white/20 shadow-2xl mb-4">
+        <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-white/10">
+          <div>
+            <div class="text-xs font-black tracking-wide bg-gradient-to-r from-pink-300 to-cyan-300 bg-clip-text text-transparent">wAink · TOP 5 GARAGE</div>
+            <div id="shareCardOwner" class="text-[11px] text-slate-300/80">Guest Spotter</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Combined</div>
+            <div id="shareCardTotal" class="text-sm font-extrabold tabular text-white">SAR 0</div>
+          </div>
+        </div>
+        <div id="shareTop5List" class="space-y-2"></div>
+      </div>
+
+      <!-- Actions -->
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="copyTop5Text()" class="glass-pill hover:bg-white/15 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+          <i data-lucide="copy" class="w-3.5 h-3.5 text-cyan-300"></i>
+          Copy
+        </button>
+        <button onclick="nativeShareTop5()" class="glass-pill hover:bg-white/15 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+          <i data-lucide="send" class="w-3.5 h-3.5 text-pink-300"></i>
+          Share
+        </button>
+        <button onclick="downloadTop5Image()" class="py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-pink-500 to-cyan-500 hover:brightness-110 flex items-center justify-center gap-1.5 cursor-pointer">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          PNG
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==================================================================
+       RARITY DEFINITIONS & GROUNDED VEHICLE CATALOG
+       ================================================================== */
+    const RARITIES = {
+      common: {
+        label: 'Common',
+        rank: 1,
+        score: 100,
+        cardClass: 'rarity-common',
+        badgeBg: 'bg-slate-500/25 border-slate-300/40 text-slate-100',
+        stripBg: 'bg-slate-500/15 border-slate-300/30 text-slate-100',
+        barColor: '#94a3b8',
+        note: 'Everyday Sighting'
+      },
+      uncommon: {
+        label: 'Uncommon',
+        rank: 2,
+        score: 250,
+        cardClass: 'rarity-uncommon',
+        badgeBg: 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200',
+        stripBg: 'bg-emerald-500/15 border-emerald-400/40 text-emerald-100',
+        barColor: '#10b981',
+        note: 'Street Standout'
+      },
+      rare: {
+        label: 'Rare',
+        rank: 3,
+        score: 500,
+        cardClass: 'rarity-rare',
+        badgeBg: 'bg-blue-500/25 border-blue-400/60 text-blue-200',
+        stripBg: 'bg-blue-500/15 border-blue-400/45 text-blue-100',
+        barColor: '#3b82f6',
+        note: 'Enthusiast Icon'
+      },
+      epic: {
+        label: 'Epic',
+        rank: 4,
+        score: 1000,
+        cardClass: 'rarity-epic',
+        badgeBg: 'bg-purple-500/30 border-purple-300/70 text-purple-100',
+        stripBg: 'bg-purple-500/20 border-purple-300/55 text-purple-100',
+        barColor: '#c084fc',
+        note: 'Supercar Tier'
+      },
+      collectors: {
+        label: "Collector's Item",
+        rank: 5,
+        score: 2500,
+        cardClass: 'rarity-collectors',
+        badgeBg: 'bg-gradient-to-r from-amber-400/35 to-pink-500/35 border-amber-300/85 text-amber-100',
+        stripBg: 'bg-gradient-to-r from-amber-500/20 to-pink-500/20 border-amber-300/65 text-amber-100',
+        barColor: 'linear-gradient(90deg, #fbbf24, #ec4899)',
+        note: '1 of 1,270 · Grail'
+      }
+    };
+
+    const CAR_CATALOG = [
+      {
+        id: 'carrera-gt',
+        name: 'Porsche Carrera GT',
+        year: 2005,
+        trim: '5.7L Naturally Aspirated V10',
+        hp: 603,
+        hpLabel: '603 HP (612 PS)',
+        accel: 3.9,
+        priceSAR: 5625000,
+        priceUSD: 1500000,
+        theftRisk: 5,
+        rarity: 'collectors',
+        rarityNote: '1,270 Hand-Assembled',
+        image: "/assets/carrera-gt.jpg",
+        description: 'Carbon monocoque chassis, 6-speed manual ceramic clutch, derived from Porsche\'s LMP 2000 program.'
+      },
+      {
+        id: 'revuelto',
+        name: 'Lamborghini Revuelto',
+        year: 2026,
+        trim: '6.5L Hybrid V12 AWD',
+        hp: 1001,
+        hpLabel: '1,001 HP',
+        accel: 2.5,
+        priceSAR: 3000000,
+        priceUSD: 800000,
+        theftRisk: 5,
+        rarity: 'epic',
+        rarityNote: 'V12 Flagship',
+        image: "/assets/revuelto.jpg",
+        description: 'Plug-in hybrid V12 supercar with three electric motors delivering razor-sharp 2.5s sprints to 100 km/h.'
+      },
+      {
+        id: 'gt3-rs',
+        name: 'Porsche 911 GT3 RS',
+        year: 2025,
+        trim: '992 · 4.0L Flat-6',
+        hp: 518,
+        hpLabel: '518 HP (525 PS)',
+        accel: 3.2,
+        priceSAR: 1070500,
+        priceUSD: 285467,
+        theftRisk: 4,
+        rarity: 'rare',
+        rarityNote: 'Track Allocation',
+        image: "/assets/gt3-rs.jpg",
+        description: 'Active DRS rear wing, 9,000 rpm redline, and extensive carbon-fiber aero engineered for Nürburgring pace.'
+      },
+      {
+        id: 'skyline-r34',
+        name: 'Nissan Skyline GT-R',
+        year: 2001,
+        trim: 'R34 V-Spec II · RB26DETT',
+        hp: 276,
+        hpLabel: '276 HP (280 PS factory)',
+        accel: 4.8,
+        priceSAR: 720270,
+        priceUSD: 192072,
+        theftRisk: 5,
+        rarity: 'rare',
+        rarityNote: 'JDM Legend',
+        image: "/assets/skyline-r34.jpg",
+        description: 'Iconic Bayside Blue V-Spec II featuring ATTESA E-TS Pro AWD, carbon hood with NACA duct, and 6-speed Getrag manual.'
+      },
+      {
+        id: 'bmw-m4',
+        name: 'BMW M4 Competition',
+        year: 2024,
+        trim: 'G82 · 3.0L Twin-Turbo I6',
+        hp: 510,
+        hpLabel: '510 HP',
+        accel: 3.9,
+        priceSAR: 517500,
+        priceUSD: 138000,
+        theftRisk: 3,
+        rarity: 'uncommon',
+        rarityNote: 'Performance Coupe',
+        image: "/assets/bmw-m4.jpg",
+        description: 'Finished in Isle of Man Green with carbon roof, red M Compound brakes, and everyday twin-turbo punch.'
+      },
+      {
+        id: 'toyota-gr86',
+        name: 'Toyota GR86',
+        year: 2024,
+        trim: '2.4L Boxer-4 RWD',
+        hp: 233,
+        hpLabel: '233 HP',
+        accel: 6.3,
+        priceSAR: 130410,
+        priceUSD: 34776,
+        theftRisk: 2,
+        rarity: 'common',
+        rarityNote: 'Daily Sports Coupe',
+        image: "/assets/toyota-gr86.jpg",
+        description: 'Lightweight 1,285 kg rear-wheel-drive coupe tuned for balanced canyon driving and accessible thrills.'
+      }
+    ];
+
+    /* ==================================================================
+       STATE & PERSISTENCE
+       ================================================================== */
+    const STORAGE_KEY = 'waink_app_state_v1';
+
+    function defaultGarage() {
+      const now = Date.now();
+      return [
+        { ...CAR_CATALOG[0], uid: 'seed-1', spottedAt: now - 3600000 * 12 },
+        { ...CAR_CATALOG[1], uid: 'seed-2', spottedAt: now - 3600000 * 9 },
+        { ...CAR_CATALOG[2], uid: 'seed-3', spottedAt: now - 3600000 * 6 },
+        { ...CAR_CATALOG[4], uid: 'seed-4', spottedAt: now - 3600000 * 3 },
+        { ...CAR_CATALOG[5], uid: 'seed-5', spottedAt: now - 3600000 * 1 }
+      ];
+    }
+
+    let state = {
+      user: null,
+      currency: 'SAR',
+      rarityFilter: 'all',
+      top5Sort: 'rarity',
+      garage: defaultGarage()
+    };
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && Array.isArray(parsed.garage)) {
+          state = { ...state, ...parsed };
+        }
+      }
+    } catch (e) {}
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    let cameraStream = null;
+    let isScanning = false;
+    let pendingSpotCar = null;
+
+    /* ==================================================================
+       HELPERS
+       ================================================================== */
+    function formatPrice(car) {
+      if (state.currency === 'USD') {
+        return '$' + Math.round(car.priceUSD).toLocaleString('en-US');
+      }
+      return 'SAR ' + Math.round(car.priceSAR).toLocaleString('en-US');
+    }
+
+    function formatValue(sarAmount) {
+      if (state.currency === 'USD') {
+        return '$' + Math.round(sarAmount / 3.75).toLocaleString('en-US');
+      }
+      return 'SAR ' + Math.round(sarAmount).toLocaleString('en-US');
+    }
+
+    function renderStars(count, size = 'w-3.5 h-3.5') {
+      let html = '';
+      for (let i = 1; i <= 5; i++) {
+        const active = i <= count;
+        html += `<svg class="${size} ${active ? 'text-amber-400 fill-amber-400' : 'text-white/20 fill-white/10'}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+      }
+      return html;
+    }
+
+    function rarityBadgeHTML(rarityKey, compact = false) {
+      const r = RARITIES[rarityKey] || RARITIES.common;
+      const pad = compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-[11px]';
+      return `<span class="inline-flex items-center gap-1 rounded-full border font-extrabold uppercase tracking-wider backdrop-blur-md ${pad} ${r.badgeBg}">
+        <span class="w-1.5 h-1.5 rounded-full" style="background:${r.barColor}"></span>
+        ${r.label}
+      </span>`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg, color = 'bg-emerald-400') {
+      const el = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').className = `w-2 h-2 rounded-full ${color}`;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    /* ==================================================================
+       NAVIGATION
+       ================================================================== */
+    function switchPage(page) {
+      ['garage', 'spot', 'profile'].forEach(p => {
+        document.getElementById(`page-${p}`).classList.toggle('active', p === page);
+        document.getElementById(`nav-${p}`).classList.toggle('active', p === page);
+      });
+      if (page !== 'spot' && cameraStream) {
+        stopCamera();
+      }
+      if (page === 'garage') renderGarage();
+      if (page === 'profile') renderProfile();
+      if (page === 'spot') renderSampleTargets();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    /* ==================================================================
+       GARAGE RENDERING
+       ================================================================== */
+    function setRarityFilter(key) {
+      state.rarityFilter = key;
+      renderGarage();
+    }
+
+    function renderGarage() {
+      const grid = document.getElementById('garageGrid');
+      const empty = document.getElementById('garageEmpty');
+      const filters = document.getElementById('rarityFilters');
+
+      // Filters
+      const filterKeys = [
+        { key: 'all', label: `All (${state.garage.length})` },
+        { key: 'collectors', label: "Collector's" },
+        { key: 'epic', label: 'Epic' },
+        { key: 'rare', label: 'Rare' },
+        { key: 'uncommon', label: 'Uncommon' },
+        { key: 'common', label: 'Common' }
+      ];
+      filters.innerHTML = filterKeys.map(f => {
+        const active = state.rarityFilter === f.key;
+        return `<button onclick="setRarityFilter('${f.key}')" class="px-3 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+          active
+            ? 'bg-white text-slate-900 shadow-lg'
+            : 'glass-pill text-slate-200 hover:bg-white/15'
+        }">${f.label}</button>`;
+      }).join('');
+
+      // Summary metrics
+      const totalSAR = state.garage.reduce((acc, c) => acc + c.priceSAR, 0);
+      document.getElementById('totalValueDisplay').textContent = formatValue(totalSAR);
+      const collectorsCount = state.garage.filter(c => c.rarity === 'collectors').length;
+      document.getElementById('collectorCountText').textContent = `${collectorsCount} Collector's Item${collectorsCount === 1 ? '' : 's'}`;
+      document.getElementById('garageSubtitle').textContent = `${state.garage.length} spotted vehicle${state.garage.length === 1 ? '' : 's'} · Ranked by rarity & market value`;
+
+      // Rarity distribution bar
+      const counts = { common: 0, uncommon: 0, rare: 0, epic: 0, collectors: 0 };
+      state.garage.forEach(c => { if (counts[c.rarity] !== undefined) counts[c.rarity]++; });
+      const total = Math.max(state.garage.length, 1);
+      const order = ['collectors', 'epic', 'rare', 'uncommon', 'common'];
+      document.getElementById('rarityBar').innerHTML = order.map(k => {
+        if (!counts[k]) return '';
+        const pct = (counts[k] / total) * 100;
+        return `<div style="width:${pct}%;background:${RARITIES[k].barColor}" class="h-full transition-all duration-500"></div>`;
+      }).join('');
+      document.getElementById('rarityLegend').innerHTML = order.map(k => {
+        return `<span class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full" style="background:${RARITIES[k].barColor}"></span>
+          <span>${RARITIES[k].label}</span>
+          <span class="text-white font-bold tabular">${counts[k]}</span>
+        </span>`;
+      }).join('');
+
+      // Filter + sort
+      let items = state.rarityFilter === 'all'
+        ? [...state.garage]
+        : state.garage.filter(c => c.rarity === state.rarityFilter);
+
+      const sortBy = document.getElementById('sortSelect').value;
+      items.sort((a, b) => {
+        if (sortBy === 'rarity') {
+          return (RARITIES[b.rarity].rank - RARITIES[a.rarity].rank) || (b.priceSAR - a.priceSAR);
+        }
+        if (sortBy === 'price') return b.priceSAR - a.priceSAR;
+        if (sortBy === 'hp') return b.hp - a.hp;
+        if (sortBy === 'accel') return a.accel - b.accel;
+        return (b.spottedAt || 0) - (a.spottedAt || 0);
+      });
+
+      if (!items.length) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = items.map(car => {
+        const r = RARITIES[car.rarity] || RARITIES.common;
+        return `
+        <article onclick="openCarDetail('${car.uid}')" class="car-card glass rounded-3xl overflow-hidden cursor-pointer border ${r.cardClass}">
+          <div class="relative aspect-[4/3] w-full overflow-hidden bg-slate-950">
+            <img src="${car.image}" alt="${car.name}" class="w-full h-full object-cover transition duration-500 hover:scale-105" />
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/15 to-transparent"></div>
+            <div class="absolute top-3 left-3">${rarityBadgeHTML(car.rarity, true)}</div>
+            <div class="absolute bottom-2.5 left-3.5 right-3.5 flex items-end justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-300/90">${car.year} · ${car.rarityNote || r.note}</p>
+                <h3 class="text-base font-extrabold tracking-tight truncate">${car.name}</h3>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3.5 sm:p-4">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-400">Market Price</div>
+                <div class="text-base font-black tabular text-white">${formatPrice(car)}</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-0.5">Theft Risk</div>
+                <div class="flex items-center justify-end gap-0.5">${renderStars(car.theftRisk, 'w-3.5 h-3.5')}</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-white/10 text-xs">
+              <div class="flex items-center gap-1.5 text-slate-200">
+                <i data-lucide="gauge" class="w-3.5 h-3.5 text-pink-400 shrink-0"></i>
+                <span class="font-bold tabular">${car.hp} HP</span>
+              </div>
+              <div class="flex items-center justify-end gap-1.5 text-slate-200">
+                <i data-lucide="timer" class="w-3.5 h-3.5 text-cyan-300 shrink-0"></i>
+                <span class="font-bold tabular">${car.accel.toFixed(1)}s</span>
+                <span class="text-[10px] text-slate-400">0–100</span>
+              </div>
+            </div>
+          </div>
+        </article>`;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    /* ==================================================================
+       CAR DETAIL & NEW SPOT REGISTRATION MODAL
+       ================================================================== */
+    function populateCarModal(car, mode = 'view') {
+      const r = RARITIES[car.rarity] || RARITIES.common;
+      const card = document.getElementById('modal-car-card');
+      card.className = `modal-card max-w-md glass-strong rounded-3xl overflow-hidden border ${r.cardClass}`;
+
+      document.getElementById('modalCarImg').src = car.image;
+      document.getElementById('modalCarImg').alt = car.name;
+      document.getElementById('modalCarRarityBadge').innerHTML = rarityBadgeHTML(car.rarity);
+      document.getElementById('modalCarTag').textContent = `${car.year} · ${car.trim}`;
+      document.getElementById('modalCarName').textContent = car.name;
+
+      const strip = document.getElementById('modalRarityStrip');
+      strip.className = `rounded-2xl p-3 mb-4 flex items-center justify-between border ${r.stripBg}`;
+      document.getElementById('modalRarityTitle').textContent = r.label;
+      document.getElementById('modalRarityNote').textContent = car.rarityNote || r.note;
+
+      document.getElementById('modalCarPrice').textContent = formatPrice(car);
+      document.getElementById('modalCarStars').innerHTML = renderStars(car.theftRisk, 'w-4 h-4') +
+        `<span class="text-xs font-bold text-amber-200 ml-1 tabular">${car.theftRisk}/5</span>`;
+      document.getElementById('modalCarHp').textContent = car.hpLabel || `${car.hp} HP`;
+      document.getElementById('modalCarAccel').textContent = `${car.accel.toFixed(1)} s`;
+      document.getElementById('modalCarMeta').textContent = car.description || 'Identified via wAink Vision Lens.';
+
+      const actions = document.getElementById('modalCarActions');
+      if (mode === 'register') {
+        actions.innerHTML = `
+          <button onclick="registerPendingSpot()" class="flex-1 py-3 rounded-2xl font-bold text-sm bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 hover:brightness-110 transition shadow-lg flex items-center justify-center gap-2 cursor-pointer">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            Register in Garage
+          </button>
+          <button onclick="closeModal('modal-car')" class="glass-pill hover:bg-white/15 px-4 py-3 rounded-2xl text-sm font-semibold cursor-pointer">Discard</button>
+        `;
+      } else {
+        actions.innerHTML = `
+          <button onclick="closeModal('modal-car')" class="flex-1 glass-pill hover:bg-white/15 py-2.5 rounded-2xl text-xs font-bold cursor-pointer">Done</button>
+          <button onclick="removeCarFromGarage('${car.uid}')" class="glass-pill hover:bg-rose-500/20 text-rose-200 px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            Remove
+          </button>
+        `;
+      }
+
+      openModal('modal-car');
+    }
+
+    function openCarDetail(uid) {
+      const car = state.garage.find(c => c.uid === uid);
+      if (!car) return;
+      populateCarModal(car, 'view');
+    }
+
+    function registerPendingSpot() {
+      if (!pendingSpotCar) return;
+      const entry = {
+        ...pendingSpotCar,
+        uid: 'spot-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        spottedAt: Date.now()
+      };
+      state.garage.unshift(entry);
+      saveState();
+      pendingSpotCar = null;
+      closeModal('modal-car');
+      showToast(`${entry.name} registered in your Garage!`, 'bg-emerald-400');
+      switchPage('garage');
+    }
+
+    function removeCarFromGarage(uid) {
+      const target = state.garage.find(c => c.uid === uid);
+      state.garage = state.garage.filter(c => c.uid !== uid);
+      saveState();
+      closeModal('modal-car');
+      renderGarage();
+      if (target) showToast(`Removed ${target.name}`, 'bg-rose-400');
+    }
+
+    /* ==================================================================
+       SPOT / CAMERA PAGE & AI SCANNING ANIMATION
+       ================================================================== */
+    function renderSampleTargets() {
+      const grid = document.getElementById('sampleTargetsGrid');
+      grid.innerHTML = CAR_CATALOG.map(car => {
+        const owned = state.garage.some(g => g.id === car.id);
+        const r = RARITIES[car.rarity];
+        return `
+        <button onclick="runScanSequence('${car.id}')" class="glass-pill hover:bg-white/15 transition rounded-2xl overflow-hidden text-left group cursor-pointer border ${r.cardClass}">
+          <div class="relative aspect-[4/3] w-full overflow-hidden">
+            <img src="${car.image}" alt="${car.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            ${owned ? '<span class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-emerald-500/90 text-[9px] flex items-center justify-center font-bold">✓</span>' : '<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-pink-500 text-[9px] font-extrabold uppercase">New</span>'}
+          </div>
+          <div class="p-2">
+            <div class="text-[11px] font-bold truncate">${car.name.replace('Porsche ', '').replace('Lamborghini ', '').replace('Nissan ', '')}</div>
+            <div class="text-[9px] font-bold uppercase tracking-wider mt-0.5" style="color:${car.rarity==='collectors'?'#fbbf24':r.barColor}">${r.label}</div>
+          </div>
+        </button>`;
+      }).join('');
+    }
+
+    async function toggleCamera() {
+      if (cameraStream) {
+        stopCamera();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Camera unavailable here — upload a photo or tap a target.', 'bg-amber-400');
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        const video = document.getElementById('cameraVideo');
+        video.srcObject = cameraStream;
+        video.classList.remove('hidden');
+        document.getElementById('cameraIdle').classList.add('hidden');
+        document.getElementById('previewImage').classList.add('hidden');
+        document.getElementById('toggleCameraLabel').textContent = 'Stop Camera';
+        document.getElementById('hudLabel').textContent = 'LIVE FEED';
+        document.getElementById('hudDot').className = 'w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse';
+      } catch (err) {
+        showToast('Camera permission denied — use Upload or Street Targets.', 'bg-amber-400');
+      }
+    }
+
+    function stopCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+      const video = document.getElementById('cameraVideo');
+      video.classList.add('hidden');
+      document.getElementById('toggleCameraLabel').textContent = 'Enable Live Camera';
+      document.getElementById('hudLabel').textContent = 'STANDBY';
+      document.getElementById('hudDot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+      if (document.getElementById('previewImage').classList.contains('hidden')) {
+        document.getElementById('cameraIdle').classList.remove('hidden');
+      }
+    }
+
+    function handlePhotoUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const dataUrl = ev.target.result;
+        stopCamera();
+        const preview = document.getElementById('previewImage');
+        preview.src = dataUrl;
+        preview.classList.remove('hidden');
+        document.getElementById('cameraIdle').classList.add('hidden');
+        // Match against catalog by filename or pick a realistic match while keeping user's captured photo
+        const fname = file.name.toLowerCase();
+        let matched = CAR_CATALOG.find(c => fname.includes(c.name.toLowerCase().split(' ')[1] || '___'));
+        if (!matched) {
+          matched = CAR_CATALOG[Math.floor(Math.random() * CAR_CATALOG.length)];
+        }
+        runScanSequence(matched.id, dataUrl);
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function triggerShutter() {
+      if (isScanning) return;
+      if (cameraStream) {
+        const video = document.getElementById('cameraVideo');
+        const c = document.createElement('canvas');
+        c.width = video.videoWidth || 640;
+        c.height = video.videoHeight || 480;
+        c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+        const snap = c.toDataURL('image/jpeg', 0.85);
+        stopCamera();
+        const preview = document.getElementById('previewImage');
+        preview.src = snap;
+        preview.classList.remove('hidden');
+        document.getElementById('cameraIdle').classList.add('hidden');
+        const unowned = CAR_CATALOG.filter(car => !state.garage.some(g => g.id === car.id));
+        const pick = unowned.length ? unowned[0] : CAR_CATALOG[Math.floor(Math.random() * CAR_CATALOG.length)];
+        runScanSequence(pick.id, snap);
+      } else {
+        spotRandomCar();
+      }
+    }
+
+    function spotRandomCar() {
+      if (isScanning) return;
+      const unowned = CAR_CATALOG.filter(c => !state.garage.some(g => g.id === c.id));
+      const pool = unowned.length ? unowned : CAR_CATALOG;
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      runScanSequence(chosen.id);
+    }
+
+    function runScanSequence(carId, customImageUrl = null) {
+      if (isScanning) return;
+      const baseCar = CAR_CATALOG.find(c => c.id === carId);
+      if (!baseCar) return;
+      isScanning = true;
+
+      // Show image in viewfinder
+      const preview = document.getElementById('previewImage');
+      preview.src = customImageUrl || baseCar.image;
+      preview.classList.remove('hidden');
+      document.getElementById('cameraIdle').classList.add('hidden');
+      document.getElementById('cameraVideo').classList.add('hidden');
+
+      const overlay = document.getElementById('scanOverlay');
+      const title = document.getElementById('scanStageTitle');
+      const sub = document.getElementById('scanStageSub');
+      const bar = document.getElementById('scanProgressBar');
+
+      document.getElementById('hudLabel').textContent = 'SCANNING';
+      document.getElementById('hudDot').className = 'w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping';
+      overlay.classList.remove('hidden');
+
+      const steps = [
+        { pct: 24, t: 'Extracting Silhouette...', s: 'Mapping wheelbase & body aero geometry' },
+        { pct: 52, t: 'Matching Model Database...', s: 'Cross-checking trim, headlights & intakes' },
+        { pct: 79, t: 'Querying Market Value...', s: 'Calculating HP, 0–100 km/h & theft risk' },
+        { pct: 100, t: 'Rarity Verified!', s: `${RARITIES[baseCar.rarity].label.toUpperCase()} tier confirmed` }
+      ];
+
+      let idx = 0;
+      const advance = () => {
+        const st = steps[idx];
+        bar.style.width = st.pct + '%';
+        title.textContent = st.t;
+        sub.textContent = st.s;
+        idx++;
+        if (idx < steps.length) {
+          setTimeout(advance, 560);
+        } else {
+          setTimeout(() => {
+            overlay.classList.add('hidden');
+            bar.style.width = '12%';
+            isScanning = false;
+            document.getElementById('hudLabel').textContent = 'LOCKED';
+            document.getElementById('hudDot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+
+            pendingSpotCar = customImageUrl ? { ...baseCar, image: customImageUrl } : { ...baseCar };
+            populateCarModal(pendingSpotCar, 'register');
+
+            if (window.confetti && (baseCar.rarity === 'collectors' || baseCar.rarity === 'epic' || baseCar.rarity === 'rare')) {
+              confetti({
+                particleCount: baseCar.rarity === 'collectors' ? 110 : 60,
+                spread: 75,
+                origin: { y: 0.6 },
+                colors: baseCar.rarity === 'collectors'
+                  ? ['#fbbf24', '#ec4899', '#22d3ee', '#ffffff']
+                  : ['#c084fc', '#3b82f6', '#22d3ee']
+              });
+            }
+          }, 420);
+        }
+      };
+      advance();
+    }
+
+    /* ==================================================================
+       PROFILE & GOOGLE SIGN-IN
+       ================================================================== */
+    function handleHeaderAuthClick() {
+      if (state.user) {
+        switchPage('profile');
+      } else {
+        openGoogleSignIn();
+      }
+    }
+
+    function openGoogleSignIn() {
+      document.getElementById('authAccounts').classList.remove('hidden');
+      document.getElementById('authCustomForm').classList.remove('hidden');
+      document.getElementById('authLoading').classList.add('hidden');
+      openModal('modal-auth');
+    }
+
+    function submitCustomSignIn() {
+      const email = document.getElementById('customEmailInput').value.trim();
+      if (!email || !email.includes('@')) {
+        showToast('Enter a valid email address.', 'bg-amber-400');
+        return;
+      }
+      const namePart = email.split('@')[0].replace(/[._-]/g, ' ');
+      const name = namePart.replace(/\b\w/g, ch => ch.toUpperCase());
+      performSignIn(name, email, name.charAt(0).toUpperCase());
+    }
+
+    function performSignIn(name, email, initial) {
+      document.getElementById('authAccounts').classList.add('hidden');
+      document.getElementById('authCustomForm').classList.add('hidden');
+      document.getElementById('authLoading').classList.remove('hidden');
+      setTimeout(() => {
+        state.user = { name, email, initial };
+        saveState();
+        closeModal('modal-auth');
+        syncHeaderAuth();
+        renderProfile();
+        showToast(`Signed in as ${name}`, 'bg-emerald-400');
+      }, 950);
+    }
+
+    function signOut() {
+      state.user = null;
+      saveState();
+      syncHeaderAuth();
+      renderProfile();
+      showToast('Signed out of wAink', 'bg-slate-400');
+    }
+
+    function syncHeaderAuth() {
+      const nameEl = document.getElementById('headerUserName');
+      const avEl = document.getElementById('headerAvatar');
+      if (state.user) {
+        nameEl.textContent = state.user.name.split(' ')[0];
+        avEl.textContent = state.user.initial;
+      } else {
+        nameEl.textContent = 'Sign In';
+        avEl.textContent = 'G';
+      }
+    }
+
+    function setCurrency(curr) {
+      state.currency = curr;
+      saveState();
+      renderProfile();
+      renderGarage();
+      showToast(`Prices switched to ${curr}`, 'bg-cyan-400');
+    }
+
+    function resetDemoGarage() {
+      state.garage = defaultGarage();
+      saveState();
+      renderProfile();
+      renderGarage();
+      showToast('Starter garage restored (5 cars).', 'bg-cyan-400');
+    }
+
+    function renderProfile() {
+      const outEl = document.getElementById('profileSignedOut');
+      const inEl = document.getElementById('profileSignedIn');
+      if (state.user) {
+        outEl.classList.add('hidden');
+        inEl.classList.remove('hidden');
+        inEl.classList.add('flex');
+        document.getElementById('profileName').textContent = state.user.name;
+        document.getElementById('profileEmail').textContent = state.user.email;
+        document.getElementById('profileAvatar').textContent = state.user.initial;
+      } else {
+        outEl.classList.remove('hidden');
+        inEl.classList.add('hidden');
+        inEl.classList.remove('flex');
+      }
+
+      // Currency toggle styling
+      document.getElementById('currSAR').className = state.currency === 'SAR'
+        ? 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 cursor-pointer'
+        : 'px-3 py-1 rounded-lg text-xs font-bold text-slate-300 cursor-pointer';
+      document.getElementById('currUSD').className = state.currency === 'USD'
+        ? 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 cursor-pointer'
+        : 'px-3 py-1 rounded-lg text-xs font-bold text-slate-300 cursor-pointer';
+
+      // Stats
+      const count = state.garage.length;
+      const score = state.garage.reduce((s, c) => s + (RARITIES[c.rarity]?.score || 0), 0);
+      const peakHp = count ? Math.max(...state.garage.map(c => c.hp)) : 0;
+      const fastest = count ? Math.min(...state.garage.map(c => c.accel)).toFixed(1) : '—';
+
+      document.getElementById('statCount').textContent = count;
+      document.getElementById('statScore').textContent = score.toLocaleString('en-US');
+      document.getElementById('statPeakHp').textContent = `${peakHp} HP`;
+      document.getElementById('statFastest').textContent = `${fastest} s`;
+
+      // Rarity progress
+      const tiers = ['collectors', 'epic', 'rare', 'uncommon', 'common'];
+      const list = document.getElementById('rarityProgressList');
+      list.innerHTML = tiers.map(t => {
+        const r = RARITIES[t];
+        const owned = state.garage.filter(c => c.rarity === t).length;
+        const catalogCount = CAR_CATALOG.filter(c => c.rarity === t).length;
+        const pct = Math.min(100, (owned / Math.max(catalogCount, 1)) * 100);
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-semibold text-slate-200">${r.label}</span>
+              <span class="text-slate-400 tabular">${owned} / ${catalogCount} models</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-500" style="width:${pct}%;background:${r.barColor}"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ==================================================================
+       TOP 5 SHARE MODAL & EXPORT
+       ================================================================== */
+    function getTop5Cars() {
+      const copy = [...state.garage];
+      copy.sort((a, b) => {
+        if (state.top5Sort === 'price') return b.priceSAR - a.priceSAR;
+        if (state.top5Sort === 'hp') return b.hp - a.hp;
+        if (state.top5Sort === 'accel') return a.accel - b.accel;
+        return (RARITIES[b.rarity].rank - RARITIES[a.rarity].rank) || (b.priceSAR - a.priceSAR);
+      });
+      return copy.slice(0, 5);
+    }
+
+    function setTop5Sort(key) {
+      state.top5Sort = key;
+      renderShareTop5();
+    }
+
+    function openShareTop5() {
+      renderShareTop5();
+      openModal('modal-share');
+    }
+
+    function renderShareTop5() {
+      ['rarity', 'price', 'hp', 'accel'].forEach(k => {
+        const btn = document.getElementById(`t5-${k}`);
+        btn.className = state.top5Sort === k
+          ? 'px-3 py-1 rounded-full text-[11px] font-bold bg-white text-slate-900 cursor-pointer'
+          : 'glass-pill px-3 py-1 rounded-full text-[11px] font-semibold text-slate-300 hover:bg-white/15 cursor-pointer';
+      });
+
+      const top5 = getTop5Cars();
+      const totalSAR = top5.reduce((acc, c) => acc + c.priceSAR, 0);
+      document.getElementById('shareCardOwner').textContent = state.user ? `${state.user.name}'s Garage` : 'Guest Spotter Garage';
+      document.getElementById('shareCardTotal').textContent = formatValue(totalSAR);
+
+      const list = document.getElementById('shareTop5List');
+      if (!top5.length) {
+        list.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Spot cars first to build your Top 5 list.</p>`;
+        return;
+      }
+
+      list.innerHTML = top5.map((car, i) => {
+        const r = RARITIES[car.rarity];
+        return `
+        <div class="flex items-center gap-3 p-2 rounded-xl bg-white/5 border border-white/10">
+          <div class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${i===0?'bg-amber-400 text-slate-950':'bg-white/10 text-white'}">#${i+1}</div>
+          <img src="${car.image}" alt="${car.name}" class="w-12 h-9 rounded-lg object-cover shrink-0 border border-white/10" />
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold truncate">${car.name}</div>
+            <div class="flex items-center gap-2 text-[10px] text-slate-300">
+              <span class="font-bold uppercase" style="color:${car.rarity==='collectors'?'#fbbf24':r.barColor}">${r.label}</span>
+              <span>·</span>
+              <span class="tabular">${car.hp} HP</span>
+              <span>·</span>
+              <span class="tabular">${car.accel.toFixed(1)}s</span>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[11px] font-extrabold tabular">${formatPrice(car)}</div>
+            <div class="flex justify-end gap-0.5 mt-0.5">${renderStars(car.theftRisk, 'w-2.5 h-2.5')}</div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function buildTop5Text() {
+      const top5 = getTop5Cars();
+      const owner = state.user ? state.user.name : 'My';
+      const lines = [`🏆 ${owner}'s Top 5 Garage on wAink:`];
+      top5.forEach((c, i) => {
+        const stars = '★'.repeat(c.theftRisk) + '☆'.repeat(5 - c.theftRisk);
+        lines.push(`${i + 1}. ${c.name} (${RARITIES[c.rarity].label}) — ${formatPrice(c)} · ${c.hp} HP · ${c.accel.toFixed(1)}s 0-100 · Risk ${stars}`);
+      });
+      const totalSAR = top5.reduce((s, c) => s + c.priceSAR, 0);
+      lines.push(`Total Top 5 Value: ${formatValue(totalSAR)}`);
+      return lines.join('\n');
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    async function copyTop5Text() {
+      const text = buildTop5Text();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          fallbackCopy(text);
+        }
+      } catch (e) {
+        fallbackCopy(text);
+      }
+      showToast('Top 5 list copied to clipboard!', 'bg-cyan-400');
+    }
+
+    async function nativeShareTop5() {
+      const text = buildTop5Text();
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'My wAink Top 5 Garage', text });
+          return;
+        } catch (e) {}
+      }
+      copyTop5Text();
+    }
+
+    function downloadTop5Image() {
+      const top5 = getTop5Cars();
+      const canvas = document.createElement('canvas');
+      canvas.width = 900;
+      canvas.height = 660;
+      const ctx = canvas.getContext('2d');
+
+      // Background gradient
+      const bg = ctx.createLinearGradient(0, 0, 900, 660);
+      bg.addColorStop(0, '#160d2e');
+      bg.addColorStop(0.55, '#0b132b');
+      bg.addColorStop(1, '#082032');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 900, 660);
+
+      // Glow orbs
+      const g1 = ctx.createRadialGradient(120, 80, 10, 120, 80, 320);
+      g1.addColorStop(0, 'rgba(236,72,153,0.32)');
+      g1.addColorStop(1, 'transparent');
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, 900, 660);
+
+      const g2 = ctx.createRadialGradient(800, 580, 10, 800, 580, 340);
+      g2.addColorStop(0, 'rgba(6,182,212,0.28)');
+      g2.addColorStop(1, 'transparent');
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, 900, 660);
+
+      // Title
+      ctx.fillStyle = '#f472b6';
+      ctx.font = '800 22px Inter, sans-serif';
+      ctx.fillText('wAink · TOP 5 GARAGE', 48, 66);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 32px Inter, sans-serif';
+      const ownerLabel = state.user ? `${state.user.name}'s Collection` : 'Featured Collection';
+      ctx.fillText(ownerLabel, 48, 108);
+
+      const totalSAR = top5.reduce((s, c) => s + c.priceSAR, 0);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 16px Inter, sans-serif';
+      ctx.fillText('TOTAL VALUE', 852, 70);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 28px Inter, sans-serif';
+      ctx.fillText(formatValue(totalSAR), 852, 106);
+      ctx.textAlign = 'left';
+
+      // Rows
+      let y = 152;
+      top5.forEach((car, i) => {
+        const r = RARITIES[car.rarity];
+        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(48, y, 804, 78, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = i === 0 ? '#fbbf24' : 'rgba(255,255,255,0.16)';
+        ctx.beginPath();
+        ctx.roundRect(68, y + 19, 40, 40, 10);
+        ctx.fill();
+        ctx.fillStyle = i === 0 ? '#0f172a' : '#ffffff';
+        ctx.font = '900 18px Inter, sans-serif';
+        ctx.fillText(`#${i + 1}`, 78, y + 46);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 21px Inter, sans-serif';
+        ctx.fillText(car.name, 126, y + 36);
+
+        ctx.fillStyle = car.rarity === 'collectors' ? '#fbbf24' : r.barColor;
+        ctx.font = '700 14px Inter, sans-serif';
+        ctx.fillText(`${r.label.toUpperCase()}  ·  ${car.hp} HP  ·  ${car.accel.toFixed(1)}s 0–100`, 126, y + 59);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 20px Inter, sans-serif';
+        ctx.fillText(formatPrice(car), 830, y + 36);
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '700 16px Inter, sans-serif';
+        ctx.fillText('★'.repeat(car.theftRisk) + '☆'.repeat(5 - car.theftRisk), 830, y + 59);
+        ctx.textAlign = 'left';
+
+        y += 94;
+      });
+
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = 'waink-top5-garage.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('Downloaded Top 5 card PNG!', 'bg-emerald-400');
+    }
+
+    /* ==================================================================
+       INIT
+       ================================================================== */
+    let runtimeConfig = { googleClientId: null, aiEnabled: false, model: null };
+
+    async function loadRuntimeConfig() {
+      try {
+        const res = await fetch('/api/config');
+        if (res.ok) {
+          runtimeConfig = await res.json();
+          if (runtimeConfig.googleClientId) {
+            initRealGoogleAuth(runtimeConfig.googleClientId);
+          }
+        }
+      } catch (e) {}
+    }
+
+    function decodeJwtPayload(token) {
+      const base64Url = token.split('.')[1];
+      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+      const jsonPayload = decodeURIComponent(atob(base64).split('').map(c =>
+        '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)
+      ).join(''));
+      return JSON.parse(jsonPayload);
+    }
+
+    function initRealGoogleAuth(clientId) {
+      const tryInit = () => {
+        if (!window.google || !google.accounts || !google.accounts.id) {
+          setTimeout(tryInit, 300);
+          return;
+        }
+        google.accounts.id.initialize({
+          client_id: clientId,
+          callback: (response) => {
+            try {
+              const p = decodeJwtPayload(response.credential);
+              const name = p.name || p.email.split('@')[0];
+              state.user = {
+                name,
+                email: p.email,
+                initial: name.charAt(0).toUpperCase(),
+                picture: p.picture || null,
+                provider: 'google'
+              };
+              saveState();
+              closeModal('modal-auth');
+              syncHeaderAuth();
+              renderProfile();
+              showToast(`Signed in with Google as ${name}`, 'bg-emerald-400');
+            } catch (e) {
+              showToast('Google sign-in failed to parse profile.', 'bg-rose-400');
+            }
+          }
+        });
+        const wrap = document.getElementById('realGoogleBtnWrap');
+        if (wrap) {
+          wrap.classList.remove('hidden');
+          google.accounts.id.renderButton(wrap, {
+            theme: 'filled_black',
+            size: 'large',
+            shape: 'pill',
+            width: 300
+          });
+        }
+      };
+      tryInit();
+    }
+
+    async function identifyCarWithAI(dataUrl) {
+      if (!runtimeConfig.aiEnabled) return null;
+      try {
+        const mimeMatch = dataUrl.match(/^data:(image\/\w+);base64,/);
+        const res = await fetch('/api/identify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            imageBase64: dataUrl,
+            mimeType: mimeMatch ? mimeMatch[1] : 'image/jpeg'
+          })
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data.mode === 'ai' && data.car) {
+          return { ...data.car, image: dataUrl };
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    // Wrap runScanSequence to use real AI Vision when a custom photo is uploaded/captured and AI is enabled
+    const _baseRunScan = runScanSequence;
+    runScanSequence = async function(carId, customImageUrl = null) {
+      if (customImageUrl && runtimeConfig.aiEnabled && !isScanning) {
+        isScanning = true;
+        const preview = document.getElementById('previewImage');
+        preview.src = customImageUrl;
+        preview.classList.remove('hidden');
+        document.getElementById('cameraIdle').classList.add('hidden');
+        document.getElementById('cameraVideo').classList.add('hidden');
+
+        const overlay = document.getElementById('scanOverlay');
+        const title = document.getElementById('scanStageTitle');
+        const sub = document.getElementById('scanStageSub');
+        const bar = document.getElementById('scanProgressBar');
+        overlay.classList.remove('hidden');
+        bar.style.width = '40%';
+        title.textContent = 'Analyzing with wAink Vision AI...';
+        sub.textContent = 'Identifying exact model, HP, 0–100 km/h & rarity';
+
+        const aiCar = await identifyCarWithAI(customImageUrl);
+        if (aiCar) {
+          bar.style.width = '100%';
+          title.textContent = 'AI Match Confirmed!';
+          sub.textContent = aiCar.name;
+          setTimeout(() => {
+            overlay.classList.add('hidden');
+            bar.style.width = '12%';
+            isScanning = false;
+            pendingSpotCar = aiCar;
+            populateCarModal(pendingSpotCar, 'register');
+            if (window.confetti && (aiCar.rarity === 'collectors' || aiCar.rarity === 'epic' || aiCar.rarity === 'rare')) {
+              confetti({ particleCount: aiCar.rarity === 'collectors' ? 110 : 60, spread: 75, origin: { y: 0.6 } });
+            }
+          }, 350);
+          return;
+        }
+        overlay.classList.add('hidden');
+        isScanning = false;
+      }
+      return _baseRunScan(carId, customImageUrl);
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncHeaderAuth();
+      renderGarage();
+      renderSampleTargets();
+      renderProfile();
+      loadRuntimeConfig();
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      }
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
