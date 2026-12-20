@@ -49,12 +49,20 @@ app.post('/api/identify', async (req, res) => {
     '  "priceUSD": 13500,',
     '  "priceSAR": 50625,',
     '  "theftRisk": 2,',
+    '  "theftMethod": "hotwire | key_clone | car_hacking",',
     '  "rarity": "common | uncommon | rare | epic | collectors",',
     '  "rarityNote": "Short 2-3 word rarity tag",',
     '  "description": "One concise sentence describing the vehicle."',
     '}',
     'Use theftRisk as an integer 1 to 5. Use priceSAR = round(priceUSD * 3.75).',
-    'Rarity rules: common (everyday sedans, vans, hatchbacks, commuters), uncommon (sport trims / entry luxury / popular SUVs), rare (enthusiast icons / GT / performance cars), epic (supercars / high-end exotics), collectors (hypercars / ultra-limited classics).'
+    'Pricing rule: For cars UNDER 5 years old (2022 or newer), base priceUSD and priceSAR strictly on the current USED / secondary market value rather than new MSRP. For older cars (5+ years old) and classics/collectors, estimate typical clean-example current market or auction value.',
+    'theftMethod rules: "hotwire" (classic/vintage cars without modern immobilizers, typically pre-1998), "key_clone" (keyless-entry / push-button start cars vulnerable to relay/fob cloning), "car_hacking" (connected EVs, software-defined cars, or high-end exotics vulnerable to CAN-bus/digital exploits).',
+    'Rarity rules (be generous with vintage classics):',
+    '- common: Everyday modern sedans, vans, hatchbacks, economy commuters.',
+    '- uncommon: Sport trims, hot hatches, entry luxury, popular performance SUVs.',
+    '- rare: Modern enthusiast icons, GT cars, high-performance M/AMG/RS trims, desirable 2000s-2010s sports cars.',
+    '- epic: Supercars, high-end exotics, track specials (e.g. GT3 RS, Lamborghini, Ferrari), rare 1990s-2000s performance icons.',
+    '- collectors: Hypercars, limited-edition builds, AND vintage/classic cars (30+ years old) especially classic muscle cars (e.g. 1969 Dodge Charger, Mustang Fastback, Chevelle), classic Porsches/Ferraris, and heritage JDM legends.'
   ].join('\n');
 
   try {
@@ -112,9 +120,20 @@ app.post('/api/identify', async (req, res) => {
     }
 
     const validRarities = ['common', 'uncommon', 'rare', 'epic', 'collectors'];
-    const rarity = validRarities.includes(String(parsed.rarity).toLowerCase())
+    const year = Number(parsed.year) || new Date().getFullYear();
+    let rarity = validRarities.includes(String(parsed.rarity).toLowerCase())
       ? String(parsed.rarity).toLowerCase()
       : 'common';
+    // Treat vintage cars (30+ years old) generously as Collector's Items
+    if (year > 1900 && year <= new Date().getFullYear() - 30 && rarity !== 'collectors') {
+      rarity = 'collectors';
+    }
+
+    const validMethods = ['hotwire', 'key_clone', 'car_hacking'];
+    const rawMethod = String(parsed.theftMethod || '').toLowerCase();
+    const theftMethod = validMethods.includes(rawMethod)
+      ? rawMethod
+      : (year < 1998 ? 'hotwire' : year >= 2022 ? 'car_hacking' : 'key_clone');
 
     const priceUSD = Math.max(0, Number(parsed.priceUSD) || 15000);
     const priceSAR = Number(parsed.priceSAR) || Math.round(priceUSD * 3.75);
@@ -125,7 +144,7 @@ app.post('/api/identify', async (req, res) => {
       car: {
         id: 'ai-' + Date.now(),
         name: String(parsed.name || 'Unknown Vehicle'),
-        year: Number(parsed.year) || new Date().getFullYear(),
+        year,
         trim: String(parsed.trim || 'Detected Spec'),
         hp,
         hpLabel: String(parsed.hpLabel || `${hp} HP`),
@@ -133,6 +152,7 @@ app.post('/api/identify', async (req, res) => {
         priceUSD,
         priceSAR,
         theftRisk: Math.min(5, Math.max(1, Math.round(Number(parsed.theftRisk) || 2))),
+        theftMethod,
         rarity,
         rarityNote: String(parsed.rarityNote || 'AI Verified'),
         description: String(parsed.description || 'Identified via wAink Vision AI.')

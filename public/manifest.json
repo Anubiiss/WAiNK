@@ -1,6 +1,6 @@
 {
-  "name": "wAink — Car Spotting & Garage",
-  "short_name": "wAink",
+  "name": "WAiNK — Car Spotting & Garage",
+  "short_name": "WAiNK",
   "description": "Spot cars, analyze market value, HP, 0-100 km/h, theft risk, and rarity in a frosted-glass garage.",
   "start_url": "/",
   "display": "standalone",

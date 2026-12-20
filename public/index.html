@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>wAink — Car Spotting & Garage</title>
+  <title>WAiNK — Car Spotting & Garage</title>
   <link rel="manifest" href="/manifest.json" />
   <meta name="theme-color" content="#0d1017" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -317,28 +317,16 @@
 
   <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-28 min-h-screen flex flex-col">
 
-    <!-- Minimal AMOLED Glass Header -->
-    <header class="glass rounded-2xl px-4 py-2.5 mb-5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchPage('garage')">
-        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-pink-500 via-purple-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-pink-500/20">
-          <i data-lucide="aperture" class="w-4 h-4 text-white"></i>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <span class="font-black text-lg tracking-tight text-white">wAink</span>
-          <span id="aiStatusChip" class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-white/5 text-slate-400 border border-white/10">CHECKING</span>
-        </div>
+    <!-- Minimal Floating Top Bar (No Ribbon) -->
+    <header class="px-1 py-2 mb-5 flex items-center justify-between gap-3">
+      <div class="cursor-pointer select-none" onclick="switchPage('garage')">
+        <span class="font-black text-2xl tracking-tight text-white">WAiNK</span>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button id="headerTop5Btn" onclick="openShareTop5()" class="hidden glass-pill hover:bg-white/10 transition px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 text-pink-200 cursor-pointer">
-          <i data-lucide="share-2" class="w-3.5 h-3.5 text-pink-400"></i>
-          <span>Top 5</span>
-        </button>
-        <button id="headerAuthBtn" onclick="handleHeaderAuthClick()" class="glass-pill hover:bg-white/10 transition pl-1.5 pr-3 py-1 rounded-full flex items-center gap-2 cursor-pointer">
-          <div id="headerAvatar" class="w-6 h-6 rounded-full bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center text-[11px] font-bold overflow-hidden">G</div>
-          <span id="headerUserName" class="text-xs font-semibold text-white/90 max-w-[85px] truncate">Sign In</span>
-        </button>
-      </div>
+      <button id="headerAuthBtn" onclick="handleHeaderAuthClick()" class="glass-pill hover:bg-white/10 transition pl-1.5 pr-3 py-1 rounded-full flex items-center gap-2 cursor-pointer">
+        <div id="headerAvatar" class="w-6 h-6 rounded-full bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center text-[11px] font-bold overflow-hidden">G</div>
+        <span id="headerUserName" class="text-xs font-semibold text-white/90 max-w-[90px] truncate">Sign In</span>
+      </button>
     </header>
 
     <!-- ================================================================ -->
@@ -416,7 +404,7 @@
       <div class="glass rounded-3xl p-4 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
           <div>
-            <p class="text-[10px] font-bold uppercase tracking-widest text-pink-400">wAink Vision Lens</p>
+            <p class="text-[10px] font-bold uppercase tracking-widest text-pink-400">WAiNK Vision Lens</p>
             <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Spot a Car</h1>
           </div>
           <div class="flex items-center gap-2">
@@ -466,7 +454,7 @@
               <i data-lucide="sparkles" class="w-6 h-6 text-white"></i>
             </div>
             <div class="text-base font-extrabold" id="scanStageTitle">Identifying Vehicle...</div>
-            <div class="text-xs text-cyan-200/90 mt-1" id="scanStageSub">Sending photo to wAink Vision AI</div>
+            <div class="text-xs text-cyan-200/90 mt-1" id="scanStageSub">Sending photo to WAiNK Vision AI</div>
             <div class="w-48 h-1.5 rounded-full bg-white/15 overflow-hidden mt-4">
               <div id="scanProgressBar" class="h-full bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-500 transition-all duration-300" style="width: 35%"></div>
             </div>
@@ -503,19 +491,25 @@
               <i data-lucide="user-round" class="w-8 h-8 text-slate-300"></i>
             </div>
             <div>
-              <h1 class="text-xl font-extrabold tracking-tight">Sign in to wAink</h1>
+              <h1 class="text-xl font-extrabold tracking-tight">Sign in to WAiNK</h1>
               <p class="text-xs sm:text-sm text-slate-400 mt-0.5 max-w-md">Connect your Google account for your personal spotter profile and Top 5 share card.</p>
             </div>
           </div>
-          <button onclick="openGoogleSignIn()" class="bg-white text-black hover:bg-slate-200 transition font-bold text-sm px-5 py-3 rounded-2xl flex items-center gap-2.5 shrink-0 cursor-pointer">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
-              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-            </svg>
-            Continue with Google
-          </button>
+          <div class="flex flex-col gap-2 shrink-0 w-full sm:w-auto">
+            <button onclick="openGoogleSignIn()" class="bg-white text-black hover:bg-slate-200 transition font-bold text-sm px-5 py-3 rounded-2xl flex items-center justify-center gap-2.5 cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+              </svg>
+              Continue with Google
+            </button>
+            <button onclick="signInAsGuest()" class="glass-pill hover:bg-white/10 transition font-semibold text-xs px-4 py-2.5 rounded-2xl flex items-center justify-center gap-2 text-slate-200 cursor-pointer">
+              <i data-lucide="smartphone" class="w-3.5 h-3.5 text-cyan-300"></i>
+              Continue as Guest
+            </button>
+          </div>
         </div>
 
         <div id="profileSignedIn" class="hidden flex-col sm:flex-row items-center justify-between gap-5">
@@ -529,10 +523,16 @@
               <p id="profileEmail" class="text-sm text-slate-400"></p>
             </div>
           </div>
-          <button onclick="signOut()" class="glass-pill hover:bg-rose-500/20 text-rose-200 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
-            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-            Sign Out
-          </button>
+          <div class="flex items-center gap-2">
+            <button id="guestUpgradeBtn" onclick="openGoogleSignIn()" class="hidden bg-white text-black hover:bg-slate-200 transition px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+              Sign in with Google
+            </button>
+            <button onclick="signOut()" class="glass-pill hover:bg-rose-500/20 text-rose-200 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              Sign Out
+            </button>
+          </div>
         </div>
       </div>
 
@@ -622,6 +622,12 @@
           <button onclick="submitCustomSignIn()" class="px-4 py-2.5 rounded-xl bg-white text-black font-bold text-xs hover:bg-slate-200 cursor-pointer">Go</button>
         </div>
       </div>
+      <div class="mt-4 pt-4 border-t border-white/10">
+        <button onclick="signInAsGuest()" class="w-full glass-pill hover:bg-white/10 transition py-2.5 px-4 rounded-xl text-xs font-bold text-slate-200 flex items-center justify-center gap-2 cursor-pointer">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5 text-cyan-300"></i>
+          Continue as Guest (saved on this device)
+        </button>
+      </div>
     </div>
   </div>
 
@@ -652,7 +658,7 @@
 
         <div class="grid grid-cols-2 gap-2.5 mb-4">
           <div class="glass-pill rounded-2xl p-3">
-            <div class="text-[10px] uppercase tracking-wider text-slate-400">Market Price</div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Market Value</div>
             <div id="modalCarPrice" class="text-base font-extrabold tabular mt-0.5">—</div>
           </div>
           <div class="glass-pill rounded-2xl p-3">
@@ -701,7 +707,7 @@
       <div class="rounded-2xl p-4 bg-gradient-to-br from-[#0e0a1a] via-[#050814] to-[#040d14] border border-white/15 mb-4">
         <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-white/10">
           <div>
-            <div class="text-xs font-black tracking-wide bg-gradient-to-r from-pink-300 to-cyan-300 bg-clip-text text-transparent">wAink · TOP 5 GARAGE</div>
+            <div class="text-xs font-black tracking-wide bg-gradient-to-r from-pink-300 to-cyan-300 bg-clip-text text-transparent">WAiNK · TOP 5 GARAGE</div>
             <div id="shareCardOwner" class="text-[11px] text-slate-400">Garage</div>
           </div>
           <div class="text-right">
@@ -738,7 +744,59 @@
       collectors: { label: "Collector's Item", rank: 5, score: 2500, cardClass: 'rarity-collectors', badgeBg: 'bg-gradient-to-r from-amber-400/30 to-pink-500/30 border-amber-300/80 text-amber-100', stripBg: 'bg-gradient-to-r from-amber-500/18 to-pink-500/18 border-amber-300/60 text-amber-100', barColor: 'linear-gradient(90deg, #fbbf24, #ec4899)', note: 'Ultra-Rare Grail' }
     };
 
-    const STORAGE_KEY = 'waink_app_state_v2'; // v2 starts clean with empty garage (no presets)
+    const SESSION_KEY = 'waink_session_v4';
+    const LEGACY_V2_KEY = 'waink_app_state_v2';
+
+    function garageKeyFor(email) {
+      if (email === '__guest__') return 'waink_garage__guest_device';
+      return 'waink_garage_' + String(email || '').trim().toLowerCase();
+    }
+
+    function loadGarageForUser(user) {
+      if (!user || !user.email) return [];
+      try {
+        const raw = localStorage.getItem(garageKeyFor(user.email));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+        // One-time migration from v2 so existing spotted cars aren't lost on upgrade
+        const legacy = localStorage.getItem(LEGACY_V2_KEY);
+        if (legacy) {
+          const lp = JSON.parse(legacy);
+          if (lp && Array.isArray(lp.garage) && lp.garage.length) {
+            localStorage.setItem(garageKeyFor(user.email), JSON.stringify(lp.garage));
+            localStorage.removeItem(LEGACY_V2_KEY);
+            return lp.garage;
+          }
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function mergeGuestGarageIntoUser(user) {
+      if (!user || user.isGuest || !user.email) return 0;
+      try {
+        const guestKey = garageKeyFor('__guest__');
+        const rawGuest = localStorage.getItem(guestKey);
+        if (!rawGuest) return 0;
+        const guestCars = JSON.parse(rawGuest);
+        if (!Array.isArray(guestCars) || !guestCars.length) return 0;
+
+        const targetKey = garageKeyFor(user.email);
+        const existingRaw = localStorage.getItem(targetKey);
+        const existing = existingRaw ? JSON.parse(existingRaw) : [];
+        const existingIds = new Set((Array.isArray(existing) ? existing : []).map(c => c.uid));
+        const toAdd = guestCars.filter(c => c && !existingIds.has(c.uid));
+        const merged = [...toAdd, ...(Array.isArray(existing) ? existing : [])];
+
+        localStorage.setItem(targetKey, JSON.stringify(merged));
+        localStorage.removeItem(guestKey);
+        return toAdd.length;
+      } catch (e) {
+        return 0;
+      }
+    }
 
     let state = {
       user: null,
@@ -749,15 +807,38 @@
     };
 
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && Array.isArray(parsed.garage)) state = { ...state, ...parsed };
+      const savedSession = localStorage.getItem(SESSION_KEY);
+      if (savedSession) {
+        const s = JSON.parse(savedSession);
+        if (s) {
+          state.user = s.user || null;
+          state.currency = s.currency || 'SAR';
+        }
+      }
+      // Also preserve session if upgrading directly from v2
+      if (!state.user) {
+        const legacy = localStorage.getItem(LEGACY_V2_KEY);
+        if (legacy) {
+          const lp = JSON.parse(legacy);
+          if (lp && lp.user) {
+            state.user = lp.user;
+            state.currency = lp.currency || 'SAR';
+          }
+        }
       }
     } catch (e) {}
+    state.garage = loadGarageForUser(state.user);
 
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      try {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({
+          user: state.user,
+          currency: state.currency
+        }));
+        if (state.user && state.user.email) {
+          localStorage.setItem(garageKeyFor(state.user.email), JSON.stringify(state.garage));
+        }
+      } catch (e) {}
     }
 
     let runtimeConfig = { googleClientId: null, aiEnabled: false, model: null };
@@ -775,12 +856,42 @@
       if (state.currency === 'USD') return '$' + Math.round(sarAmount / 3.75).toLocaleString('en-US');
       return 'SAR ' + Math.round(sarAmount).toLocaleString('en-US');
     }
+    const RISK_COLORS = {
+      1: '#38bdf8', // Blue (Low)
+      2: '#22c55e', // Green (Guarded)
+      3: '#eab308', // Yellow (Elevated)
+      4: '#f97316', // Orange (High)
+      5: '#ef4444'  // Red (Extreme)
+    };
+    const THEFT_METHODS = {
+      hotwire:     { label: 'Hot-wire',  svg: `<svg fill="currentColor" version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 511.999 511.999" xml:space="preserve"> <g> <g> <path d="M421.277,99.534H285.24V63.918c0-7.656-6.208-13.863-13.863-13.863H142.885c-7.655,0-13.863,6.206-13.863,13.863v1.421 H51.669c-3.437,0-6.75,1.277-9.299,3.581L4.564,103.115C1.658,105.743,0,109.479,0,113.396c0,3.918,1.658,7.654,4.564,10.282 l37.805,34.194c2.549,2.305,5.862,3.581,9.299,3.581h77.354v1.421c0,7.656,6.208,13.863,13.863,13.863h128.493 c7.655,0,13.863-6.206,13.863-13.863v-35.615h136.037c34.738,0,62.997,28.26,62.997,62.997s-28.26,62.996-62.997,62.996H380.78 c-7.655,0-13.863,6.206-13.863,13.863c0,7.656,6.208,13.863,13.863,13.863h40.496c50.025,0,90.723-40.698,90.723-90.723 C512,140.232,471.301,99.534,421.277,99.534z M129.021,133.727H57.007l-22.48-20.331l22.48-20.332h72.014V133.727z M257.515,149.011H156.748v-1.421V79.201v-1.421h100.768V149.011z"/> </g> </g> <g> <g> <path d="M348.353,264.399c-0.18-0.873-0.444-1.747-0.79-2.592c-0.347-0.832-0.776-1.636-1.275-2.384 c-0.513-0.762-1.095-1.469-1.733-2.107s-1.345-1.22-2.109-1.733c-0.749-0.499-1.551-0.929-2.384-1.275 c-0.844-0.347-1.719-0.61-2.592-0.79c-1.788-0.36-3.632-0.36-5.42,0c-0.887,0.18-1.761,0.444-2.591,0.79 c-0.846,0.347-1.65,0.776-2.398,1.275c-0.762,0.513-1.469,1.095-2.107,1.733s-1.221,1.345-1.719,2.107 c-0.499,0.749-0.929,1.553-1.275,2.384c-0.347,0.846-0.61,1.719-0.79,2.592c-0.18,0.901-0.277,1.816-0.277,2.717 c0,0.901,0.097,1.816,0.277,2.703s0.444,1.761,0.79,2.592c0.347,0.846,0.776,1.65,1.275,2.398 c0.498,0.762,1.081,1.469,1.719,2.107s1.345,1.22,2.107,1.719c0.749,0.499,1.553,0.929,2.398,1.275 c0.832,0.347,1.704,0.61,2.591,0.79c0.889,0.18,1.804,0.277,2.703,0.277c0.901,0,1.817-0.097,2.717-0.277 c0.873-0.18,1.748-0.444,2.592-0.79c0.833-0.347,1.636-0.776,2.384-1.275c0.764-0.499,1.471-1.081,2.109-1.719 c0.638-0.638,1.22-1.345,1.733-2.107c0.499-0.749,0.929-1.553,1.275-2.398c0.347-0.832,0.61-1.705,0.79-2.592 c0.18-0.887,0.262-1.802,0.262-2.703S348.532,265.3,348.353,264.399z"/> </g> </g> <g> <g> <path d="M438.015,388.32l-37.805-34.194c-2.549-2.305-5.863-3.581-9.299-3.581h-77.352v-1.421c0-7.656-6.208-13.863-13.863-13.863 H171.202c-7.655,0-13.863,6.206-13.863,13.863v35.615h-21.606c-28.607,0-51.881-23.274-51.881-51.88 c0-28.607,23.274-51.881,51.881-51.881h156.12c7.655,0,13.863-6.206,13.863-13.863s-6.208-13.863-13.863-13.863h-156.12 c-43.895,0-79.606,35.712-79.606,79.606s35.712,79.605,79.606,79.605h21.606v35.616c0,7.656,6.208,13.863,13.863,13.863h128.494 c7.655,0,13.863-6.206,13.863-13.863v-1.421h77.352c3.437,0,6.75-1.277,9.299-3.581l37.805-34.195 c2.906-2.628,4.564-6.363,4.564-10.282C442.579,394.683,440.921,390.949,438.015,388.32z M285.834,364.407v68.389v1.421H185.065 v-71.23h100.769V364.407z M385.573,418.933h-72.014V378.27h72.012l22.48,20.331L385.573,418.933z"/> </g> </g> </svg>` },
+      key_clone:   { label: 'Key Clone', svg: `<svg fill="currentColor" version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512.011 512.011" xml:space="preserve"> <g> <g> <g> <path d="M405.339,170.667c-11.776,0-21.333,9.557-21.333,21.333s9.557,21.333,21.333,21.333s21.333-9.557,21.333-21.333 S417.115,170.667,405.339,170.667z"/> <path d="M493.949,168.448l-63.659-63.659c-24.075-24.075-63.119-24.075-87.194,0l-78.741,78.741 c-19.388,19.388-23.15,48.48-11.311,71.648L123.57,384.653c-18.297,18.297-30.779,41.61-35.85,66.965 c-7.057,35.32,24.082,66.446,59.385,59.386c25.363-5.068,48.66-17.545,66.965-35.85L343.54,345.684 c23.171,11.852,52.274,8.093,71.668-11.301l78.741-78.741C518.024,231.567,518.024,192.523,493.949,168.448z M183.901,444.983 c-12.352,12.351-28.061,20.765-45.159,24.181c-5.459,1.092-10.274-3.722-9.183-9.183c3.418-17.088,11.839-32.816,24.181-45.159 l127.357-127.357l30.161,30.161L183.901,444.983z M463.779,225.472l-78.741,78.741c-7.413,7.413-19.441,7.413-26.854,0 l-1.65-1.65c-0.007-0.007-0.013-0.015-0.02-0.022l-60.331-60.331c-0.007-0.007-0.015-0.013-0.022-0.02l-1.635-1.635 c-7.413-7.413-7.413-19.441,0-26.854l78.741-78.741c7.413-7.413,19.441-7.413,26.854,0l63.659,63.659 C471.192,206.031,471.192,218.059,463.779,225.472z"/> <path d="M106.672,192c0-47.119,38.214-85.333,85.333-85.333c11.782,0,21.333-9.551,21.333-21.333 c0-11.782-9.551-21.333-21.333-21.333c-70.683,0-128,57.317-128,128c0,11.782,9.551,21.333,21.333,21.333 C97.121,213.333,106.672,203.782,106.672,192z"/> <path d="M192.006,128c-35.355,0-64,28.645-64,64c0,11.782,9.551,21.333,21.333,21.333c11.782,0,21.333-9.551,21.333-21.333 c0-11.791,9.542-21.333,21.333-21.333c11.782,0,21.333-9.551,21.333-21.333C213.339,137.551,203.788,128,192.006,128z"/> <path d="M192.006,42.667c11.782,0,21.333-9.551,21.333-21.333C213.339,9.551,203.788,0,192.006,0c-106.033,0-192,85.967-192,192 c0,11.782,9.551,21.333,21.333,21.333c11.782,0,21.333-9.551,21.333-21.333C42.672,109.531,109.537,42.667,192.006,42.667z"/> </g> </g> </g> </svg>` },
+      car_hacking: { label: 'Car Hack',  svg: `<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"> <svg fill="currentColor" fill="currentColor" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 250.993 250.993" xml:space="preserve"> <path d="M242.697,69.229c-0.878,0-1.778,0.126-2.677,0.373l-10.171,2.802l-10.563-25.729c-2.993-7.289-11.837-13.219-19.717-13.219 h-98.851c-7.879,0-16.724,5.93-19.717,13.219L70.454,72.369L60.41,69.602c-0.899-0.248-1.799-0.373-2.677-0.373 c-4.807,0-8.296,3.672-8.296,8.733v5.996c0,0.262,0.021,0.518,0.039,0.775c-2.324,1.732-4.54,3.643-6.627,5.73 c-11.249,11.249-17.444,26.204-17.444,42.112c0,12.896,4.073,25.167,11.608,35.343L2.611,202.322c-3.481,3.48-3.481,9.124,0,12.605 c1.74,1.741,4.021,2.611,6.302,2.611c2.281,0,4.562-0.87,6.302-2.611l34.404-34.404c10.177,7.536,22.447,11.609,35.343,11.609 c15.908,0,30.864-6.195,42.112-17.444c3.629-3.629,6.724-7.648,9.262-11.956h73.987v12.765c0,5.906,4.805,10.711,10.711,10.711 h13.989c5.906,0,10.711-4.805,10.711-10.711V124.38c0-7.32-2.262-18.786-5.042-25.558l-1.705-4.153h1.292 c5.906,0,10.711-4.805,10.711-10.712v-5.996C250.993,72.901,247.504,69.229,242.697,69.229z M94.112,49.933 c1.79-4.36,7.11-7.927,11.824-7.927h88.418c4.713,0,10.034,3.567,11.824,7.927l15.977,38.919c1.79,4.36-0.602,7.927-5.315,7.927 h-84.277c-1.669-2.21-3.495-4.324-5.487-6.316c-11.249-11.249-26.204-17.444-42.112-17.444c-0.111,0-0.22,0.007-0.331,0.008 L94.112,49.933z M84.962,174.305c-11.146,0-21.626-4.341-29.508-12.223c-7.882-7.881-12.222-18.36-12.222-29.507 s4.341-21.626,12.222-29.508c7.882-7.881,18.361-12.222,29.508-12.222s21.626,4.341,29.508,12.222 c7.882,7.882,12.222,18.361,12.222,29.507c0,11.147-4.34,21.626-12.222,29.508C106.588,169.964,96.109,174.305,84.962,174.305z M225.12,138.079c0,2.357-1.928,4.285-4.285,4.285h-30.351c-2.356,0-4.285-1.928-4.285-4.285v-14.566 c0-2.356,1.928-4.285,4.285-4.285h30.351c2.357,0,4.285,1.928,4.285,4.285V138.079z"/> </svg>` }
+    };
+    function getTheftMethod(car) {
+      if (car.theftMethod && THEFT_METHODS[car.theftMethod]) return THEFT_METHODS[car.theftMethod];
+      if (car.year && car.year < 1998) return THEFT_METHODS.hotwire;
+      if (car.year && car.year >= 2022) return THEFT_METHODS.car_hacking;
+      return THEFT_METHODS.key_clone;
+    }
     function renderStars(count, size = 'w-3.5 h-3.5') {
+      const safe = Math.min(5, Math.max(1, Math.round(Number(count) || 1)));
+      const color = RISK_COLORS[safe] || '#eab308';
       let html = '';
       for (let i = 1; i <= 5; i++) {
-        html += `<svg class="${size} ${i <= count ? 'text-amber-400 fill-amber-400' : 'text-white/15 fill-white/5'}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+        if (i <= safe) {
+          html += `<svg class="${size}" style="color:${color};fill:${color}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+        } else {
+          html += `<svg class="${size} text-white/15 fill-white/5" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+        }
       }
       return html;
+    }
+    function renderTheftMethodIcon(car, size = 'w-4 h-4') {
+      const m = getTheftMethod(car);
+      const color = RISK_COLORS[Math.min(5, Math.max(1, Math.round(Number(car.theftRisk) || 1)))] || '#eab308';
+      const styled = m.svg.replace('<svg ', `<svg class="${size}" `);
+      return `<span title="${m.label}" aria-label="${m.label}" class="inline-flex items-center justify-center ml-1.5 shrink-0" style="color:${color}">${styled}</span>`;
     }
     function rarityBadgeHTML(rarityKey, compact = false) {
       const r = RARITIES[rarityKey] || RARITIES.common;
@@ -832,19 +943,28 @@
     function renderGarage() {
       const emptyHome = document.getElementById('garageEmptyHome');
       const populated = document.getElementById('garagePopulated');
-      const headerTop5Btn = document.getElementById('headerTop5Btn');
 
+      const emptyTitle = emptyHome.querySelector('h1');
+      const emptySub = emptyHome.querySelector('p');
+      if (!state.user) {
+        emptyHome.classList.remove('hidden');
+        populated.classList.add('hidden');
+        if (emptyTitle) emptyTitle.textContent = 'Sign in to open your Garage';
+        if (emptySub) emptySub.innerHTML = 'Sign in with Google or continue as Guest to save your spotted cars. Tap <span class="text-white font-semibold">Sign In</span> above or <span class="text-white font-semibold">+</span> to scan.';
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
       if (state.garage.length === 0) {
         emptyHome.classList.remove('hidden');
         populated.classList.add('hidden');
-        headerTop5Btn.classList.add('hidden');
+        if (emptyTitle) emptyTitle.textContent = 'Your Garage is Empty';
+        if (emptySub) emptySub.innerHTML = 'Tap the <span class="text-white font-semibold">+</span> button to scan your first car and add it to your collection.';
         if (window.lucide) lucide.createIcons();
         return;
       }
 
       emptyHome.classList.add('hidden');
       populated.classList.remove('hidden');
-      headerTop5Btn.classList.remove('hidden');
 
       const filters = document.getElementById('rarityFilters');
       const filterKeys = [
@@ -912,12 +1032,12 @@
           <div class="p-3.5">
             <div class="flex items-center justify-between mb-3">
               <div>
-                <div class="text-[10px] uppercase tracking-wider text-slate-500">Market Price</div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-500">Market Value</div>
                 <div class="text-base font-black tabular text-white">${formatPrice(car)}</div>
               </div>
               <div class="text-right">
                 <div class="text-[10px] uppercase tracking-wider text-slate-500 mb-0.5">Theft Risk</div>
-                <div class="flex items-center justify-end gap-0.5">${renderStars(car.theftRisk)}</div>
+                <div class="flex items-center justify-end gap-0.5">${renderStars(car.theftRisk)}${renderTheftMethodIcon(car, "w-4 h-4")}</div>
               </div>
             </div>
             <div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-white/10 text-xs">
@@ -949,10 +1069,10 @@
       document.getElementById('modalRarityTitle').textContent = r.label;
       document.getElementById('modalRarityNote').textContent = car.rarityNote || r.note;
       document.getElementById('modalCarPrice').textContent = formatPrice(car);
-      document.getElementById('modalCarStars').innerHTML = renderStars(car.theftRisk, 'w-4 h-4') + `<span class="text-xs font-bold text-amber-200 ml-1 tabular">${car.theftRisk}/5</span>`;
+      document.getElementById('modalCarStars').innerHTML = renderStars(car.theftRisk, 'w-4 h-4') + renderTheftMethodIcon(car, 'w-5 h-5');
       document.getElementById('modalCarHp').textContent = car.hpLabel || `${car.hp} HP`;
       document.getElementById('modalCarAccel').textContent = `${Number(car.accel).toFixed(1)} s`;
-      document.getElementById('modalCarMeta').textContent = car.description || 'Identified via wAink Vision AI.';
+      document.getElementById('modalCarMeta').textContent = car.description || 'Identified via WAiNK Vision AI.';
 
       const actions = document.getElementById('modalCarActions');
       actions.innerHTML = mode === 'register'
@@ -973,6 +1093,11 @@
     }
     function registerPendingSpot() {
       if (!pendingSpotCar) return;
+      if (!state.user) {
+        showToast('Sign in with Google first to save cars to your account.', 'bg-amber-400');
+        openGoogleSignIn();
+        return;
+      }
       const entry = { ...pendingSpotCar, uid: 'spot-' + Date.now(), spottedAt: Date.now() };
       state.garage.unshift(entry);
       saveState();
@@ -1097,7 +1222,7 @@
       overlay.classList.remove('hidden');
       bar.style.width = '30%';
       title.textContent = 'Analyzing Photo...';
-      sub.textContent = 'Connecting to wAink Vision AI';
+      sub.textContent = 'Connecting to WAiNK Vision AI';
       document.getElementById('hudLabel').textContent = 'SCANNING';
       document.getElementById('hudDot').className = 'w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping';
 
@@ -1147,24 +1272,14 @@
 
     /* RUNTIME CONFIG & GOOGLE OAUTH */
     async function loadRuntimeConfig() {
-      const chip = document.getElementById('aiStatusChip');
       try {
         const res = await fetch('/api/config');
-        if (!res.ok) throw new Error();
+        if (!res.ok) return;
         runtimeConfig = await res.json();
-        if (runtimeConfig.aiEnabled) {
-          chip.textContent = 'AI LIVE';
-          chip.className = 'text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-400/30';
-        } else {
-          chip.textContent = 'NO AI KEY';
-          chip.className = 'text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-400/30';
-        }
         if (runtimeConfig.googleClientId) {
           initRealGoogleAuth(runtimeConfig.googleClientId);
         }
-      } catch (e) {
-        chip.textContent = 'OFFLINE';
-      }
+      } catch (e) {}
     }
 
     function decodeJwtPayload(token) {
@@ -1185,12 +1300,22 @@
             try {
               const p = decodeJwtPayload(response.credential);
               const name = p.name || p.email.split('@')[0];
-              state.user = { name, email: p.email, initial: name.charAt(0).toUpperCase(), picture: p.picture || null };
+              const newUser = { name, email: p.email, initial: name.charAt(0).toUpperCase(), picture: p.picture || null };
+              const migrated = mergeGuestGarageIntoUser(newUser);
+              state.user = newUser;
+              state.garage = loadGarageForUser(state.user);
+              state.rarityFilter = 'all';
               saveState();
               closeModal('modal-auth');
               syncHeaderAuth();
+              renderGarage();
               renderProfile();
-              showToast(`Signed in as ${name}`, 'bg-emerald-400');
+              showToast(
+                migrated > 0
+                  ? `Signed in as ${name} · Migrated ${migrated} guest car${migrated === 1 ? '' : 's'}!`
+                  : `Signed in as ${name}`,
+                'bg-emerald-400'
+              );
             } catch (e) {
               showToast('Google Sign-In failed.', 'bg-rose-400');
             }
@@ -1212,19 +1337,52 @@
       const email = document.getElementById('customEmailInput').value.trim();
       if (!email || !email.includes('@')) { showToast('Enter a valid email.', 'bg-amber-400'); return; }
       const name = email.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
-      state.user = { name, email, initial: name.charAt(0).toUpperCase() };
+      const newUser = { name, email, initial: name.charAt(0).toUpperCase() };
+      const migrated = mergeGuestGarageIntoUser(newUser);
+      state.user = newUser;
+      state.garage = loadGarageForUser(state.user);
+      state.rarityFilter = 'all';
       saveState();
       closeModal('modal-auth');
       syncHeaderAuth();
+      renderGarage();
       renderProfile();
-      showToast(`Signed in as ${name}`, 'bg-emerald-400');
+      showToast(
+        migrated > 0
+          ? `Signed in as ${name} · Migrated ${migrated} guest car${migrated === 1 ? '' : 's'}!`
+          : `Signed in as ${name}`,
+        'bg-emerald-400'
+      );
     }
+    function signInAsGuest() {
+      state.user = {
+        name: 'Guest',
+        email: '__guest__',
+        initial: 'G',
+        isGuest: true
+      };
+      state.garage = loadGarageForUser(state.user);
+      state.rarityFilter = 'all';
+      saveState();
+      closeModal('modal-auth');
+      syncHeaderAuth();
+      renderGarage();
+      renderProfile();
+      showToast('Signed in as Guest — garage saved on this device', 'bg-cyan-400');
+    }
+
     function signOut() {
+      if (state.user && state.user.email) {
+        try { localStorage.setItem(garageKeyFor(state.user.email), JSON.stringify(state.garage)); } catch (e) {}
+      }
       state.user = null;
+      state.garage = [];
+      state.rarityFilter = 'all';
       saveState();
       syncHeaderAuth();
+      renderGarage();
       renderProfile();
-      showToast('Signed out', 'bg-slate-400');
+      showToast('Signed out — garage locked to your account', 'bg-slate-400');
     }
     function syncHeaderAuth() {
       const nameEl = document.getElementById('headerUserName');
@@ -1252,7 +1410,8 @@
         outEl.classList.add('hidden');
         inEl.classList.remove('hidden'); inEl.classList.add('flex');
         document.getElementById('profileName').textContent = state.user.name;
-        document.getElementById('profileEmail').textContent = state.user.email;
+        document.getElementById('profileEmail').textContent = state.user.isGuest ? 'Saved locally on this device' : state.user.email;
+        const upBtn = document.getElementById('guestUpgradeBtn'); if (upBtn) upBtn.classList.toggle('hidden', !state.user.isGuest);
         document.getElementById('profileAvatar').innerHTML = state.user.picture ? `<img src="${state.user.picture}" class="w-full h-full object-cover" />` : state.user.initial;
       } else {
         outEl.classList.remove('hidden');
@@ -1306,7 +1465,7 @@
           : 'glass-pill px-3 py-1 rounded-full text-[11px] font-semibold text-slate-300 cursor-pointer';
       });
       const top5 = getTop5Cars();
-      document.getElementById('shareCardOwner').textContent = state.user ? `${state.user.name}'s Garage` : 'My Garage';
+      document.getElementById('shareCardOwner').textContent = state.user ? (state.user.isGuest ? 'Guest Garage' : `${state.user.name}'s Garage`) : 'My Garage';
       document.getElementById('shareCardTotal').textContent = formatValue(top5.reduce((a, c) => a + c.priceSAR, 0));
       document.getElementById('shareTop5List').innerHTML = top5.length ? top5.map((car, i) => {
         const r = RARITIES[car.rarity];
@@ -1324,7 +1483,7 @@
 
     function buildTop5Text() {
       const top5 = getTop5Cars();
-      const lines = [`wAink Top 5 Garage:`];
+      const lines = [`WAiNK Top 5 Garage:`];
       top5.forEach((c, i) => lines.push(`${i+1}. ${c.name} (${RARITIES[c.rarity].label}) — ${formatPrice(c)} · ${c.hp} HP · ${c.accel.toFixed(1)}s`));
       return lines.join('\n');
     }
@@ -1335,7 +1494,7 @@
     }
     async function nativeShareTop5() {
       const text = buildTop5Text();
-      if (navigator.share) { try { await navigator.share({ title: 'My wAink Top 5 Garage', text }); return; } catch (e) {} }
+      if (navigator.share) { try { await navigator.share({ title: 'My WAiNK Top 5 Garage', text }); return; } catch (e) {} }
       copyTop5Text();
     }
     function downloadTop5Image() {
@@ -1344,7 +1503,7 @@
       canvas.width = 900; canvas.height = 640;
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, 900, 640);
-      ctx.fillStyle = '#f472b6'; ctx.font = '800 22px Inter, sans-serif'; ctx.fillText('wAink · TOP 5 GARAGE', 48, 66);
+      ctx.fillStyle = '#f472b6'; ctx.font = '800 22px Inter, sans-serif'; ctx.fillText('WAiNK · TOP 5 GARAGE', 48, 66);
       let y = 120;
       top5.forEach((car, i) => {
         ctx.fillStyle = 'rgba(255,255,255,0.06)';
