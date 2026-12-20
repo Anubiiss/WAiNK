@@ -8,7 +8,6 @@ const PORT = process.env.PORT || 3000;
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
 const GEMINI_MODEL = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
 const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
-
 app.use(cors());
 app.use(express.json({ limit: '15mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
@@ -218,6 +217,7 @@ app.post('/api/identify', async (req, res) => {
     return res.status(500).json({ error: 'Could not parse AI Vision response. Please try a clearer photo.' });
   }
 });
+
 
 // SPA fallback
 app.get('*', (req, res) => {

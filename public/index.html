@@ -599,6 +599,28 @@
             </div>
           </div>
 
+          <div class="glass-pill rounded-2xl p-3.5 mb-3">
+            <div class="flex items-center justify-between mb-1">
+              <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-cyan-300"></i>
+                Garage Backup
+              </div>
+              <span class="text-[10px] font-semibold text-slate-400">Locked to your Gmail</span>
+            </div>
+            <p id="backupHintText" class="text-[11px] text-slate-400 mb-3">Export your garage as a file to move it between phone and desktop. Only the exact same Google account can import it.</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="exportGarageBtn" type="button" onclick="exportGarageFile()" class="glass-pill hover:bg-white/15 transition py-2.5 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-1.5 cursor-pointer">
+                <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-300"></i>
+                Export
+              </button>
+              <button id="importGarageBtn" type="button" onclick="triggerImportGarage()" class="glass-pill hover:bg-white/15 transition py-2.5 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-1.5 cursor-pointer">
+                <i data-lucide="upload" class="w-3.5 h-3.5 text-cyan-300"></i>
+                Import
+              </button>
+            </div>
+            <input id="importGarageInput" type="file" accept=".json,application/json" class="hidden" onchange="handleImportGarageFile(event)" />
+          </div>
+
           <button onclick="clearGarage()" class="glass-pill hover:bg-rose-500/15 hover:border-rose-400/30 transition w-full py-2.5 rounded-xl text-xs font-semibold text-rose-200 flex items-center justify-center gap-2 cursor-pointer">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             Clear Garage
@@ -1617,6 +1639,120 @@
       renderGarage();
     }
 
+    /* ACCOUNT-LOCKED GARAGE EXPORT / IMPORT */
+    function normalizeAccountEmail(email) {
+      return String(email || '').trim().toLowerCase();
+    }
+
+    async function computeOwnerHash(email) {
+      const normalized = normalizeAccountEmail(email);
+      const bytes = new TextEncoder().encode(`waink-lock-v1:${normalized}`);
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function exportGarageFile() {
+      if (!state.user || state.user.isGuest || !state.user.email || !state.user.email.includes('@')) {
+        showToast('Sign in with Google first to export your garage.', 'bg-amber-400');
+        return;
+      }
+      if (!state.garage.length) {
+        showToast('Your garage is empty — nothing to export.', 'bg-amber-400');
+        return;
+      }
+      const ownerEmail = normalizeAccountEmail(state.user.email);
+      const ownerHash = await computeOwnerHash(ownerEmail);
+      const payload = {
+        app: 'WAiNK',
+        version: '17',
+        ownerEmail,
+        ownerHash,
+        exportedAt: new Date().toISOString(),
+        cars: state.garage
+      };
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const slug = ownerEmail.split('@')[0].replace(/[^a-z0-9_-]/gi, '').slice(0, 20) || 'account';
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `waink-garage-${slug}-${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast(`Exported ${state.garage.length} car${state.garage.length === 1 ? '' : 's'} (locked to your Gmail)`, 'bg-emerald-400');
+    }
+
+    function triggerImportGarage() {
+      if (!state.user || state.user.isGuest || !state.user.email || !state.user.email.includes('@')) {
+        showToast('Sign in with Google first to import a garage.', 'bg-amber-400');
+        return;
+      }
+      const input = document.getElementById('importGarageInput');
+      if (input) {
+        input.value = '';
+        input.click();
+      }
+    }
+
+    async function handleImportGarageFile(event) {
+      const file = event && event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+      if (!state.user || state.user.isGuest || !state.user.email || !state.user.email.includes('@')) {
+        showToast('Sign in with Google first to import a garage.', 'bg-amber-400');
+        return;
+      }
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!data || data.app !== 'WAiNK' || !Array.isArray(data.cars) || !data.ownerEmail) {
+          showToast('Invalid WAiNK backup file.', 'bg-rose-400');
+          return;
+        }
+        const currentEmail = normalizeAccountEmail(state.user.email);
+        const fileEmail = normalizeAccountEmail(data.ownerEmail);
+        const expectedHash = await computeOwnerHash(currentEmail);
+
+        // Strictly require the exact same account email AND matching SHA-256 lock hash
+        if (fileEmail !== currentEmail || (data.ownerHash && data.ownerHash !== expectedHash)) {
+          showToast('Import blocked: this backup belongs to a different account.', 'bg-rose-400');
+          return;
+        }
+
+        const mergedMap = new Map();
+        state.garage.forEach(c => { if (c && c.uid) mergedMap.set(c.uid, c); });
+        let added = 0;
+        data.cars.forEach(c => {
+          if (!c || !c.uid) return;
+          if (!mergedMap.has(c.uid)) {
+            mergedMap.set(c.uid, c);
+            added++;
+          } else {
+            const cur = mergedMap.get(c.uid);
+            const curScore = (cur.manualModOverride ? 1 : 0) + (cur.manualMotionOverride ? 1 : 0) + (cur.customHp ? 1 : 0);
+            const impScore = (c.manualModOverride ? 1 : 0) + (c.manualMotionOverride ? 1 : 0) + (c.customHp ? 1 : 0);
+            if (impScore > curScore) mergedMap.set(c.uid, c);
+          }
+        });
+
+        state.garage = Array.from(mergedMap.values())
+          .map(applyCustomCarRules)
+          .sort((a, b) => (b.spottedAt || 0) - (a.spottedAt || 0));
+        saveState();
+        renderGarage();
+        renderProfile();
+        showToast(
+          added > 0
+            ? `Imported ${added} new car${added === 1 ? '' : 's'} into your garage!`
+            : `Garage already up to date (${data.cars.length} verified).`,
+          'bg-emerald-400'
+        );
+      } catch (e) {
+        showToast('Could not read backup file. Make sure it is a valid WAiNK .json export.', 'bg-rose-400');
+      }
+    }
+
     function renderProfile() {
       const outEl = document.getElementById('profileSignedOut');
       const inEl = document.getElementById('profileSignedIn');
@@ -1626,6 +1762,19 @@
         document.getElementById('profileName').textContent = state.user.name;
         document.getElementById('profileEmail').textContent = state.user.isGuest ? 'Saved locally on this device' : state.user.email;
         const upBtn = document.getElementById('guestUpgradeBtn'); if (upBtn) upBtn.classList.toggle('hidden', !state.user.isGuest);
+        const hintEl = document.getElementById('backupHintText');
+        const expBtn = document.getElementById('exportGarageBtn');
+        const impBtn = document.getElementById('importGarageBtn');
+        if (hintEl && expBtn && impBtn) {
+          const lockedOut = Boolean(state.user.isGuest);
+          expBtn.disabled = lockedOut;
+          impBtn.disabled = lockedOut;
+          expBtn.classList.toggle('opacity-40', lockedOut);
+          impBtn.classList.toggle('opacity-40', lockedOut);
+          hintEl.textContent = lockedOut
+            ? 'Sign in with Google to enable export and import locked to your Gmail account.'
+            : 'Export your garage to move it across devices. Only the exact same Google account can import it.';
+        }
         document.getElementById('profileAvatar').innerHTML = state.user.picture ? `<img src="${state.user.picture}" class="w-full h-full object-cover" />` : state.user.initial;
       } else {
         outEl.classList.remove('hidden');
