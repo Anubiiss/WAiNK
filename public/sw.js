@@ -1,8 +1,12 @@
-const CACHE_NAME = 'waink-shell-v12';
+const CACHE_NAME = 'waink-shell-v14';
 const ASSETS = [
   '/',
   '/index.html',
-  '/manifest.json'
+  '/manifest.json',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/apple-touch-icon.png',
+  '/favicon.png'
 ];
 
 self.addEventListener('install', (event) => {
