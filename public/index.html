@@ -392,6 +392,189 @@
       transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Frosted dark-glass Capture & Identify button */
+    .shutter-glass-btn {
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.22) 0%,
+        rgba(180, 185, 200, 0.11) 22%,
+        rgba(26, 28, 36, 0.72) 58%,
+        rgba(12, 13, 18, 0.88) 100%
+      );
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.42),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+        0 10px 28px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      color: #ffffff;
+    }
+    .shutter-glass-btn:hover {
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.30) 0%,
+        rgba(195, 200, 215, 0.15) 24%,
+        rgba(34, 36, 46, 0.76) 60%,
+        rgba(16, 17, 23, 0.90) 100%
+      );
+      border-color: rgba(255, 255, 255, 0.38);
+    }
+    .shutter-glass-btn:active {
+      transform: scale(0.985);
+    }
+
+    /* Mystery Blacked-Out Scan Card (all 6 rarity tiers breathing border -> reveal glow) */
+    @property --mystery-angle {
+      syntax: '<angle>';
+      initial-value: 0deg;
+      inherits: false;
+    }
+    @keyframes mysterySpin {
+      to { --mystery-angle: 360deg; }
+    }
+    @keyframes mysteryBreath {
+      0%, 100% {
+        opacity: 0.42;
+        transform: scale(0.975);
+      }
+      50% {
+        opacity: 0.92;
+        transform: scale(1.03);
+      }
+    }
+    @keyframes mysteryRevealBloom {
+      0% {
+        transform: scale(0.99);
+        filter: brightness(1);
+      }
+      45% {
+        transform: scale(1.045);
+        filter: brightness(1.38);
+      }
+      100% {
+        transform: scale(1.02);
+        filter: brightness(1.18);
+      }
+    }
+    .mystery-card-wrap {
+      position: relative;
+      width: min(82%, 300px);
+      aspect-ratio: 3 / 4;
+      border-radius: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.35s ease;
+    }
+    .mystery-card-halo {
+      position: absolute;
+      inset: -14px;
+      border-radius: 34px;
+      background: conic-gradient(
+        from var(--mystery-angle),
+        #94a3b8 0deg,
+        #10b981 60deg,
+        #3b82f6 120deg,
+        #c084fc 180deg,
+        #fbbf24 240deg,
+        #ff2d55 288deg,
+        #ffffff 316deg,
+        #22d3ee 340deg,
+        #94a3b8 360deg
+      );
+      filter: blur(26px);
+      animation: mysterySpin 5.5s linear infinite, mysteryBreath 2.4s ease-in-out infinite;
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+    .mystery-card-border {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 2.5px;
+      border-radius: 26px;
+      background: conic-gradient(
+        from var(--mystery-angle),
+        #94a3b8 0deg,
+        #10b981 60deg,
+        #3b82f6 120deg,
+        #c084fc 180deg,
+        #fbbf24 240deg,
+        #ff2d55 288deg,
+        #ffffff 316deg,
+        #22d3ee 340deg,
+        #94a3b8 360deg
+      );
+      animation: mysterySpin 5.5s linear infinite;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.85);
+      will-change: transform;
+    }
+    .mystery-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 23.5px;
+      background: radial-gradient(circle at 50% 42%, #0e1017 0%, #050608 68%, #020203 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      text-align: center;
+    }
+    .mystery-card-inner::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, var(--reveal-glow, rgba(255,255,255,0.22)) 0%, transparent 72%);
+    }
+    .mystery-logo {
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      font-size: 1.9rem;
+      color: rgba(255, 255, 255, 0.16);
+      user-select: none;
+      transition: color 0.35s ease, text-shadow 0.35s ease, transform 0.35s ease;
+    }
+    .mystery-card-wrap.is-revealing {
+      animation: mysteryRevealBloom 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .mystery-card-wrap.is-revealing .mystery-card-halo {
+      background: var(--reveal-border, #ffffff);
+      opacity: 1;
+      filter: blur(34px);
+      transform: scale(1.14);
+      animation: none;
+    }
+    .mystery-card-wrap.is-revealing .mystery-card-border {
+      background: var(--reveal-border, #ffffff);
+      animation: none;
+      box-shadow: 0 0 38px var(--reveal-glow, rgba(255,255,255,0.75)), 0 24px 60px rgba(0,0,0,0.9);
+    }
+    .mystery-card-wrap.is-revealing .mystery-card-inner::after {
+      opacity: 1;
+    }
+    .mystery-card-wrap.is-revealing .mystery-logo {
+      color: #ffffff;
+      text-shadow: 0 0 24px var(--reveal-glow, rgba(255,255,255,0.85));
+      transform: scale(1.06);
+    }
+    .mystery-card-wrap.reveal-common    { --reveal-border: #cbd5e1; --reveal-glow: rgba(148, 163, 184, 0.75); }
+    .mystery-card-wrap.reveal-uncommon  { --reveal-border: #34d399; --reveal-glow: rgba(16, 185, 129, 0.85); }
+    .mystery-card-wrap.reveal-rare      { --reveal-border: #60a5fa; --reveal-glow: rgba(59, 130, 246, 0.90); }
+    .mystery-card-wrap.reveal-epic      { --reveal-border: #c084fc; --reveal-glow: rgba(192, 132, 252, 0.92); }
+    .mystery-card-wrap.reveal-legendary { --reveal-border: linear-gradient(135deg in oklch, #f59e0b, #fef08a, #f59e0b); --reveal-glow: rgba(251, 191, 36, 0.95); }
+    .mystery-card-wrap.reveal-collectors {
+      --reveal-border: linear-gradient(135deg in oklch, #ff2d55, #ffffff 48%, #22d3ee);
+      --reveal-glow: rgba(255, 255, 255, 0.95);
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-pink-500/40">
@@ -517,7 +700,7 @@
         </div>
 
         <!-- Viewfinder -->
-        <div class="relative w-full aspect-[4/3] sm:aspect-[16/9] max-h-[470px] rounded-2xl overflow-hidden bg-black border border-white/10 flex items-center justify-center">
+        <div class="relative w-full aspect-[2/3] max-h-[62dvh] sm:aspect-[4/3] sm:max-h-[540px] rounded-2xl overflow-hidden bg-black border border-white/10 flex items-center justify-center">
           <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
           <img id="previewImage" src="" alt="Captured vehicle" class="w-full h-full object-cover hidden" />
 
@@ -541,18 +724,17 @@
             </div>
           </div>
 
-          <!-- Scanning Overlay -->
-          <div id="scanOverlay" class="hidden absolute inset-0 bg-black/75 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
-            <div class="scan-laser"></div>
-            <div class="relative w-16 h-16 mb-4 flex items-center justify-center">
-              <div class="absolute inset-0 rounded-full border-2 border-white/15"></div>
-              <div class="absolute inset-0 rounded-full border-2 border-t-cyan-400 border-r-pink-500 border-b-transparent border-l-transparent spin-slow"></div>
-              <i data-lucide="sparkles" class="w-6 h-6 text-white"></i>
-            </div>
-            <div class="text-base font-extrabold" id="scanStageTitle">Identifying Vehicle...</div>
-            <div class="text-xs text-cyan-200/90 mt-1" id="scanStageSub">Sending photo to WAiNK Vision AI</div>
-            <div class="w-48 h-1.5 rounded-full bg-white/15 overflow-hidden mt-4">
-              <div id="scanProgressBar" class="h-full bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-500 transition-all duration-300" style="width: 35%"></div>
+          <!-- Mystery Card Scanning Overlay -->
+          <div id="scanOverlay" class="hidden absolute inset-0 bg-[#050608]/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20">
+            <div id="mysteryScanCard" class="mystery-card-wrap">
+              <div class="mystery-card-halo"></div>
+              <div class="mystery-card-border">
+                <div class="mystery-card-inner">
+                  <div class="mystery-logo">WAiNK</div>
+                  <div class="mt-4 text-[11px] font-bold uppercase tracking-[0.22em] text-white/65" id="scanStageTitle">Scanning...</div>
+                  <div class="text-[11px] text-white/40 mt-1" id="scanStageSub">Reading vehicle details</div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -568,7 +750,7 @@
 
         <!-- Shutter Button -->
         <div class="mt-4 flex items-center justify-center">
-          <button id="shutterBtn" onclick="triggerShutter()" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl font-bold text-sm bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 hover:brightness-110 transition shadow-xl shadow-purple-500/20 flex items-center justify-center gap-2 cursor-pointer">
+          <button id="shutterBtn" onclick="triggerShutter()" class="shutter-glass-btn w-full sm:w-auto sm:min-w-[260px] px-8 py-3.5 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
             <i data-lucide="camera" class="w-4 h-4"></i>
             Capture & Identify
           </button>
@@ -1717,19 +1899,19 @@
       document.getElementById('cameraIdle').classList.add('hidden');
 
       const overlay = document.getElementById('scanOverlay');
+      const card = document.getElementById('mysteryScanCard');
       const title = document.getElementById('scanStageTitle');
       const sub = document.getElementById('scanStageSub');
-      const bar = document.getElementById('scanProgressBar');
+      const revealClasses = ['is-revealing', 'reveal-common', 'reveal-uncommon', 'reveal-rare', 'reveal-epic', 'reveal-legendary', 'reveal-collectors'];
+      if (card) card.classList.remove(...revealClasses);
       overlay.classList.remove('hidden');
-      bar.style.width = '30%';
-      title.textContent = 'Analyzing Photo...';
-      sub.textContent = 'Connecting to WAiNK Vision AI';
+      title.textContent = 'Scanning...';
+      sub.textContent = 'Reading vehicle details';
       document.getElementById('hudLabel').textContent = 'SCANNING';
       document.getElementById('hudDot').className = 'w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping';
 
       try {
         const mimeMatch = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
-        bar.style.width = '65%';
         const res = await fetch('/api/identify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1744,26 +1926,30 @@
           throw new Error(payload.error || 'AI Vision did not return a vehicle match. Check GEMINI_API_KEY on Render.');
         }
 
-        bar.style.width = '100%';
-        title.textContent = 'Vehicle Identified!';
-        sub.textContent = payload.car.name;
+        const carData = { ...payload.car, image: dataUrl };
+        const tierKey = RARITIES[carData.rarity] ? carData.rarity : 'common';
+        title.textContent = RARITIES[tierKey].label;
+        sub.textContent = 'Revealing...';
+        if (card) {
+          card.classList.add('reveal-' + tierKey, 'is-revealing');
+        }
+        document.getElementById('hudLabel').textContent = 'LOCKED';
+        document.getElementById('hudDot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
 
         setTimeout(() => {
           overlay.classList.add('hidden');
-          bar.style.width = '20%';
+          if (card) card.classList.remove(...revealClasses);
           isScanning = false;
-          document.getElementById('hudLabel').textContent = 'LOCKED';
-          document.getElementById('hudDot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
 
-          pendingSpotCar = { ...payload.car, image: dataUrl };
+          pendingSpotCar = carData;
           populateCarModal(pendingSpotCar, 'register');
           if (window.confetti && ['collectors', 'legendary', 'epic', 'rare'].includes(pendingSpotCar.rarity)) {
             confetti({ particleCount: pendingSpotCar.rarity === 'collectors' ? 120 : pendingSpotCar.rarity === 'legendary' ? 90 : 55, spread: 70, origin: { y: 0.6 } });
           }
-        }, 320);
+        }, 760);
       } catch (err) {
         overlay.classList.add('hidden');
-        bar.style.width = '20%';
+        if (card) card.classList.remove(...revealClasses);
         isScanning = false;
         document.getElementById('hudLabel').textContent = 'ERROR';
         document.getElementById('hudDot').className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
