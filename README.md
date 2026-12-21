@@ -2,7 +2,7 @@
 
 A frosted-glass car spotting Progressive Web App inspired by **wAink** in GTA 6, complete with:
 - **Floating Glass Navigation Bar**: Garage, Spot (Camera / Upload), and Profile pages.
-- **Emphasized Rarity System**: Common, Uncommon, Rare, Epic, and Collector's Item tiers with animated glows and foil shimmer.
+- **Emphasized Rarity System**: Common, Uncommon, Rare, Epic,Legendary and Collector's Item tiers with animated glows and foil shimmer.
 - **Real AI Car Recognition (`/api/identify`)**: Powered by **Gemini Vision** when you set `GEMINI_API_KEY` in `.env` (graceful demo fallback if unset).
 - **Real Google Sign-In (OAuth 2.0 / Google Identity Services)**: Activated automatically when you set `GOOGLE_CLIENT_ID` in `.env` (local demo sign-in fallback if unset).
 - **Top 5 Shareable Garage**: Rank by Rarity, Price, HP, or 0–100 km/h, copy formatted text, native share, or download a PNG poster card.
