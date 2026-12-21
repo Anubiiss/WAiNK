@@ -168,7 +168,30 @@ app.post('/api/identify', async (req, res) => {
     const carColor = /^#[0-9a-fA-F]{6}$/.test(rawColor) ? rawColor : '#f8fafc';
     const validSounds = ['v8_muscle', 'v8_super', 'v8_turbo', 'v8_euro', 'v10', 'v12', 'flat6', 'i6_turbo', 'i6', 'v6_super', 'v6_turbo', 'v6', 'i4_turbo', 'i4', 'rotary', 'ev', 'commuter'];
     const rawSound = String(parsed.engineSound || '').toLowerCase().trim();
-    const engineSound = validSounds.includes(rawSound) ? rawSound : 'commuter';
+    const soundText = `${parsed.name || ''} ${parsed.trim || ''} ${parsed.description || ''}`.toLowerCase();
+    function inferEngineSound(t) {
+      if (/\b(tesla|lucid|taycan|rivian|e-tron|etron|model [s3xy]|ioniq 5 n|ev|electric)\b/.test(t)) return 'ev';
+      if (/rx-?7|rx-?8|rotary/.test(t)) return 'rotary';
+      if (/huracan|r8\s*v10|lfa|viper|gallardo|\bv10\b/.test(t)) return 'v10';
+      if (/aventador|revuelto|murcielago|812|f12|pagani|huayra|\bv12\b/.test(t)) return 'v12';
+      if (/911|gt3|gt2|boxster|cayman|carrera|flat[- ]?6/.test(t)) return 'flat6';
+      if (/e46\s*m3|e36\s*m3|e30\s*m3|240z|260z|280z|s54|s50|m50|m52|m54/.test(t)) return 'i6';
+      if (/m3|m4|supra|skyline|r32|r33|r34|rb26|2jz|b58|s58|\bi6\b|inline[- ]?6/.test(t)) return /turbo|biturbo|g80|f80|mk5|a90|gt-?r/.test(t) ? 'i6_turbo' : 'i6';
+      if (/supercharg.*\bv8\b|\bv8\b.*supercharg|hellcat|demon|redeye|trackhawk|trx|zl1|gt500|c7\s*z06|zr1/.test(t)) return 'v8_super';
+      if (/(twin[- ]?turbo|bi[- ]?turbo|turbo).*\bv8\b|\bv8\b.*(twin[- ]?turbo|bi[- ]?turbo|turbo)|ferrari\s*(roma|488|f8|sf90|portofino|california)|amg.*(63|gt\s*63|gt\s*r)|\bm5\b|\bm8\b|\brs6\b|\brs7\b|mclaren|720s|765lt/.test(t)) return 'v8_turbo';
+      if (/e92\s*m3|e90\s*m3|c63.*6\.2|w204|458|f430|360\s*modena|r8\s*v8|granturismo|vantage\s*v8/.test(t)) return 'v8_euro';
+      if (/mustang|camaro|challenger|charger.*(r\/t|srt|hemi|scat)|corvette|chevelle|nova|fox body|hemi|\bv8\b/.test(t)) return 'v8_muscle';
+      if (/supercharg.*\bv6\b|\bv6\b.*supercharg|lotus\s*evora|evora\s*400|f-?type\s*v6|b8.*s4|b8.*s5/.test(t)) return 'v6_super';
+      if (/(twin[- ]?turbo|bi[- ]?turbo|turbo).*\bv6\b|\bv6\b.*(twin[- ]?turbo|bi[- ]?turbo|turbo)|gt-?r|r35|nsx|giulia.*qv|quadrifoglio|ford\s*gt|amg.*(43|53)|ecoboost/.test(t)) return 'v6_turbo';
+      if (/chrysler\s*300|charger|350z|370z|\bv6\b|3\.6l|3\.5l/.test(t)) return 'v6';
+      if (/s2000|miata|mx-?5|civic\s*si|integra|rsx|celica|mr2|brz|gr86|\b86\b|s2k/.test(t)) return 'i4';
+      if (/wrx|sti|evo|lancer|type\s*r|golf\s*r|gti|a45|gr\s*yaris|gr\s*corolla|turbo.*4|i4.*turbo/.test(t)) return 'i4_turbo';
+      return 'commuter';
+    }
+    const inferredSound = inferEngineSound(soundText);
+    const engineSound = (validSounds.includes(rawSound) && rawSound !== 'commuter')
+      ? rawSound
+      : (inferredSound !== 'commuter' ? inferredSound : 'commuter');
 
     const carName = String(parsed.name || 'Unknown Vehicle');
     let description = String(parsed.description || 'Identified via WAiNK Vision AI.');
