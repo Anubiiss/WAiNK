@@ -425,22 +425,32 @@
       transform: scale(0.985);
     }
 
-    /* Mystery Blacked-Out Scan Card (all 6 rarity tiers breathing border -> reveal glow) */
-    @property --mystery-angle {
-      syntax: '<angle>';
-      initial-value: 0deg;
-      inherits: false;
+    /* Mystery Blacked-Out Scan Card (full-screen blur, exact modal size, single-color cycling border) */
+    @keyframes mysteryTierCycleBorder {
+      0%, 12%   { border-color: rgba(148, 163, 184, 0.90); box-shadow: 0 0 28px rgba(148, 163, 184, 0.42), 0 24px 60px rgba(0, 0, 0, 0.88); }
+      17%, 29%  { border-color: rgba(16, 185, 129, 0.92);  box-shadow: 0 0 28px rgba(16, 185, 129, 0.48),  0 24px 60px rgba(0, 0, 0, 0.88); }
+      33%, 45%  { border-color: rgba(59, 130, 246, 0.95);  box-shadow: 0 0 30px rgba(59, 130, 246, 0.52),  0 24px 60px rgba(0, 0, 0, 0.88); }
+      50%, 62%  { border-color: rgba(192, 132, 252, 0.95); box-shadow: 0 0 32px rgba(192, 132, 252, 0.55), 0 24px 60px rgba(0, 0, 0, 0.88); }
+      67%, 79%  { border-color: rgba(251, 191, 36, 0.96);  box-shadow: 0 0 34px rgba(251, 191, 36, 0.56),  0 24px 60px rgba(0, 0, 0, 0.88); }
+      83%, 95%  { border-color: rgba(248, 250, 252, 0.96); box-shadow: 0 0 36px rgba(255, 255, 255, 0.58), 0 24px 60px rgba(0, 0, 0, 0.88); }
+      100%      { border-color: rgba(148, 163, 184, 0.90); box-shadow: 0 0 28px rgba(148, 163, 184, 0.42), 0 24px 60px rgba(0, 0, 0, 0.88); }
     }
-    @keyframes mysterySpin {
-      to { --mystery-angle: 360deg; }
+    @keyframes mysteryTierCycleHalo {
+      0%, 12%   { background-color: #94a3b8; }
+      17%, 29%  { background-color: #10b981; }
+      33%, 45%  { background-color: #3b82f6; }
+      50%, 62%  { background-color: #c084fc; }
+      67%, 79%  { background-color: #fbbf24; }
+      83%, 95%  { background-color: #f8fafc; }
+      100%      { background-color: #94a3b8; }
     }
-    @keyframes mysteryBreath {
+    @keyframes mysteryBreathSlow {
       0%, 100% {
-        opacity: 0.42;
-        transform: scale(0.975);
+        opacity: 0.24;
+        transform: scale(0.98);
       }
       50% {
-        opacity: 0.92;
+        opacity: 0.62;
         transform: scale(1.03);
       }
     }
@@ -449,20 +459,37 @@
         transform: scale(0.99);
         filter: brightness(1);
       }
-      45% {
-        transform: scale(1.045);
-        filter: brightness(1.38);
+      48% {
+        transform: scale(1.03);
+        filter: brightness(1.36);
       }
       100% {
-        transform: scale(1.02);
-        filter: brightness(1.18);
+        transform: scale(1.01);
+        filter: brightness(1.16);
       }
+    }
+    .mystery-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(4, 5, 8, 0.72);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+    }
+    .mystery-backdrop.hidden {
+      display: none !important;
     }
     .mystery-card-wrap {
       position: relative;
-      width: min(82%, 300px);
-      aspect-ratio: 3 / 4;
-      border-radius: 26px;
+      width: 100%;
+      max-width: 28rem;
+      height: min(82vh, 690px);
+      max-height: 90vh;
+      border-radius: 24px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -470,62 +497,32 @@
     }
     .mystery-card-halo {
       position: absolute;
-      inset: -14px;
-      border-radius: 34px;
-      background: conic-gradient(
-        from var(--mystery-angle),
-        #94a3b8 0deg,
-        #10b981 60deg,
-        #3b82f6 120deg,
-        #c084fc 180deg,
-        #fbbf24 240deg,
-        #ff2d55 288deg,
-        #ffffff 316deg,
-        #22d3ee 340deg,
-        #94a3b8 360deg
-      );
-      filter: blur(26px);
-      animation: mysterySpin 5.5s linear infinite, mysteryBreath 2.4s ease-in-out infinite;
-      will-change: transform, opacity;
+      inset: -18px;
+      border-radius: 36px;
+      background-color: #94a3b8;
+      filter: blur(36px);
+      animation: mysteryTierCycleHalo 12s ease-in-out infinite, mysteryBreathSlow 4.8s ease-in-out infinite;
+      will-change: transform, opacity, background-color;
       pointer-events: none;
     }
     .mystery-card-border {
       position: relative;
       width: 100%;
       height: 100%;
-      padding: 2.5px;
-      border-radius: 26px;
-      background: conic-gradient(
-        from var(--mystery-angle),
-        #94a3b8 0deg,
-        #10b981 60deg,
-        #3b82f6 120deg,
-        #c084fc 180deg,
-        #fbbf24 240deg,
-        #ff2d55 288deg,
-        #ffffff 316deg,
-        #22d3ee 340deg,
-        #94a3b8 360deg
-      );
-      animation: mysterySpin 5.5s linear infinite;
-      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.85);
-      will-change: transform;
-    }
-    .mystery-card-inner {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      border-radius: 23.5px;
-      background: radial-gradient(circle at 50% 42%, #0e1017 0%, #050608 68%, #020203 100%);
+      border-radius: 24px;
+      border: 2px solid rgba(148, 163, 184, 0.90);
+      background: radial-gradient(circle at 50% 44%, #0b0d13 0%, #050608 65%, #020203 100%);
       overflow: hidden;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 1.5rem;
+      padding: 2rem;
       text-align: center;
+      animation: mysteryTierCycleBorder 12s ease-in-out infinite;
+      will-change: border-color, box-shadow;
     }
-    .mystery-card-inner::after {
+    .mystery-card-border::after {
       content: '';
       position: absolute;
       inset: 0;
@@ -538,7 +535,7 @@
     .mystery-logo {
       font-weight: 900;
       letter-spacing: -0.04em;
-      font-size: 1.9rem;
+      font-size: 2.25rem;
       color: rgba(255, 255, 255, 0.16);
       user-select: none;
       transition: color 0.35s ease, text-shadow 0.35s ease, transform 0.35s ease;
@@ -547,34 +544,31 @@
       animation: mysteryRevealBloom 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .mystery-card-wrap.is-revealing .mystery-card-halo {
-      background: var(--reveal-border, #ffffff);
-      opacity: 1;
-      filter: blur(34px);
-      transform: scale(1.14);
+      background-color: var(--reveal-solid, #ffffff);
+      opacity: 0.85;
+      filter: blur(42px);
+      transform: scale(1.1);
       animation: none;
     }
     .mystery-card-wrap.is-revealing .mystery-card-border {
-      background: var(--reveal-border, #ffffff);
+      border-color: var(--reveal-solid, #ffffff);
       animation: none;
-      box-shadow: 0 0 38px var(--reveal-glow, rgba(255,255,255,0.75)), 0 24px 60px rgba(0,0,0,0.9);
+      box-shadow: 0 0 44px var(--reveal-glow, rgba(255,255,255,0.85)), 0 24px 60px rgba(0,0,0,0.9);
     }
-    .mystery-card-wrap.is-revealing .mystery-card-inner::after {
+    .mystery-card-wrap.is-revealing .mystery-card-border::after {
       opacity: 1;
     }
     .mystery-card-wrap.is-revealing .mystery-logo {
       color: #ffffff;
-      text-shadow: 0 0 24px var(--reveal-glow, rgba(255,255,255,0.85));
+      text-shadow: 0 0 28px var(--reveal-glow, rgba(255,255,255,0.9));
       transform: scale(1.06);
     }
-    .mystery-card-wrap.reveal-common    { --reveal-border: #cbd5e1; --reveal-glow: rgba(148, 163, 184, 0.75); }
-    .mystery-card-wrap.reveal-uncommon  { --reveal-border: #34d399; --reveal-glow: rgba(16, 185, 129, 0.85); }
-    .mystery-card-wrap.reveal-rare      { --reveal-border: #60a5fa; --reveal-glow: rgba(59, 130, 246, 0.90); }
-    .mystery-card-wrap.reveal-epic      { --reveal-border: #c084fc; --reveal-glow: rgba(192, 132, 252, 0.92); }
-    .mystery-card-wrap.reveal-legendary { --reveal-border: linear-gradient(135deg in oklch, #f59e0b, #fef08a, #f59e0b); --reveal-glow: rgba(251, 191, 36, 0.95); }
-    .mystery-card-wrap.reveal-collectors {
-      --reveal-border: linear-gradient(135deg in oklch, #ff2d55, #ffffff 48%, #22d3ee);
-      --reveal-glow: rgba(255, 255, 255, 0.95);
-    }
+    .mystery-card-wrap.reveal-common     { --reveal-solid: #cbd5e1; --reveal-glow: rgba(148, 163, 184, 0.75); }
+    .mystery-card-wrap.reveal-uncommon   { --reveal-solid: #34d399; --reveal-glow: rgba(16, 185, 129, 0.85); }
+    .mystery-card-wrap.reveal-rare       { --reveal-solid: #60a5fa; --reveal-glow: rgba(59, 130, 246, 0.90); }
+    .mystery-card-wrap.reveal-epic       { --reveal-solid: #c084fc; --reveal-glow: rgba(192, 132, 252, 0.92); }
+    .mystery-card-wrap.reveal-legendary  { --reveal-solid: #fbbf24; --reveal-glow: rgba(251, 191, 36, 0.95); }
+    .mystery-card-wrap.reveal-collectors { --reveal-solid: #f8fafc; --reveal-glow: rgba(255, 255, 255, 0.96); }
   </style>
 </head>
 <body class="antialiased selection:bg-pink-500/40">
@@ -721,20 +715,6 @@
             <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1 flex items-center gap-1.5 glass-strong px-2.5 py-1 rounded-full text-[10px] font-bold tracking-widest uppercase text-cyan-200">
               <span id="hudDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
               <span id="hudLabel">STANDBY</span>
-            </div>
-          </div>
-
-          <!-- Mystery Card Scanning Overlay -->
-          <div id="scanOverlay" class="hidden absolute inset-0 bg-[#050608]/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20">
-            <div id="mysteryScanCard" class="mystery-card-wrap">
-              <div class="mystery-card-halo"></div>
-              <div class="mystery-card-border">
-                <div class="mystery-card-inner">
-                  <div class="mystery-logo">WAiNK</div>
-                  <div class="mt-4 text-[11px] font-bold uppercase tracking-[0.22em] text-white/65" id="scanStageTitle">Scanning...</div>
-                  <div class="text-[11px] text-white/40 mt-1" id="scanStageSub">Reading vehicle details</div>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -934,6 +914,18 @@
           <i data-lucide="smartphone" class="w-3.5 h-3.5 text-cyan-300"></i>
           Continue as Guest (saved on this device)
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL-SCREEN MYSTERY SCAN CARD (same size as reveal card, blurred background) -->
+  <div id="scanOverlay" class="mystery-backdrop hidden">
+    <div id="mysteryScanCard" class="mystery-card-wrap">
+      <div class="mystery-card-halo"></div>
+      <div class="mystery-card-border">
+        <div class="mystery-logo">WAiNK</div>
+        <div class="mt-5 text-[11px] font-bold uppercase tracking-[0.22em] text-white/65" id="scanStageTitle">Scanning...</div>
+        <div class="text-[11px] text-white/40 mt-1" id="scanStageSub">Reading vehicle details</div>
       </div>
     </div>
   </div>
@@ -1943,9 +1935,6 @@
 
           pendingSpotCar = carData;
           populateCarModal(pendingSpotCar, 'register');
-          if (window.confetti && ['collectors', 'legendary', 'epic', 'rare'].includes(pendingSpotCar.rarity)) {
-            confetti({ particleCount: pendingSpotCar.rarity === 'collectors' ? 120 : pendingSpotCar.rarity === 'legendary' ? 90 : 55, spread: 70, origin: { y: 0.6 } });
-          }
         }, 760);
       } catch (err) {
         overlay.classList.add('hidden');
