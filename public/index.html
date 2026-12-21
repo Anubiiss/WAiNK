@@ -164,15 +164,26 @@
     .rarity-legendary::after {
       content: '';
       position: absolute;
-      top: 0;
-      bottom: 0;
+      top: -20%;
+      bottom: -20%;
       left: 0;
-      width: 55%;
+      width: 100%;
       pointer-events: none;
       z-index: 2;
-      background: linear-gradient(105deg, transparent 0%, rgba(254, 240, 138, 0.18) 45%, rgba(251, 191, 36, 0.26) 52%, transparent 100%);
-      transform: translateX(-160%) skewX(-18deg);
-      animation: seamlessSheen 5.5s linear infinite;
+      background: linear-gradient(
+        105deg,
+        rgba(254, 240, 138, 0) 0%,
+        rgba(254, 240, 138, 0) 18%,
+        rgba(254, 240, 138, 0.08) 35%,
+        rgba(254, 240, 138, 0.30) 49%,
+        rgba(251, 191, 36, 0.28) 52%,
+        rgba(254, 240, 138, 0.08) 65%,
+        rgba(254, 240, 138, 0) 82%,
+        rgba(254, 240, 138, 0) 100%
+      );
+      mix-blend-mode: screen;
+      transform: translateX(-120%) skewX(-18deg);
+      animation: seamlessSheen 2.9s linear infinite;
       will-change: transform;
     }
 
@@ -190,22 +201,26 @@
     .rarity-collectors::after {
       content: '';
       position: absolute;
-      top: 0;
-      bottom: 0;
+      top: -20%;
+      bottom: -20%;
       left: 0;
-      width: 60%;
+      width: 100%;
       pointer-events: none;
       z-index: 2;
       background: linear-gradient(
         105deg,
-        transparent 0%,
-        rgba(255, 45, 85, 0.14) 30%,
-        rgba(255, 255, 255, 0.28) 50%,
-        rgba(34, 211, 238, 0.16) 70%,
-        transparent 100%
+        rgba(255, 45, 85, 0) 0%,
+        rgba(255, 45, 85, 0) 18%,
+        rgba(255, 45, 85, 0.12) 34%,
+        rgba(255, 255, 255, 0.42) 48%,
+        rgba(255, 255, 255, 0.42) 52%,
+        rgba(34, 211, 238, 0.13) 66%,
+        rgba(34, 211, 238, 0) 82%,
+        rgba(34, 211, 238, 0) 100%
       );
-      transform: translateX(-160%) skewX(-18deg);
-      animation: seamlessSheen 6s linear infinite;
+      mix-blend-mode: screen;
+      transform: translateX(-120%) skewX(-18deg);
+      animation: seamlessSheen 3.1s linear infinite;
       will-change: transform;
     }
     .collectors-badge-fx {
@@ -223,11 +238,11 @@
     }
 
     @keyframes seamlessSheen {
-      0%   { transform: translateX(-160%) skewX(-18deg); opacity: 0; }
+      0%   { transform: translateX(-120%) skewX(-18deg); opacity: 0; }
       8%   { opacity: 1; }
-      46%  { transform: translateX(300%) skewX(-18deg); opacity: 1; }
-      50%  { transform: translateX(300%) skewX(-18deg); opacity: 0; }
-      100% { transform: translateX(300%) skewX(-18deg); opacity: 0; }
+      56%  { transform: translateX(120%) skewX(-18deg); opacity: 1; }
+      64%  { transform: translateX(120%) skewX(-18deg); opacity: 0; }
+      100% { transform: translateX(120%) skewX(-18deg); opacity: 0; }
     }
 
     .car-card {
