@@ -1010,7 +1010,7 @@
           car.inMotion = true;
         }
       }
-      if (!car.engineSound || car.engineSound === 'commuter') car.engineSound = guessEngineSound(car);
+      if (!car.manualSoundOverride) car.engineSound = guessEngineSound(car);
       return car;
     }
     function formatPrice(car) {
@@ -1257,27 +1257,52 @@
       commuter: 'Commuter'
     };
 
+    function inferEngineSound(t) {
+      t = String(t || '').toLowerCase();
+      const hasTurbo = /\b(turbo|turbocharged|twin[- ]?turbo|bi[- ]?turbo|biturbo|ecoboost)\b/.test(t);
+      const hasSuper = /\b(supercharg|supercharged|kompressor|blower)\b/.test(t);
+      if (/\b(tesla|lucid|taycan|rivian|e-tron|etron|model [s3xy]|ioniq 5 n|ev|electric)\b/.test(t)) return 'ev';
+      if (/\b(rx-?7|rx-?8|rotary|wankel)\b/.test(t)) return 'rotary';
+      if (/\b(v12|v-12|aventador|revuelto|murcielago|812|f12|pagani|huayra)\b/.test(t)) return 'v12';
+      if (/\b(v10|v-10|huracan|r8\s*v10|lfa|viper|gallardo)\b/.test(t)) return 'v10';
+      if (/\b(flat[- ]?6|boxer[- ]?6|911|gt3|gt2|boxster|cayman|carrera)\b/.test(t)) return 'flat6';
+
+      // Explicit inline-6 / straight-6 (including AMG 53 & Toyota GR Supra!)
+      const isI6Model = /\b(gr\s*supra|a90|mk5\s*supra|b58|s58|2jz-?gte|rb26|m340i|m440i|g80|f80|gt\s*53|cls\s*53|e\s*53|gle\s*53|cle\s*53|amg.*53|skyline\s*gt-?r|r32|r33|r34)\b/.test(t);
+      const isI6Text = /\b(i6|inline[- ]?6|inline[- ]?six|straight[- ]?6|straight[- ]?six)\b/.test(t);
+      if (/\b(e46\s*m3|e36\s*m3|e30\s*m3|240z|260z|280z|s54|s50|m50|m52|m54)\b/.test(t)) return 'i6';
+      if (isI6Model) return 'i6_turbo';
+      if (isI6Text) return hasTurbo ? 'i6_turbo' : 'i6';
+
+      // Explicit V8 (check forced induction BEFORE generic muscle V8)
+      const isV8Text = /\b(v8|v-8)\b/.test(t);
+      if ((hasSuper && isV8Text) || /\b(hellcat|demon|redeye|trackhawk|trx|zl1|gt500|c7\s*z06|zr1)\b/.test(t)) return 'v8_super';
+      if ((hasTurbo && isV8Text) || /\b(ferrari\s*(roma|488|f8|sf90|portofino|california)|amg.*(63|gt\s*63|gt\s*r)|\bm5\b|\bm8\b|\brs6\b|\brs7\b|mclaren|720s|765lt)\b/.test(t)) return 'v8_turbo';
+      if (/\b(e92\s*m3|e90\s*m3|c63.*6\.2|w204|458|f430|360\s*modena|r8\s*v8|granturismo|vantage\s*v8)\b/.test(t)) return 'v8_euro';
+      if (isV8Text || /\b(mustang|camaro|challenger|charger.*(r\/t|srt|hemi|scat)|corvette|chevelle|nova|fox body|hemi)\b/.test(t)) return 'v8_muscle';
+
+      // Explicit V6 (check supercharged & turbo BEFORE NA V6 and BEFORE I4 turbo!)
+      const isV6Text = /\b(v6|v-6)\b/.test(t);
+      if ((hasSuper && isV6Text) || /\b(lotus\s*evora|evora\s*400|f-?type\s*v6|b8.*s4|b8.*s5)\b/.test(t)) return 'v6_super';
+      if ((hasTurbo && isV6Text) || /\b(ford\s*gt|gt-?r|r35|nsx|giulia.*qv|quadrifoglio|amg.*43|ecoboost)\b/.test(t)) return 'v6_turbo';
+      if (isV6Text || /\b(chrysler\s*300|charger|350z|370z|3\.6l|3\.5l)\b/.test(t)) return 'v6';
+
+      // Inline-4 / Boxer-4
+      if (/\b(wrx|sti|evo|lancer|type\s*r|golf\s*r|gti|a45|gr\s*yaris|gr\s*corolla)\b/.test(t) || (hasTurbo && /\b(i4|inline[- ]?4|4[- ]?cyl|four[- ]?cyl|2\.0t|1\.6t|1\.8t)\b/.test(t))) return 'i4_turbo';
+      if (/\b(s2000|miata|mx-?5|civic\s*si|integra|rsx|celica|mr2|brz|gr86|\b86\b|s2k)\b/.test(t)) return 'i4';
+      if (/\b(m3|m4|supra)\b/.test(t)) return hasTurbo ? 'i6_turbo' : 'i6';
+      return 'commuter';
+    }
+
     function guessEngineSound(car) {
-      if (car && car.engineSound && car.engineSound !== 'commuter' && ENGINE_SOUND_LABELS[car.engineSound]) {
+      if (!car) return 'commuter';
+      if (car.manualSoundOverride && car.engineSound && ENGINE_SOUND_LABELS[car.engineSound]) {
         return car.engineSound;
       }
-      const t = `${(car && car.name) || ''} ${(car && car.trim) || ''} ${(car && car.description) || ''}`.toLowerCase();
-      if (/\b(tesla|lucid|taycan|rivian|e-tron|etron|model [s3xy]|ioniq 5 n|ev|electric)\b/.test(t)) return 'ev';
-      if (/rx-?7|rx-?8|rotary/.test(t)) return 'rotary';
-      if (/huracan|r8\s*v10|lfa|viper|gallardo|\bv10\b/.test(t)) return 'v10';
-      if (/aventador|revuelto|murcielago|812|f12|pagani|huayra|\bv12\b/.test(t)) return 'v12';
-      if (/911|gt3|gt2|boxster|cayman|carrera|flat[- ]?6/.test(t)) return 'flat6';
-      if (/e46\s*m3|e36\s*m3|e30\s*m3|240z|260z|280z|s54|s50|m50|m52|m54/.test(t)) return 'i6';
-      if (/m3|m4|supra|skyline|r32|r33|r34|rb26|2jz|b58|s58|\bi6\b|inline[- ]?6/.test(t)) return /turbo|biturbo|g80|f80|mk5|a90|gt-?r/.test(t) ? 'i6_turbo' : 'i6';
-      if (/supercharg.*\bv8\b|\bv8\b.*supercharg|hellcat|demon|redeye|trackhawk|trx|zl1|gt500|c7\s*z06|zr1/.test(t)) return 'v8_super';
-      if (/(twin[- ]?turbo|bi[- ]?turbo|turbo).*\bv8\b|\bv8\b.*(twin[- ]?turbo|bi[- ]?turbo|turbo)|ferrari\s*(roma|488|f8|sf90|portofino|california)|amg.*(63|gt\s*63|gt\s*r)|\bm5\b|\bm8\b|\brs6\b|\brs7\b|mclaren|720s|765lt/.test(t)) return 'v8_turbo';
-      if (/e92\s*m3|e90\s*m3|c63.*6\.2|w204|458|f430|360\s*modena|r8\s*v8|granturismo|vantage\s*v8/.test(t)) return 'v8_euro';
-      if (/mustang|camaro|challenger|charger.*(r\/t|srt|hemi|scat)|corvette|chevelle|nova|fox body|hemi|\bv8\b/.test(t)) return 'v8_muscle';
-      if (/supercharg.*\bv6\b|\bv6\b.*supercharg|lotus\s*evora|evora\s*400|f-?type\s*v6|b8.*s4|b8.*s5/.test(t)) return 'v6_super';
-      if (/(twin[- ]?turbo|bi[- ]?turbo|turbo).*\bv6\b|\bv6\b.*(twin[- ]?turbo|bi[- ]?turbo|turbo)|gt-?r|r35|nsx|giulia.*qv|quadrifoglio|ford\s*gt|amg.*(43|53)|ecoboost/.test(t)) return 'v6_turbo';
-      if (/chrysler\s*300|charger|350z|370z|\bv6\b|3\.6l|3\.5l/.test(t)) return 'v6';
-      if (/s2000|miata|mx-?5|civic\s*si|integra|rsx|celica|mr2|brz|gr86|\b86\b|s2k/.test(t)) return 'i4';
-      if (/wrx|sti|evo|lancer|type\s*r|golf\s*r|gti|a45|gr\s*yaris|gr\s*corolla|turbo.*4|i4.*turbo/.test(t)) return 'i4_turbo';
+      const text = `${car.name || ''} ${car.trim || ''} ${car.description || ''}`;
+      const inferred = inferEngineSound(text);
+      if (inferred !== 'commuter') return inferred;
+      if (car.engineSound && ENGINE_SOUND_LABELS[car.engineSound]) return car.engineSound;
       return 'commuter';
     }
 
