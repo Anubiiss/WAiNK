@@ -46,6 +46,7 @@
       z-index: -1;
       overflow: hidden;
       background: linear-gradient(155deg, #1b2230 0%, #11131a 48%, #0c0e14 100%);
+      background: linear-gradient(155deg in oklch, #1b2230 0%, #11131a 48%, #0c0e14 100%);
     }
     .orb {
       position: absolute;
@@ -171,7 +172,7 @@
       pointer-events: none;
       z-index: 2;
       background: linear-gradient(
-        105deg,
+        105deg in oklch,
         rgba(254, 240, 138, 0) 0%,
         rgba(254, 240, 138, 0) 18%,
         rgba(254, 240, 138, 0.08) 35%,
@@ -183,7 +184,7 @@
       );
       mix-blend-mode: screen;
       transform: translateX(-120%) skewX(-18deg);
-      animation: seamlessSheen 2.9s linear infinite;
+      animation: seamlessSheen 5.3s linear infinite;
       will-change: transform;
     }
 
@@ -208,7 +209,7 @@
       pointer-events: none;
       z-index: 2;
       background: linear-gradient(
-        105deg,
+        105deg in oklch,
         rgba(255, 45, 85, 0) 0%,
         rgba(255, 45, 85, 0) 18%,
         rgba(255, 45, 85, 0.12) 34%,
@@ -220,7 +221,7 @@
       );
       mix-blend-mode: screen;
       transform: translateX(-120%) skewX(-18deg);
-      animation: seamlessSheen 3.1s linear infinite;
+      animation: seamlessSheen 5.3s linear infinite;
       will-change: transform;
     }
     .collectors-badge-fx {
@@ -232,17 +233,18 @@
     }
     .collectors-strip-fx {
       background: linear-gradient(90deg, rgba(255, 45, 85, 0.10), rgba(255, 255, 255, 0.14), rgba(34, 211, 238, 0.12));
+      background: linear-gradient(90deg in oklch, rgba(255, 45, 85, 0.10), rgba(255, 255, 255, 0.14), rgba(34, 211, 238, 0.12));
       border-color: rgba(255, 255, 255, 0.55);
       color: #f8fafc;
       box-shadow: -2px 0 12px rgba(255, 45, 85, 0.18), 2px 0 12px rgba(34, 211, 238, 0.20);
     }
 
     @keyframes seamlessSheen {
-      0%   { transform: translateX(-120%) skewX(-18deg); opacity: 0; }
-      8%   { opacity: 1; }
-      56%  { transform: translateX(120%) skewX(-18deg); opacity: 1; }
-      64%  { transform: translateX(120%) skewX(-18deg); opacity: 0; }
-      100% { transform: translateX(120%) skewX(-18deg); opacity: 0; }
+      0%     { transform: translateX(-120%) skewX(-18deg); opacity: 0; }
+      0.5%   { opacity: 1; }
+      5.66%  { transform: translateX(120%) skewX(-18deg); opacity: 1; }
+      6.2%   { transform: translateX(120%) skewX(-18deg); opacity: 0; }
+      100%   { transform: translateX(120%) skewX(-18deg); opacity: 0; }
     }
 
     .car-card {
@@ -311,6 +313,7 @@
     .nav-btn.active {
       color: #ffffff;
       background: linear-gradient(135deg, rgba(236, 72, 153, 0.45), rgba(124, 58, 237, 0.45));
+      background: linear-gradient(135deg in oklch, rgba(236, 72, 153, 0.45), rgba(124, 58, 237, 0.45));
       box-shadow: 0 4px 20px rgba(236, 72, 153, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
     }
 
@@ -339,7 +342,8 @@
       left: 0;
       right: 0;
       height: 3px;
-      background: linear-gradient(90deg, transparent, #22d3ee, #f472b6, transparent);
+      background: linear-gradient(90deg, rgba(34, 211, 238, 0), #22d3ee, #f472b6, rgba(244, 114, 182, 0));
+      background: linear-gradient(90deg in oklch, rgba(34, 211, 238, 0), #22d3ee, #f472b6, rgba(244, 114, 182, 0));
       box-shadow: 0 0 18px #22d3ee, 0 0 32px #f472b6;
       animation: scanSweep 1.6s ease-in-out infinite;
     }
@@ -856,8 +860,8 @@
       uncommon:   { label: 'Uncommon', rank: 2, score: 250, cardClass: 'rarity-uncommon',   badgeBg: 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200', stripBg: 'bg-emerald-500/12 border-emerald-400/35 text-emerald-100', barColor: '#10b981', note: 'Street Standout' },
       rare:       { label: 'Rare', rank: 3, score: 500,     cardClass: 'rarity-rare',       badgeBg: 'bg-blue-500/20 border-blue-400/55 text-blue-200', stripBg: 'bg-blue-500/15 border-blue-400/40 text-blue-100', barColor: '#3b82f6', note: 'Enthusiast Icon' },
       epic:       { label: 'Epic', rank: 4, score: 1000,    cardClass: 'rarity-epic',       badgeBg: 'bg-purple-500/25 border-purple-300/65 text-purple-100', stripBg: 'bg-purple-500/18 border-purple-300/50 text-purple-100', barColor: '#c084fc', note: 'Supercar Tier' },
-      legendary:  { label: 'Legendary', rank: 5, score: 1800, cardClass: 'rarity-legendary', badgeBg: 'bg-gradient-to-r from-amber-400/30 to-yellow-500/25 border-amber-300/80 text-amber-100', stripBg: 'bg-gradient-to-r from-amber-500/20 to-yellow-500/15 border-amber-300/60 text-amber-100', barColor: 'linear-gradient(90deg, #f59e0b, #fde047)', note: 'Hypercar Tier' },
-      collectors: { label: "Collector's Item", rank: 6, score: 3000, cardClass: 'rarity-collectors', badgeBg: 'collectors-badge-fx', stripBg: 'collectors-strip-fx', barColor: 'linear-gradient(90deg, #ff2d55, #ffffff, #22d3ee)', note: 'Ultra-Rare Grail' }
+      legendary:  { label: 'Legendary', rank: 5, score: 1800, cardClass: 'rarity-legendary', badgeBg: 'bg-gradient-to-r from-amber-400/30 to-yellow-500/25 border-amber-300/80 text-amber-100', stripBg: 'bg-gradient-to-r from-amber-500/20 to-yellow-500/15 border-amber-300/60 text-amber-100', barColor: 'linear-gradient(90deg in oklch, #f59e0b, #fde047)', note: 'Hypercar Tier' },
+      collectors: { label: "Collector's Item", rank: 6, score: 3000, cardClass: 'rarity-collectors', badgeBg: 'collectors-badge-fx', stripBg: 'collectors-strip-fx', barColor: 'linear-gradient(90deg in oklch, #ff2d55, #ffffff, #22d3ee)', note: 'Ultra-Rare Grail' }
     };
 
     const SESSION_KEY = 'waink_session_v4';
