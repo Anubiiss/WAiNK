@@ -1428,6 +1428,7 @@
       i4: 'I4 NA',
       rotary: 'Rotary',
       ev: 'EV',
+      collector: "Collector's",
       commuter: 'Commuter'
     };
 
@@ -1476,7 +1477,8 @@
       const text = `${car.name || ''} ${car.trim || ''} ${car.description || ''}`;
       const inferred = inferEngineSound(text);
       if (inferred !== 'commuter') return inferred;
-      if (car.engineSound && ENGINE_SOUND_LABELS[car.engineSound]) return car.engineSound;
+      if (car.engineSound && car.engineSound !== 'commuter' && ENGINE_SOUND_LABELS[car.engineSound]) return car.engineSound;
+      if (car.rarity === 'collectors') return 'collector';
       return 'commuter';
     }
 
@@ -1491,7 +1493,7 @@
       if (!car || !state.engineSounds) return;
       const key = guessEngineSound(car);
       stopEngineRev();
-      const fallbackMap = {};
+      const fallbackMap = car.rarity === 'collectors' && key !== 'collector' ? { [key]: 'collector' } : {};
       const audio = new Audio(`/audio/${key}.mp3`);
       audio.volume = 0.75;
       activeEngineAudio = audio;
