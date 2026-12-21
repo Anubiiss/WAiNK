@@ -676,9 +676,9 @@
             <div class="flex items-center justify-between pt-3 mt-3 border-t border-white/10">
               <div>
                 <div class="text-xs font-bold text-white">Engine Rev Audio</div>
-                <div class="text-[11px] text-slate-400">Play clip from <code>public/audio/</code></div>
+                <div class="text-[11px] text-slate-400">Auto-play when opening a car</div>
               </div>
-              <button id="soundToggleBtn" type="button" onclick="toggleEngineSounds()" class="px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition">ON</button>
+              <button id="soundToggleBtn" type="button" onclick="toggleEngineSounds()" class="px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition">AUTO</button>
             </div>
           </div>
 
@@ -1341,7 +1341,7 @@
       if (!state.engineSounds) stopEngineRev();
       saveState();
       renderProfile();
-      showToast(state.engineSounds ? 'Engine rev audio ON' : 'Engine rev audio muted', state.engineSounds ? 'bg-emerald-400' : 'bg-slate-400');
+      showToast(state.engineSounds ? 'Engine rev audio: Auto' : 'Engine rev audio: Off', state.engineSounds ? 'bg-emerald-400' : 'bg-slate-400');
     }
 
     function openModal(id) {
@@ -1534,9 +1534,6 @@
           </button>
           <span class="w-px h-4 bg-white/10 mx-0.5"></span>
           ${modBtns}
-          <button type="button" onclick="playEngineRev(state.garage.find(c=>c.uid==='${modalKey}') || pendingSpotCar, false)" title="Play ${ENGINE_SOUND_LABELS[guessEngineSound(car)] || 'engine'} rev" class="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border border-pink-400/45 bg-pink-500/15 text-pink-200 hover:bg-pink-500/25 transition cursor-pointer">
-            <i data-lucide="volume-2" class="w-3 h-3"></i>${ENGINE_SOUND_LABELS[guessEngineSound(car)] || 'Rev'}
-          </button>
         `;
       }
       const isMod = car.modType && car.modType !== 'none';
@@ -2053,7 +2050,7 @@
       document.getElementById('currUSD').className = state.currency === 'USD' ? 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-black cursor-pointer' : 'px-3 py-1 rounded-lg text-xs font-bold text-slate-400 cursor-pointer';
       const sndBtn = document.getElementById('soundToggleBtn');
       if (sndBtn) {
-        sndBtn.textContent = state.engineSounds ? 'ON' : 'OFF';
+        sndBtn.textContent = state.engineSounds ? 'AUTO' : 'OFF';
         sndBtn.className = state.engineSounds
           ? 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-black cursor-pointer transition'
           : 'px-3 py-1 rounded-lg text-xs font-bold bg-white/10 text-slate-400 cursor-pointer transition';
