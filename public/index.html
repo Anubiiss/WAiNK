@@ -184,7 +184,7 @@
       );
       mix-blend-mode: screen;
       transform: translateX(-120%) skewX(-18deg);
-      animation: seamlessSheen 5.3s linear infinite;
+      animation: seamlessSheen 7s ease-in-out infinite;
       will-change: transform;
     }
 
@@ -221,7 +221,7 @@
       );
       mix-blend-mode: screen;
       transform: translateX(-120%) skewX(-18deg);
-      animation: seamlessSheen 5.3s linear infinite;
+      animation: seamlessSheen 7s ease-in-out infinite;
       will-change: transform;
     }
     .collectors-badge-fx {
@@ -240,11 +240,14 @@
     }
 
     @keyframes seamlessSheen {
-      0%     { transform: translateX(-120%) skewX(-18deg); opacity: 0; }
-      0.5%   { opacity: 1; }
-      5.66%  { transform: translateX(120%) skewX(-18deg); opacity: 1; }
-      6.2%   { transform: translateX(120%) skewX(-18deg); opacity: 0; }
-      100%   { transform: translateX(120%) skewX(-18deg); opacity: 0; }
+      0%      { transform: translateX(-120%) skewX(-18deg); opacity: 0; filter: brightness(1); }
+      2.5%    { opacity: 0.9; filter: brightness(1.05); }
+      9.5%    { transform: translateX(-40%) skewX(-18deg); opacity: 0.78; filter: brightness(1); }
+      14.5%   { transform: translateX(2%) skewX(-18deg); opacity: 1; filter: brightness(1.38); }
+      19.5%   { transform: translateX(44%) skewX(-18deg); opacity: 0.8; filter: brightness(1); }
+      23.5%   { transform: translateX(72%) skewX(-18deg); opacity: 1; filter: brightness(1.24); }
+      28.57%  { transform: translateX(120%) skewX(-18deg); opacity: 0; filter: brightness(1); }
+      100%    { transform: translateX(120%) skewX(-18deg); opacity: 0; filter: brightness(1); }
     }
 
     .car-card {
