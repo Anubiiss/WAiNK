@@ -1,17 +1,19 @@
-Drop short 1-3 second .mp3 engine rev clips into this folder using these exact filenames:
+All 17 engine rev audio clips bundled in WAiNK v20.1:
 
-- v8_muscle.mp3   (Mustang, Charger V8, Challenger, Camaro, Corvette, classic muscle)
-- v8_euro.mp3     (AMG V8, BMW M V8, Audi RS V8, Ferrari V8, McLaren)
+- v8_muscle.mp3   (NA American V8 muscle)
+- v8_super.mp3    (Supercharged V8: Hellcat, Demon, Shelby GT500, ZL1, C7 Z06)
+- v8_turbo.mp3    (Twin-turbo V8: AMG 63, BMW M5/M8, RS6/RS7, Ferrari 488/F8, McLaren)
+- v8_euro.mp3     (NA / Euro V8: AMG 6.2, E92 M3, Ferrari 458, Aston V8, Audi R8 V8)
 - v10.mp3         (Huracan, R8 V10, Lexus LFA, Viper)
 - v12.mp3         (Aventador, Revuelto, Ferrari V12, Pagani, Aston V12)
 - flat6.mp3       (Porsche 911, GT3 RS, Boxster, Cayman)
-- i6_turbo.mp3    (BMW M3/M4 G80/F80, Supra Mk4/Mk5 Turbo, Skyline GT-R)
-- i6.mp3          (Naturally aspirated inline-6: E46 M3, Datsun 240Z, BMW E36/E30, NA Supra)
-- v6.mp3          (Chrysler 300 3.6, Charger SXT, GT-R R35, AMG 53, NSX)
+- i6_turbo.mp3    (BMW M3/M4 G80/F80, Supra Turbo, Skyline GT-R)
+- i6.mp3          (NA inline-6: E46/E36/E30 M3, 240Z, NA Supra)
+- v6_super.mp3    (Supercharged V6: Audi S4/S5 B8, Lotus Evora S, F-Type V6 S)
+- v6_turbo.mp3    (Turbo V6: GT-R R35, Ford GT, Giulia QV, AMG 43, EcoBoost)
+- v6.mp3          (NA V6: Chrysler 300 3.6, Charger SXT, 350Z/370Z)
 - i4_turbo.mp3    (AMG A45, Golf R, Civic Type R, Evo, WRX, GR Yaris)
-- i4.mp3          (Naturally aspirated inline-4: S2000, Civic Si, Miata, Integra, NA sport 4-cyl)
+- i4.mp3          (NA inline-4: S2000, Miata, Civic Si, Integra, GR86/BRZ)
 - rotary.mp3      (Mazda RX-7, RX-8)
-- ev.mp3          (Tesla, Lucid, Taycan, Rivian, electric cars)
+- ev.mp3          (Tesla, Lucid, Taycan, Rivian, EVs)
 - commuter.mp3    (Everyday sedans, hatchbacks, vans, SUVs)
-
-You don't need all 13 right away—WAiNK skips any missing clip silently until you add it.

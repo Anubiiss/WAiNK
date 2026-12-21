@@ -1239,13 +1239,17 @@
     let activeEngineAudio = null;
     const ENGINE_SOUND_LABELS = {
       v8_muscle: 'V8 Muscle',
+      v8_super: 'V8 Supercharged',
+      v8_turbo: 'V8 Turbo',
       v8_euro: 'Euro V8',
       v10: 'V10',
       v12: 'V12',
       flat6: 'Flat-6',
       i6_turbo: 'I6 Turbo',
       i6: 'I6 NA',
-      v6: 'V6',
+      v6_super: 'V6 Supercharged',
+      v6_turbo: 'V6 Turbo',
+      v6: 'V6 NA',
       i4_turbo: 'I4 Turbo',
       i4: 'I4 NA',
       rotary: 'Rotary',
@@ -1254,7 +1258,9 @@
     };
 
     function guessEngineSound(car) {
-      if (car && car.engineSound && ENGINE_SOUND_LABELS[car.engineSound]) return car.engineSound;
+      if (car && car.engineSound && ENGINE_SOUND_LABELS[car.engineSound]) {
+        return car.engineSound;
+      }
       const t = `${(car && car.name) || ''} ${(car && car.trim) || ''}`.toLowerCase();
       if (/tesla|lucid|taycan|rivian|etron|e-tron|model [s3xy]|ioniq 5 n|\bev\b|electric/.test(t)) return 'ev';
       if (/rx-?7|rx-?8|rotary/.test(t)) return 'rotary';
@@ -1263,11 +1269,15 @@
       if (/911|gt3|gt2|boxster|cayman|carrera|flat[- ]?6/.test(t)) return 'flat6';
       if (/e46\s*m3|e36\s*m3|e30\s*m3|240z|260z|280z|s54|s50|m50|m52|m54/.test(t)) return 'i6';
       if (/m3|m4|supra|skyline|r32|r33|r34|rb26|2jz|b58|s58|i6/.test(t)) return /turbo|twinturbo|twin[- ]turbo|g80|f80|mk5|a90|gt-?r/.test(t) ? 'i6_turbo' : 'i6';
-      if (/mustang|camaro|challenger|charger.*(r\/t|srt|hemi|scat|hellcat)|corvette|chevelle|nova|fox body|hemi|v8/.test(t)) return 'v8_muscle';
-      if (/amg.*(63|gt\s*63|gt\s*r)|m5|m8|rs6|rs7|488|f8|720s|765lt|mclaren/.test(t)) return 'v8_euro';
+      if (/hellcat|demon|redeye|trackhawk|trx|zl1|gt500|c7\s*z06|zr1|supercharg.*v8|v8.*supercharg/.test(t)) return 'v8_super';
+      if (/e92\s*m3|e90\s*m3|c63.*6\.2|w204|458|r8\s*v8|f430|360\s*modena|granturismo|vantage\s*v8/.test(t)) return 'v8_euro';
+      if (/amg.*(63|gt\s*63|gt\s*r)|m5|m8|rs6|rs7|488|f8|720s|765lt|mclaren|twin[- ]?turbo\s*v8|v8\s*(biturbo|twin[- ]?turbo|turbo)/.test(t)) return 'v8_turbo';
+      if (/mustang|camaro|challenger|charger.*(r\/t|srt|hemi|scat)|corvette|chevelle|nova|fox body|hemi|v8/.test(t)) return 'v8_muscle';
       if (/s2000|miata|mx-?5|civic\s*si|integra|rsx|celica|mr2|brz|gr86|86|s2k/.test(t)) return 'i4';
-      if (/wrx|sti|evo|lancer|type\s*r|golf\s*r|gti|a45|gr\s*yaris|gr\s*corolla|turbo/.test(t)) return 'i4_turbo';
-      if (/chrysler\s*300|charger|gt-?r|r35|nsx|amg.*53|amg.*43|v6|3\.6l|3\.5l/.test(t)) return 'v6';
+      if (/wrx|sti|evo|lancer|type\s*r|golf\s*r|gti|a45|gr\s*yaris|gr\s*corolla|turbo.*4|i4.*turbo/.test(t)) return 'i4_turbo';
+      if (/supercharg.*v6|v6.*supercharg|f-?type\s*v6|evora\s*s|b8.*s4|b8.*s5/.test(t)) return 'v6_super';
+      if (/gt-?r|r35|nsx|giulia.*qv|quadrifoglio|ford\s*gt|amg.*43|ecoboost|twin[- ]?turbo\s*v6|v6.*turbo|amg.*53/.test(t)) return 'v6_turbo';
+      if (/chrysler\s*300|charger|350z|370z|v6|3\.6l|3\.5l/.test(t)) return 'v6';
       return 'commuter';
     }
 
@@ -1282,11 +1292,20 @@
       if (!car || !state.engineSounds) return;
       const key = guessEngineSound(car);
       stopEngineRev();
+      const fallbackMap = {};
       const audio = new Audio(`/audio/${key}.mp3`);
       audio.volume = 0.75;
       activeEngineAudio = audio;
       audio.play().catch(() => {
-        if (!silentIfMissing) {
+        const fb = fallbackMap[key];
+        if (fb) {
+          const fbAudio = new Audio(`/audio/${fb}.mp3`);
+          fbAudio.volume = 0.75;
+          activeEngineAudio = fbAudio;
+          fbAudio.play().catch(() => {
+            if (!silentIfMissing) showToast(`Upload public/audio/${key}.mp3 to enable this rev`, 'bg-amber-400');
+          });
+        } else if (!silentIfMissing) {
           showToast(`Upload public/audio/${key}.mp3 to enable this rev`, 'bg-amber-400');
         }
       });
