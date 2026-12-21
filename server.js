@@ -52,7 +52,7 @@ app.post('/api/identify', async (req, res) => {
     '  "inMotion": false,',
     '  "modType": "none | drag | drift | stance",',
     '  "carColor": "#ffffff",',
-    '  "rarity": "common | uncommon | rare | epic | collectors",',
+    '  "rarity": "common | uncommon | rare | epic | legendary | collectors",',
     '  "rarityNote": "Short 2-3 word rarity tag",',
     '  "description": "One concise sentence describing the vehicle."',
     '}',
@@ -69,8 +69,9 @@ app.post('/api/identify', async (req, res) => {
     '- common: Everyday modern sedans, vans, hatchbacks, economy commuters.',
     '- uncommon: Sport trims, hot hatches, entry luxury, popular performance SUVs.',
     '- rare: Modern enthusiast icons, GT cars, high-performance M/AMG/RS trims, desirable 2000s-2010s sports cars.',
-    '- epic: Supercars, high-end exotics, track specials (e.g. GT3 RS, Lamborghini, Ferrari), rare 1990s-2000s performance icons.',
-    '- collectors: Hypercars, limited-edition builds, AND vintage/classic cars (30+ years old) especially classic muscle cars (e.g. 1969 Dodge Charger, Mustang Fastback, Chevelle), classic Porsches/Ferraris, and heritage JDM legends.'
+    '- epic: Supercars, high-end exotics, and desirable 1990s-2000s performance icons (e.g. Huracan, 488, R8 V10, GT-R).',
+    '- legendary: Flagship track specials, hypercars, and ultra-rare modern exotics (e.g. 911 GT3 RS, Aventador SVJ, Revuelto, SF90, Bugatti, Koenigsegg, Pagani).',
+    '- collectors: 1-of-1/limited-edition heritage grails, iconic auction legends, AND vintage/classic cars (30+ years old) especially classic muscle cars (e.g. 1969 Dodge Charger, Mustang Fastback, Fox Body, Chevelle), classic Porsches/Ferraris, and heritage JDM legends.'
   ].join('\n');
 
   try {
@@ -127,7 +128,7 @@ app.post('/api/identify', async (req, res) => {
       return res.status(422).json({ error: String(parsed.error) });
     }
 
-    const validRarities = ['common', 'uncommon', 'rare', 'epic', 'collectors'];
+    const validRarities = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'collectors'];
     const year = Number(parsed.year) || new Date().getFullYear();
     let rarity = validRarities.includes(String(parsed.rarity).toLowerCase())
       ? String(parsed.rarity).toLowerCase()

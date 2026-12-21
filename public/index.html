@@ -154,24 +154,80 @@
       border-color: rgba(192, 132, 252, 0.68);
       box-shadow: 0 14px 40px rgba(168, 85, 247, 0.25);
     }
+    /* Legendary: Golden foil with smooth, seamless GPU sheen loop */
+    .rarity-legendary {
+      position: relative;
+      overflow: hidden;
+      border: 1.5px solid rgba(251, 191, 36, 0.85);
+      box-shadow: 0 16px 44px rgba(245, 158, 11, 0.28), 0 0 24px rgba(251, 191, 36, 0.20);
+    }
+    .rarity-legendary::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 55%;
+      pointer-events: none;
+      z-index: 2;
+      background: linear-gradient(105deg, transparent 0%, rgba(254, 240, 138, 0.18) 45%, rgba(251, 191, 36, 0.26) 52%, transparent 100%);
+      transform: translateX(-160%) skewX(-18deg);
+      animation: seamlessSheen 5.5s linear infinite;
+      will-change: transform;
+    }
+
+    /* Collector's Item: Frosted white glass + chromatic lens aberration */
     .rarity-collectors {
       position: relative;
-      border: 1.5px solid rgba(251, 191, 36, 0.82);
-      box-shadow: 0 16px 46px rgba(245, 158, 11, 0.28), 0 0 22px rgba(236, 72, 153, 0.18);
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, 0.78);
+      box-shadow:
+        -3px 0 20px rgba(255, 45, 85, 0.28),
+        3px 0 20px rgba(34, 211, 238, 0.30),
+        0 16px 48px rgba(255, 255, 255, 0.14),
+        inset 0 0 24px rgba(255, 255, 255, 0.10);
     }
     .rarity-collectors::after {
       content: '';
       position: absolute;
-      inset: 0;
-      border-radius: inherit;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 60%;
       pointer-events: none;
-      background: linear-gradient(115deg, transparent 25%, rgba(254, 240, 138, 0.14) 45%, rgba(244, 114, 182, 0.10) 55%, transparent 75%);
-      background-size: 240% 240%;
-      animation: foilShimmer 4.5s ease-in-out infinite;
+      z-index: 2;
+      background: linear-gradient(
+        105deg,
+        transparent 0%,
+        rgba(255, 45, 85, 0.14) 30%,
+        rgba(255, 255, 255, 0.28) 50%,
+        rgba(34, 211, 238, 0.16) 70%,
+        transparent 100%
+      );
+      transform: translateX(-160%) skewX(-18deg);
+      animation: seamlessSheen 6s linear infinite;
+      will-change: transform;
     }
-    @keyframes foilShimmer {
-      0% { background-position: 180% 0; }
-      100% { background-position: -80% 0; }
+    .collectors-badge-fx {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.72);
+      color: #ffffff;
+      box-shadow: -1.5px 0 8px rgba(255, 45, 85, 0.35), 1.5px 0 8px rgba(34, 211, 238, 0.38);
+      text-shadow: -0.7px 0 rgba(255, 45, 85, 0.55), 0.7px 0 rgba(34, 211, 238, 0.6);
+    }
+    .collectors-strip-fx {
+      background: linear-gradient(90deg, rgba(255, 45, 85, 0.10), rgba(255, 255, 255, 0.14), rgba(34, 211, 238, 0.12));
+      border-color: rgba(255, 255, 255, 0.55);
+      color: #f8fafc;
+      box-shadow: -2px 0 12px rgba(255, 45, 85, 0.18), 2px 0 12px rgba(34, 211, 238, 0.20);
+    }
+
+    @keyframes seamlessSheen {
+      0%   { transform: translateX(-160%) skewX(-18deg); opacity: 0; }
+      8%   { opacity: 1; }
+      46%  { transform: translateX(300%) skewX(-18deg); opacity: 1; }
+      50%  { transform: translateX(300%) skewX(-18deg); opacity: 0; }
+      100% { transform: translateX(300%) skewX(-18deg); opacity: 0; }
     }
 
     .car-card {
@@ -785,7 +841,8 @@
       uncommon:   { label: 'Uncommon', rank: 2, score: 250, cardClass: 'rarity-uncommon',   badgeBg: 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200', stripBg: 'bg-emerald-500/12 border-emerald-400/35 text-emerald-100', barColor: '#10b981', note: 'Street Standout' },
       rare:       { label: 'Rare', rank: 3, score: 500,     cardClass: 'rarity-rare',       badgeBg: 'bg-blue-500/20 border-blue-400/55 text-blue-200', stripBg: 'bg-blue-500/15 border-blue-400/40 text-blue-100', barColor: '#3b82f6', note: 'Enthusiast Icon' },
       epic:       { label: 'Epic', rank: 4, score: 1000,    cardClass: 'rarity-epic',       badgeBg: 'bg-purple-500/25 border-purple-300/65 text-purple-100', stripBg: 'bg-purple-500/18 border-purple-300/50 text-purple-100', barColor: '#c084fc', note: 'Supercar Tier' },
-      collectors: { label: "Collector's Item", rank: 5, score: 2500, cardClass: 'rarity-collectors', badgeBg: 'bg-gradient-to-r from-amber-400/30 to-pink-500/30 border-amber-300/80 text-amber-100', stripBg: 'bg-gradient-to-r from-amber-500/18 to-pink-500/18 border-amber-300/60 text-amber-100', barColor: 'linear-gradient(90deg, #fbbf24, #ec4899)', note: 'Ultra-Rare Grail' }
+      legendary:  { label: 'Legendary', rank: 5, score: 1800, cardClass: 'rarity-legendary', badgeBg: 'bg-gradient-to-r from-amber-400/30 to-yellow-500/25 border-amber-300/80 text-amber-100', stripBg: 'bg-gradient-to-r from-amber-500/20 to-yellow-500/15 border-amber-300/60 text-amber-100', barColor: 'linear-gradient(90deg, #f59e0b, #fde047)', note: 'Hypercar Tier' },
+      collectors: { label: "Collector's Item", rank: 6, score: 3000, cardClass: 'rarity-collectors', badgeBg: 'collectors-badge-fx', stripBg: 'collectors-strip-fx', barColor: 'linear-gradient(90deg, #ff2d55, #ffffff, #22d3ee)', note: 'Ultra-Rare Grail' }
     };
 
     const SESSION_KEY = 'waink_session_v4';
@@ -1207,6 +1264,7 @@
       const filterKeys = [
         { key: 'all', label: `All (${state.garage.length})` },
         { key: 'collectors', label: "Collector's" },
+        { key: 'legendary', label: 'Legendary' },
         { key: 'epic', label: 'Epic' },
         { key: 'rare', label: 'Rare' },
         { key: 'uncommon', label: 'Uncommon' },
@@ -1223,10 +1281,10 @@
       document.getElementById('collectorCountText').textContent = `${collectorsCount} Collector's Item${collectorsCount === 1 ? '' : 's'}`;
       document.getElementById('garageSubtitle').textContent = `${state.garage.length} spotted vehicle${state.garage.length === 1 ? '' : 's'}`;
 
-      const counts = { common: 0, uncommon: 0, rare: 0, epic: 0, collectors: 0 };
+      const counts = { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0, collectors: 0 };
       state.garage.forEach(c => { if (counts[c.rarity] !== undefined) counts[c.rarity]++; });
       const total = Math.max(state.garage.length, 1);
-      const order = ['collectors', 'epic', 'rare', 'uncommon', 'common'];
+      const order = ['collectors', 'legendary', 'epic', 'rare', 'uncommon', 'common'];
       document.getElementById('rarityBar').innerHTML = order.map(k =>
         counts[k] ? `<div style="width:${(counts[k] / total) * 100}%;background:${RARITIES[k].barColor}" class="h-full"></div>` : ''
       ).join('');
@@ -1559,8 +1617,8 @@
 
           pendingSpotCar = { ...payload.car, image: dataUrl };
           populateCarModal(pendingSpotCar, 'register');
-          if (window.confetti && ['collectors', 'epic', 'rare'].includes(pendingSpotCar.rarity)) {
-            confetti({ particleCount: pendingSpotCar.rarity === 'collectors' ? 100 : 55, spread: 70, origin: { y: 0.6 } });
+          if (window.confetti && ['collectors', 'legendary', 'epic', 'rare'].includes(pendingSpotCar.rarity)) {
+            confetti({ particleCount: pendingSpotCar.rarity === 'collectors' ? 120 : pendingSpotCar.rarity === 'legendary' ? 90 : 55, spread: 70, origin: { y: 0.6 } });
           }
         }, 320);
       } catch (err) {
@@ -1858,7 +1916,7 @@
       document.getElementById('statPeakHp').textContent = count ? `${Math.max(...state.garage.map(c => c.hp))} HP` : '—';
       document.getElementById('statFastest').textContent = count ? `${Math.min(...state.garage.map(c => c.accel)).toFixed(1)} s` : '—';
 
-      const tiers = ['collectors', 'epic', 'rare', 'uncommon', 'common'];
+      const tiers = ['collectors', 'legendary', 'epic', 'rare', 'uncommon', 'common'];
       document.getElementById('rarityProgressList').innerHTML = tiers.map(t => {
         const r = RARITIES[t];
         const owned = state.garage.filter(c => c.rarity === t).length;
@@ -1904,7 +1962,7 @@
           <img src="${car.image}" alt="${car.name}" class="w-12 h-9 rounded-lg object-cover shrink-0" />
           <div class="min-w-0 flex-1">
             <div class="text-xs font-bold truncate">${car.name}</div>
-            <div class="text-[10px] text-slate-400"><span class="font-bold uppercase" style="color:${car.rarity==='collectors'?'#fbbf24':r.barColor}">${r.label}</span> · ${car.hp} HP</div>
+            <div class="text-[10px] text-slate-400"><span class="font-bold uppercase" style="color:${car.rarity==='collectors'?'#f8fafc':car.rarity==='legendary'?'#fbbf24':r.barColor}">${r.label}</span> · ${car.hp} HP</div>
           </div>
           <div class="text-right shrink-0 text-[11px] font-extrabold tabular">${formatPrice(car)}</div>
         </div>`;
