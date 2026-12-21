@@ -64,6 +64,7 @@ app.post('/api/identify', async (req, res) => {
     '"drag" (fat rear drag slicks/beadlocks, parachute or chute mount, large pro-stock/drag rear wing or extended ducktail, MISSING HOOD / exposed engine bay / visible supercharger, blower, or turbo piping, cowl hood, hood-exit exhaust, wheelie bars, windshield build banners like "BUILT NOT BOUGHT"), ' +
     '"drift" (aggressive angle kit, drift livery/rear wing, widebody overfenders, stripped/caged interior, bash bar), ' +
     '"stance" (extremely lowered/slammed, deep negative camber, stretched tires, tucked fitment/air suspension), or "none" ONLY if genuinely stock or minor cosmetic accents.',
+    'engineSound rule: pick the single closest engine exhaust archetype: v8_muscle (American muscle V8), v8_euro (AMG/BMW/Ferrari/McLaren V8), v10, v12, flat6 (Porsche 911/Cayman/Boxster), i6_turbo (turbocharged BMW M3/M4, Supra Turbo, Skyline GT-R), i6 (naturally aspirated inline-6 like E46 M3, 240Z, NA Supra), v6 (3.6L/3.5L/GT-R R35/AMG 53), i4_turbo (turbo hot hatch/Evo/WRX/A45), i4 (naturally aspirated sport 4-cyl like S2000, Miata, Civic Si), rotary (RX-7/RX-8), ev (electric), or commuter (everyday economy sedan/van).',
     'carColor rule: dominant exterior paint color as a bright, readable 6-digit hex code (e.g. "#f8fafc" for white/silver, "#ef4444" for red, "#3b82f6" for blue, "#f59e0b" for yellow/orange; for black cars use "#cbd5e1" so glowing text stays visible).',
     'Rarity rules (be generous with vintage classics):',
     '- common: Everyday modern sedans, vans, hatchbacks, economy commuters.',
@@ -165,6 +166,9 @@ app.post('/api/identify', async (req, res) => {
     }
     const rawColor = String(parsed.carColor || '').trim();
     const carColor = /^#[0-9a-fA-F]{6}$/.test(rawColor) ? rawColor : '#f8fafc';
+    const validSounds = ['v8_muscle', 'v8_euro', 'v10', 'v12', 'flat6', 'i6_turbo', 'i6', 'v6', 'i4_turbo', 'i4', 'rotary', 'ev', 'commuter'];
+    const rawSound = String(parsed.engineSound || '').toLowerCase().trim();
+    const engineSound = validSounds.includes(rawSound) ? rawSound : 'commuter';
 
     const carName = String(parsed.name || 'Unknown Vehicle');
     let description = String(parsed.description || 'Identified via WAiNK Vision AI.');
@@ -208,6 +212,7 @@ app.post('/api/identify', async (req, res) => {
         inMotion,
         modType,
         carColor,
+        engineSound,
         rarity,
         rarityNote: String(parsed.rarityNote || 'AI Verified'),
         description

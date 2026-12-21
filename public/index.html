@@ -673,6 +673,13 @@
                 <button id="currUSD" onclick="setCurrency('USD')" class="px-3 py-1 rounded-lg text-xs font-bold cursor-pointer">USD</button>
               </div>
             </div>
+            <div class="flex items-center justify-between pt-3 mt-3 border-t border-white/10">
+              <div>
+                <div class="text-xs font-bold text-white">Engine Rev Audio</div>
+                <div class="text-[11px] text-slate-400">Play clip from <code>public/audio/</code></div>
+              </div>
+              <button id="soundToggleBtn" type="button" onclick="toggleEngineSounds()" class="px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition">ON</button>
+            </div>
           </div>
 
           <div class="glass-pill rounded-2xl p-3.5 mb-3">
@@ -922,6 +929,7 @@
     let state = {
       user: null,
       currency: 'SAR',
+      engineSounds: true,
       rarityFilter: 'all',
       top5Sort: 'rarity',
       garage: []
@@ -954,7 +962,8 @@
       try {
         localStorage.setItem(SESSION_KEY, JSON.stringify({
           user: state.user,
-          currency: state.currency
+          currency: state.currency,
+          engineSounds: state.engineSounds
         }));
         if (state.user && state.user.email) {
           localStorage.setItem(garageKeyFor(state.user.email), JSON.stringify(state.garage));
@@ -1001,6 +1010,7 @@
           car.inMotion = true;
         }
       }
+      if (!car.engineSound) car.engineSound = guessEngineSound(car);
       return car;
     }
     function formatPrice(car) {
@@ -1225,12 +1235,78 @@
       toastTimer = setTimeout(() => el.classList.remove('show'), 3600);
     }
 
+    /* ENGINE REV MP3 PLAYER (public/audio/<archetype>.mp3) */
+    let activeEngineAudio = null;
+    const ENGINE_SOUND_LABELS = {
+      v8_muscle: 'V8 Muscle',
+      v8_euro: 'Euro V8',
+      v10: 'V10',
+      v12: 'V12',
+      flat6: 'Flat-6',
+      i6_turbo: 'I6 Turbo',
+      i6: 'I6 NA',
+      v6: 'V6',
+      i4_turbo: 'I4 Turbo',
+      i4: 'I4 NA',
+      rotary: 'Rotary',
+      ev: 'EV',
+      commuter: 'Commuter'
+    };
+
+    function guessEngineSound(car) {
+      if (car && car.engineSound && ENGINE_SOUND_LABELS[car.engineSound]) return car.engineSound;
+      const t = `${(car && car.name) || ''} ${(car && car.trim) || ''}`.toLowerCase();
+      if (/tesla|lucid|taycan|rivian|etron|e-tron|model [s3xy]|ioniq 5 n|\bev\b|electric/.test(t)) return 'ev';
+      if (/rx-?7|rx-?8|rotary/.test(t)) return 'rotary';
+      if (/huracan|r8\s*v10|lfa|viper|gallardo|v10/.test(t)) return 'v10';
+      if (/aventador|revuelto|murcielago|812|f12|pagani|huayra|v12/.test(t)) return 'v12';
+      if (/911|gt3|gt2|boxster|cayman|carrera|flat[- ]?6/.test(t)) return 'flat6';
+      if (/e46\s*m3|e36\s*m3|e30\s*m3|240z|260z|280z|s54|s50|m50|m52|m54/.test(t)) return 'i6';
+      if (/m3|m4|supra|skyline|r32|r33|r34|rb26|2jz|b58|s58|i6/.test(t)) return /turbo|twinturbo|twin[- ]turbo|g80|f80|mk5|a90|gt-?r/.test(t) ? 'i6_turbo' : 'i6';
+      if (/mustang|camaro|challenger|charger.*(r\/t|srt|hemi|scat|hellcat)|corvette|chevelle|nova|fox body|hemi|v8/.test(t)) return 'v8_muscle';
+      if (/amg.*(63|gt\s*63|gt\s*r)|m5|m8|rs6|rs7|488|f8|720s|765lt|mclaren/.test(t)) return 'v8_euro';
+      if (/s2000|miata|mx-?5|civic\s*si|integra|rsx|celica|mr2|brz|gr86|86|s2k/.test(t)) return 'i4';
+      if (/wrx|sti|evo|lancer|type\s*r|golf\s*r|gti|a45|gr\s*yaris|gr\s*corolla|turbo/.test(t)) return 'i4_turbo';
+      if (/chrysler\s*300|charger|gt-?r|r35|nsx|amg.*53|amg.*43|v6|3\.6l|3\.5l/.test(t)) return 'v6';
+      return 'commuter';
+    }
+
+    function stopEngineRev() {
+      if (activeEngineAudio) {
+        try { activeEngineAudio.pause(); activeEngineAudio.currentTime = 0; } catch (e) {}
+        activeEngineAudio = null;
+      }
+    }
+
+    function playEngineRev(car, silentIfMissing = true) {
+      if (!car || !state.engineSounds) return;
+      const key = guessEngineSound(car);
+      stopEngineRev();
+      const audio = new Audio(`/audio/${key}.mp3`);
+      audio.volume = 0.75;
+      activeEngineAudio = audio;
+      audio.play().catch(() => {
+        if (!silentIfMissing) {
+          showToast(`Upload public/audio/${key}.mp3 to enable this rev`, 'bg-amber-400');
+        }
+      });
+    }
+
+    function toggleEngineSounds() {
+      state.engineSounds = !state.engineSounds;
+      if (!state.engineSounds) stopEngineRev();
+      saveState();
+      renderProfile();
+      showToast(state.engineSounds ? 'Engine rev audio ON' : 'Engine rev audio muted', state.engineSounds ? 'bg-emerald-400' : 'bg-slate-400');
+    }
+
     function openModal(id) {
       document.getElementById(id).classList.add('open');
       if (window.lucide) lucide.createIcons();
     }
     function closeModal(id) {
       document.getElementById(id).classList.remove('open');
+      if (id === 'modal-car') stopEngineRev();
     }
 
     /* NAVIGATION */
@@ -1414,6 +1490,9 @@
           </button>
           <span class="w-px h-4 bg-white/10 mx-0.5"></span>
           ${modBtns}
+          <button type="button" onclick="playEngineRev(state.garage.find(c=>c.uid==='${modalKey}') || pendingSpotCar, false)" title="Play ${ENGINE_SOUND_LABELS[guessEngineSound(car)] || 'engine'} rev" class="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border border-pink-400/45 bg-pink-500/15 text-pink-200 hover:bg-pink-500/25 transition cursor-pointer">
+            <i data-lucide="volume-2" class="w-3 h-3"></i>Rev
+          </button>
         `;
       }
       const isMod = car.modType && car.modType !== 'none';
@@ -1470,7 +1549,7 @@
 
     function openCarDetail(uid) {
       const car = state.garage.find(c => c.uid === uid);
-      if (car) populateCarModal(car, 'view');
+      if (car) { populateCarModal(car, 'view'); playEngineRev(car, true); }
     }
     function registerPendingSpot() {
       if (!pendingSpotCar) return;
@@ -1928,6 +2007,13 @@
 
       document.getElementById('currSAR').className = state.currency === 'SAR' ? 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-black cursor-pointer' : 'px-3 py-1 rounded-lg text-xs font-bold text-slate-400 cursor-pointer';
       document.getElementById('currUSD').className = state.currency === 'USD' ? 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-black cursor-pointer' : 'px-3 py-1 rounded-lg text-xs font-bold text-slate-400 cursor-pointer';
+      const sndBtn = document.getElementById('soundToggleBtn');
+      if (sndBtn) {
+        sndBtn.textContent = state.engineSounds ? 'ON' : 'OFF';
+        sndBtn.className = state.engineSounds
+          ? 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-black cursor-pointer transition'
+          : 'px-3 py-1 rounded-lg text-xs font-bold bg-white/10 text-slate-400 cursor-pointer transition';
+      }
 
       const count = state.garage.length;
       const score = state.garage.reduce((s, c) => s + (RARITIES[c.rarity]?.score || 0), 0);
