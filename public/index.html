@@ -872,6 +872,91 @@
       filter: blur(18px);
       transform: scale(1.06);
     }
+
+    /* Unified Single Shutter Button + Top-Right Frosted Upload Pill (v22.2) */
+    .spot-upload-pill {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 12;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+      background: rgba(14, 16, 24, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 8px 20px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(16px) saturate(140%);
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+    .spot-upload-pill:active { transform: scale(0.95); }
+    .spot-upload-pill:hover {
+      background: rgba(244, 114, 182, 0.20);
+      border-color: rgba(244, 114, 182, 0.65);
+    }
+    .spot-shutter-unified {
+      position: relative;
+      width: 76px;
+      height: 76px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(14, 16, 24, 0.52);
+      border: 1.5px solid rgba(255, 255, 255, 0.32);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.36),
+        0 12px 30px rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .spot-shutter-unified:active { transform: scale(0.94); }
+    .spot-shutter-core {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 5px solid #ffffff;
+      background: transparent;
+      transition: all 0.2s ease;
+      pointer-events: none;
+    }
+    .spot-shutter-unified.is-recording {
+      border-color: rgba(239, 68, 68, 0.75);
+      box-shadow: 0 0 26px rgba(239, 68, 68, 0.35), 0 12px 30px rgba(0, 0, 0, 0.48);
+    }
+    .spot-shutter-unified.is-recording .spot-shutter-core {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border-width: 0;
+      background: #ef4444;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.85);
+    }
+    .spot-shutter-ring {
+      position: absolute;
+      inset: -3px;
+      width: 82px;
+      height: 82px;
+      pointer-events: none;
+    }
+    .spot-shutter-ring circle.lp-ring-circle {
+      transition: stroke-dashoffset 0.06s linear;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-pink-500/40">
@@ -977,55 +1062,46 @@
     <!-- PAGE 2: SPOT / CAMERA                                             -->
     <!-- ================================================================ -->
     <section id="page-spot" class="page-section">
-      <div id="spotVfCard" class="spot-vf-card mx-auto">
+      <div id="spotVfCard" class="spot-vf-card mx-auto cursor-pointer" onclick="onSpotViewfinderTap(event)">
         <video id="cameraVideo" autoplay playsinline muted class="spot-vf-video"></video>
         <img id="previewImage" src="" alt="Captured vehicle" class="hidden absolute inset-0 w-full h-full object-cover" />
         <div class="spot-vf-scrim"></div>
 
+        <!-- Frosted Glass Upload Pill in Top-Right Corner -->
+        <label class="spot-upload-pill" onclick="event.stopPropagation()" aria-label="Upload photo" title="Upload">
+          <i data-lucide="upload" class="w-3.5 h-3.5 text-pink-400"></i>
+          <span>Upload</span>
+          <input id="photoUploadInput" type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
+        </label>
+
         <!-- Idle Header (fades cleanly when viewfinder clears) -->
-        <div class="spot-vf-header">
+        <div class="spot-vf-header pt-14">
           <p class="text-[10px] font-bold uppercase tracking-widest text-pink-400">WAiNK Vision Lens</p>
           <h1 class="text-2xl font-extrabold tracking-tight mt-0.5 text-white drop-shadow">Spot a Car</h1>
-          <p id="spotIdleHint" class="text-[11px] text-white/60 mt-1.5">Tap Camera, Live, or Upload</p>
+          <p id="spotIdleHint" class="text-[11px] text-white/60 mt-1.5">Tap viewfinder to unblur</p>
         </div>
 
-        <!-- Clear Viewfinder HUD (fades in when Camera or Live Photo is active) -->
+        <!-- Clear Viewfinder HUD (fades in when viewfinder is unblurred or recording) -->
         <div class="spot-vf-hud">
-          <div class="absolute top-0 left-0 w-7 h-7 border-t-2 border-l-2 border-cyan-400/75 rounded-tl-lg"></div>
-          <div class="absolute top-0 right-0 w-7 h-7 border-t-2 border-r-2 border-cyan-400/75 rounded-tr-lg"></div>
-          <div class="absolute bottom-0 left-0 w-7 h-7 border-b-2 border-l-2 border-pink-400/75 rounded-bl-lg"></div>
-          <div class="absolute bottom-0 right-0 w-7 h-7 border-b-2 border-r-2 border-pink-400/75 rounded-br-lg"></div>
           <div class="absolute top-0 left-1/2 -translate-x-1/2 flex items-center gap-1.5 glass-strong px-2.5 py-1 rounded-full text-[10px] font-bold tracking-widest uppercase text-cyan-200 whitespace-nowrap">
             <span id="hudDot" class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
             <span id="hudLabel">LIVE FEED</span>
           </div>
-          <button type="button" onclick="resetSpotViewfinder()" aria-label="Blur viewfinder" title="Back" class="pointer-events-auto absolute top-0 right-0 w-8 h-8 rounded-full glass-strong flex items-center justify-center text-white/85 hover:text-white cursor-pointer">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
         </div>
       </div>
 
-      <!-- 3 Circular Glass Icon Controls UNDER the Viewfinder -->
-      <div class="spot-circle-bar">
-        <!-- Camera (white 6-blade aperture lens icon -> captures immediately) -->
-        <button id="spotCamBtn" type="button" onclick="onSpotCameraTap()" aria-label="Capture photo" title="Camera" class="spot-circle-btn">
-          <span class="w-7 h-7 rounded-full border-[4.5px] border-white block"></span>
-        </button>
-
-        <!-- Live Photo (blinking red dot -> clears viewfinder & records 5s immediately) -->
-        <button id="spotLiveBtn" type="button" onclick="onSpotLiveTap()" aria-label="Live Photo 5s" title="Live Photo (5s)" class="spot-circle-btn spot-circle-live">
-          <svg class="spot-live-ring" viewBox="0 0 72 72">
-            <circle id="spotLiveRing" class="lp-ring-circle" cx="36" cy="36" r="33" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="207.35" stroke-dashoffset="207.35" />
+      <!-- Single Unified Circular Shutter Button (Tap = Photo, Hold = 5s Live Photo) -->
+      <div class="mt-4 flex flex-col items-center justify-center gap-1.5">
+        <button id="spotUnifiedBtn" type="button" aria-label="Tap for photo, hold for 5s Live Photo" title="Tap for photo, hold for Live Photo" class="spot-shutter-unified">
+          <svg class="spot-shutter-ring" viewBox="0 0 82 82">
+            <circle id="spotLiveRing" class="lp-ring-circle" cx="41" cy="41" r="37.5" fill="none" stroke="#ef4444" stroke-width="4" stroke-linecap="round" stroke-dasharray="235.62" stroke-dashoffset="235.62" />
           </svg>
-          <span class="live-blink-dot"></span>
+          <span class="spot-shutter-core"></span>
         </button>
-
-        <!-- Upload (gallery picker) -->
-        <label aria-label="Upload photo" title="Upload" class="spot-circle-btn">
-          <i data-lucide="upload" class="w-6 h-6 text-white"></i>
-          <input id="photoUploadInput" type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
-        </label>
+        <span id="spotShutterHint" class="text-[10px] font-semibold tracking-wider uppercase text-white/45">Tap for photo • Hold for Live</span>
       </div>
+
+
 
       <!-- Inline Error Banner (Honest feedback, never fakes a Skyline!) -->
       <div id="aiErrorBanner" class="hidden mt-3 rounded-2xl p-3.5 bg-rose-500/10 border border-rose-500/35 text-xs text-rose-200 flex items-start gap-2.5">
@@ -2126,6 +2202,7 @@
     let lpRecording = false;
     let lpTickTimer = null;
     let lpStopTimer = null;
+    let lpUnblurTimer = null;
     let lpStartMs = 0;
     let lpPosterDataUrl = null;
     const LP_DURATION_MS = 5000;
@@ -2337,6 +2414,7 @@
       lpRecording = false;
       clearInterval(lpTickTimer);
       clearTimeout(lpStopTimer);
+      clearTimeout(lpUnblurTimer);
       const ring = document.getElementById('lpProgressRing');
       const inner = document.getElementById('lpInnerBtn');
       const timer = document.getElementById('lpTimerLabel');
@@ -2374,6 +2452,7 @@
     function closeLivePhotoRecorder() {
       clearInterval(lpTickTimer);
       clearTimeout(lpStopTimer);
+      clearTimeout(lpUnblurTimer);
       if (lpRecorder && lpRecorder.state !== 'inactive') {
         try { lpRecorder.onstop = null; lpRecorder.stop(); } catch (e) {}
       }
@@ -2461,12 +2540,20 @@
       }, LP_DURATION_MS);
     }
 
-    /* UNIFIED SPOT VIEWFINDER CONTROLLER (BLURRED IDLE -> CLEAR CAMERA / 5S LIVE PHOTO) */
-    let spotVfMode = 'idle'; // 'idle' | 'camera' | 'live'
-    const SPOT_RING_CIRC = 207.35;
+    /* UNIFIED SPOT VIEWFINDER CONTROLLER (v22.2: TAP VF TO UNBLUR, TAP SHUTTER=PHOTO, HOLD=5S LIVE) */
+    let spotVfMode = 'idle'; // 'idle' | 'clear' | 'live'
+    let spotVfClearedByUser = false;
+    let spotHoldTimer = null;
+    let spotHoldTriggered = false;
+    let spotPointerDown = false;
+    let lpSampleTimer = null;
+    const SPOT_RING_CIRC = 235.62;
+    const HOLD_THRESHOLD_MS = 320;
 
     function resetSpotViewfinder() {
-      // Stop any active Live Photo recording cleanly
+      clearTimeout(spotHoldTimer);
+      spotHoldTriggered = false;
+      spotPointerDown = false;
       if (lpRecorder && lpRecorder.state !== 'inactive') {
         try { lpRecorder.onstop = null; lpRecorder.stop(); } catch (e) {}
       }
@@ -2477,21 +2564,23 @@
         lpAudioStream = null;
       }
       clearInterval(lpTickTimer);
+      clearInterval(lpSampleTimer);
       clearTimeout(lpStopTimer);
-      spotVfMode = 'idle';
+      clearTimeout(lpUnblurTimer);
+      spotVfMode = spotVfClearedByUser ? 'clear' : 'idle';
 
       const card = document.getElementById('spotVfCard');
-      const camBtn = document.getElementById('spotCamBtn');
-      const liveBtn = document.getElementById('spotLiveBtn');
+      const btn = document.getElementById('spotUnifiedBtn');
       const ring = document.getElementById('spotLiveRing');
       const hudLabel = document.getElementById('hudLabel');
       const hudDot = document.getElementById('hudDot');
-      if (card) card.classList.remove('is-clear');
-      if (camBtn) camBtn.classList.remove('is-active-mode');
-      if (liveBtn) liveBtn.classList.remove('is-recording', 'is-active-mode');
+      const hint = document.getElementById('spotShutterHint');
+      if (card) card.classList.toggle('is-clear', spotVfClearedByUser);
+      if (btn) btn.classList.remove('is-recording');
       if (ring) ring.style.strokeDashoffset = String(SPOT_RING_CIRC);
       if (hudLabel) hudLabel.textContent = 'LIVE FEED';
       if (hudDot) hudDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse';
+      if (hint) hint.textContent = 'Tap for photo • Hold for Live';
     }
 
     function isCameraStreamLive() {
@@ -2525,82 +2614,51 @@
       return isCameraStreamLive();
     }
 
-    async function onSpotCameraTap() {
-      if (isScanning) return;
+    async function onSpotViewfinderTap(e) {
+      if (isScanning || lpRecording) return;
+      if (e && (e.target.closest('label') || e.target.closest('button'))) return;
       const ready = await ensureSpotCameraReady();
       if (!ready) return;
-
+      spotVfClearedByUser = !spotVfClearedByUser;
       const card = document.getElementById('spotVfCard');
-      const camBtn = document.getElementById('spotCamBtn');
-      const liveBtn = document.getElementById('spotLiveBtn');
-
-      // If already in clear camera mode, tapping Camera again captures the frame
-      if (spotVfMode === 'camera') {
-        pendingLiveBlob = null;
-        const video = document.getElementById('cameraVideo');
-        const poster = capturePosterFromVideo(video);
-        resetSpotViewfinder();
-        analyzeImageWithAI(poster);
-        return;
-      }
-
-      // First tap: unblur viewfinder and enter ready Camera mode
-      resetSpotViewfinder();
-      spotVfMode = 'camera';
-      if (card) card.classList.add('is-clear');
-      if (camBtn) camBtn.classList.add('is-active-mode');
-      if (liveBtn) liveBtn.classList.remove('is-recording', 'is-active-mode');
-      const hl = document.getElementById('hudLabel');
-      if (hl) hl.textContent = 'LIVE FEED';
+      if (card) card.classList.toggle('is-clear', spotVfClearedByUser);
+      spotVfMode = spotVfClearedByUser ? 'clear' : 'idle';
     }
 
-    async function onSpotLiveTap() {
-      if (isScanning) return;
+    async function captureSinglePhotoNow() {
+      if (isScanning || lpRecording) return;
+      const ready = await ensureSpotCameraReady();
+      if (!ready) return;
+      const video = document.getElementById('cameraVideo');
+      if (video && (!video.videoWidth || !video.videoHeight)) {
+        await new Promise(res => setTimeout(res, 220));
+      }
+      // Capture directly from raw video stream (blur CSS never affects the captured image!)
+      pendingLiveBlob = null;
+      const poster = capturePosterFromVideo(video);
+      analyzeImageWithAI(poster);
+    }
+
+    async function startLivePhotoRecording() {
+      if (isScanning || lpRecording) return;
       const ready = await ensureSpotCameraReady();
       if (!ready) return;
 
-      // If already recording, tap again stops early and processes the clip
-      if (lpRecording && lpRecorder && lpRecorder.state === 'recording') {
-        lpRecorder.stop();
-        return;
-      }
-
       const card = document.getElementById('spotVfCard');
-      const camBtn = document.getElementById('spotCamBtn');
-      const liveBtn = document.getElementById('spotLiveBtn');
+      const btn = document.getElementById('spotUnifiedBtn');
       const ring = document.getElementById('spotLiveRing');
       const hl = document.getElementById('hudLabel');
+      const hint = document.getElementById('spotShutterHint');
       const v = document.getElementById('cameraVideo');
 
-      resetSpotViewfinder();
       spotVfMode = 'live';
-      if (camBtn) camBtn.classList.remove('is-active-mode');
-      if (liveBtn) liveBtn.classList.add('is-recording');
+      if (btn) btn.classList.add('is-recording');
+      if (hint) hint.textContent = 'Recording Live Photo… release to stop';
 
-      // Blur-in live viewfinder transition (stays blurred for 0.45s, clears sharply, then blurs out at 4.5s)
-      setTimeout(() => {
-        if (spotVfMode === 'live' && lpRecording && card) {
-          card.classList.add('is-clear');
-        }
-      }, 420);
+      // Keep viewfinder sharp while recording Live Photo (only blur briefly on playback!)
+      if (card) card.classList.add('is-clear');
 
-      // Sample sharpest frame automatically during recording for AI Vision & thumbnail
-      let bestSharpScore = -1;
-      lpPosterDataUrl = capturePosterFromVideo(v);
-      let sampleTimer = setInterval(() => {
-        if (!v || !lpRecording) return;
-        const elapsed = Date.now() - lpStartMs;
-        // Skip first 0.5s (blur-in) and last 0.5s (blur-out) when picking sharpest thumbnail
-        if (elapsed > 500 && elapsed < LP_DURATION_MS - 500) {
-          const s = scoreFrameSharpness(v);
-          if (s > bestSharpScore) {
-            bestSharpScore = s;
-            lpPosterDataUrl = capturePosterFromVideo(v);
-          }
-        }
-      }, 550);
-
-      // Request temporary microphone stream so Live Photo captures the car's real audio
+      // Grab temporary microphone stream so Live Photo captures the car's real audio
       let recordStream = cameraStream;
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         try {
@@ -2611,9 +2669,31 @@
             recordStream = new MediaStream([...vTracks, ...aTracks]);
           }
         } catch (micErr) {
-          lpAudioStream = null; // Fall back to video-only if mic denied
+          lpAudioStream = null;
         }
       }
+
+      // If user already released finger while mic was waking up, cancel cleanly
+      if (!spotPointerDown) {
+        resetSpotViewfinder();
+        return;
+      }
+
+      // Sample sharpest frame automatically during recording for AI Vision & thumbnail
+      let bestSharpScore = -1;
+      lpPosterDataUrl = capturePosterFromVideo(v);
+      clearInterval(lpSampleTimer);
+      lpSampleTimer = setInterval(() => {
+        if (!v || !lpRecording) return;
+        const elapsed = Date.now() - lpStartMs;
+        if (elapsed > 350 && elapsed < LP_DURATION_MS - 350) {
+          const s = scoreFrameSharpness(v);
+          if (s > bestSharpScore) {
+            bestSharpScore = s;
+            lpPosterDataUrl = capturePosterFromVideo(v);
+          }
+        }
+      }, 500);
 
       lpChunks = [];
       const mimeCandidates = [
@@ -2631,7 +2711,7 @@
           ? new MediaRecorder(recordStream, { mimeType: chosenMime, videoBitsPerSecond: 1400000 })
           : new MediaRecorder(recordStream);
       } catch (err) {
-        clearInterval(sampleTimer);
+        clearInterval(lpSampleTimer);
         showToast('Live Photo recording is not supported on this browser.', 'bg-amber-400');
         resetSpotViewfinder();
         return;
@@ -2641,7 +2721,7 @@
         if (e.data && e.data.size > 0) lpChunks.push(e.data);
       };
       lpRecorder.onstop = () => {
-        clearInterval(sampleTimer);
+        clearInterval(lpSampleTimer);
         const mime = (lpRecorder && lpRecorder.mimeType) || chosenMime || 'video/webm';
         const blob = new Blob(lpChunks, { type: mime });
         const poster = lpPosterDataUrl || capturePosterFromVideo(v);
@@ -2653,6 +2733,7 @@
       lpRecording = true;
       lpStartMs = Date.now();
       if (hl) hl.textContent = 'REC • 5.0s';
+      if (navigator.vibrate) { try { navigator.vibrate(20); } catch (e) {} }
       lpRecorder.start(200);
 
       lpTickTimer = setInterval(() => {
@@ -2661,16 +2742,55 @@
         const pct = elapsed / LP_DURATION_MS;
         if (ring) ring.style.strokeDashoffset = String(SPOT_RING_CIRC * (1 - pct));
         if (hl) hl.textContent = `REC • ${remaining.toFixed(1)}s`;
-        // Blur out smoothly during the final 0.5s
-        if (remaining <= 0.5 && card && card.classList.contains('is-clear')) {
-          card.classList.remove('is-clear');
-        }
       }, 60);
 
       lpStopTimer = setTimeout(() => {
         if (lpRecorder && lpRecorder.state === 'recording') lpRecorder.stop();
       }, LP_DURATION_MS);
     }
+
+    function bindUnifiedShutter() {
+      const btn = document.getElementById('spotUnifiedBtn');
+      if (!btn || btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
+
+      const onDown = (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        e.preventDefault();
+        if (isScanning || spotPointerDown) return;
+        spotPointerDown = true;
+        spotHoldTriggered = false;
+        clearTimeout(spotHoldTimer);
+        spotHoldTimer = setTimeout(() => {
+          if (spotPointerDown && !isScanning) {
+            spotHoldTriggered = true;
+            startLivePhotoRecording();
+          }
+        }, HOLD_THRESHOLD_MS);
+      };
+
+      const onUp = () => {
+        if (!spotPointerDown) return;
+        spotPointerDown = false;
+        clearTimeout(spotHoldTimer);
+        if (spotHoldTriggered) {
+          if (lpRecording && lpRecorder && lpRecorder.state === 'recording') {
+            lpRecorder.stop();
+          }
+          spotHoldTriggered = false;
+        } else {
+          captureSinglePhotoNow();
+        }
+      };
+
+      btn.addEventListener('pointerdown', onDown);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    }
+
+    document.addEventListener('DOMContentLoaded', bindUnifiedShutter);
+
+
 
 
 
@@ -2695,7 +2815,7 @@
         if (currentPage === 'spot') {
           video.classList.remove('hidden');
           const hint = document.getElementById('spotIdleHint');
-          if (hint) hint.textContent = 'Tap Camera, Live, or Upload';
+          if (hint) hint.textContent = 'Tap viewfinder to unblur';
         }
       } catch (err) {
         const hint = document.getElementById('spotIdleHint');
