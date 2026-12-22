@@ -1827,7 +1827,7 @@
     }
     function closeModal(id) {
       document.getElementById(id).classList.remove('open');
-      if (id === 'modal-car') { stopEngineRev(); stopModalLiveVideo(); }
+      if (id === 'modal-car') { stopEngineRev(); stopModalLiveVideo(); if (currentPage === 'spot') ensureSpotCameraAlive(); }
     }
 
     /* NAVIGATION */
@@ -1838,7 +1838,7 @@
         document.getElementById(`nav-${p}`).classList.toggle('active', p === page);
       });
       if (page === 'spot') {
-        if (!cameraStream) startCamera(true);
+        ensureSpotCameraAlive();
       } else {
         resetSpotViewfinder();
         if (cameraStream) stopCamera();
@@ -2475,10 +2475,35 @@
       if (hudDot) hudDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse';
     }
 
+    function isCameraStreamLive() {
+      if (!cameraStream) return false;
+      const tracks = cameraStream.getVideoTracks ? cameraStream.getVideoTracks() : [];
+      return tracks.length > 0 && tracks.some(t => t.readyState === 'live');
+    }
+
+    function ensureSpotCameraAlive() {
+      if (currentPage !== 'spot') return;
+      const video = document.getElementById('cameraVideo');
+      const preview = document.getElementById('previewImage');
+      if (preview) preview.classList.add('hidden');
+      if (isCameraStreamLive()) {
+        if (video) {
+          if (video.srcObject !== cameraStream) video.srcObject = cameraStream;
+          video.classList.remove('hidden');
+          video.play().catch(() => {});
+        }
+      } else {
+        startCamera(true);
+      }
+    }
+
     async function ensureSpotCameraReady() {
-      if (cameraStream) return true;
+      if (isCameraStreamLive()) {
+        ensureSpotCameraAlive();
+        return true;
+      }
       await startCamera(false);
-      return Boolean(cameraStream);
+      return isCameraStreamLive();
     }
 
     async function onSpotCameraTap() {
@@ -2610,6 +2635,12 @@
 
 
 
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && currentPage === 'spot' && !isScanning) {
+        ensureSpotCameraAlive();
+      }
+    });
+
     /* CAMERA & REAL AI VISION (NO HARDCODED FALLBACKS) */
     async function startCamera(silent = false) {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -2621,6 +2652,7 @@
         cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
         const video = document.getElementById('cameraVideo');
         video.srcObject = cameraStream;
+        video.play().catch(() => {});
         if (currentPage === 'spot') {
           video.classList.remove('hidden');
           const hint = document.getElementById('spotIdleHint');
@@ -2698,9 +2730,8 @@
       hideAIError();
       isScanning = true;
 
-      stopCamera();
       const preview = document.getElementById('previewImage');
-      if (preview) { preview.src = dataUrl; }
+      if (preview) { preview.src = dataUrl; preview.classList.add('hidden'); }
       const ci = document.getElementById('cameraIdle');
       if (ci) ci.classList.add('hidden');
 
@@ -2747,11 +2778,13 @@
 
           pendingSpotCar = carData;
           populateCarModal(pendingSpotCar, 'register');
+          ensureSpotCameraAlive();
         }, 760);
       } catch (err) {
         overlay.classList.add('hidden');
         if (card) card.classList.remove(...revealClasses);
         isScanning = false;
+        ensureSpotCameraAlive();
         const hl3 = document.getElementById('hudLabel'); if (hl3) hl3.textContent = 'ERROR';
         showAIError(err.message || 'Failed to connect to AI Vision backend.');
       }
