@@ -570,7 +570,7 @@
     .mystery-card-wrap.reveal-legendary  { --reveal-solid: #fbbf24; --reveal-glow: rgba(251, 191, 36, 0.95); }
     .mystery-card-wrap.reveal-collectors { --reveal-solid: #f8fafc; --reveal-glow: rgba(255, 255, 255, 0.96); }
 
-    /* Viewfinder Camera Controls (Grid, Pinch Zoom, Tap Brightness) */
+    /* Viewfinder Camera Controls (Grid, Pinch Zoom, Native Brightness & Long-Press Focus) */
     #viewfinderEl.vf-active {
       touch-action: none;
     }
@@ -585,65 +585,92 @@
     .vf-zoom-badge {
       transition: opacity 0.22s ease, transform 0.22s ease;
     }
+    @keyframes vfFocusSnap {
+      0%   { transform: scale(1.38); opacity: 0.55; }
+      55%  { transform: scale(0.95); opacity: 1; }
+      100% { transform: scale(1);    opacity: 1; }
+    }
     .vf-exp-ui {
       position: absolute;
       z-index: 15;
-      pointer-events: auto;
+      pointer-events: none;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 14px;
       transform: translate(-50%, -50%);
-      transition: opacity 0.25s ease;
+      transition: opacity 0.28s ease;
     }
     .vf-exp-ui.flip-left {
       flex-direction: row-reverse;
     }
-    .vf-focus-ring {
-      width: 58px;
-      height: 58px;
-      border-radius: 12px;
-      border: 1.5px solid rgba(251, 191, 36, 0.92);
-      box-shadow: 0 0 12px rgba(251, 191, 36, 0.35), inset 0 0 8px rgba(251, 191, 36, 0.14);
-      pointer-events: none;
-    }
-    .vf-exp-slider-wrap {
+    .vf-focus-wrap {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
-      padding: 6px 5px;
+    }
+    .vf-focus-ring {
+      width: 64px;
+      height: 64px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(251, 191, 36, 0.95);
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.3), inset 0 0 6px rgba(0, 0, 0, 0.25);
+      position: relative;
+    }
+    .vf-focus-ring::before,
+    .vf-focus-ring::after {
+      content: '';
+      position: absolute;
+      background: rgba(251, 191, 36, 0.95);
+    }
+    .vf-focus-ring.is-snapping {
+      animation: vfFocusSnap 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .vf-focus-label {
+      position: absolute;
+      top: -22px;
+      white-space: nowrap;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #fde68a;
+      background: rgba(8, 10, 16, 0.72);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      padding: 2px 6px;
       border-radius: 999px;
-      background: rgba(8, 10, 16, 0.58);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      touch-action: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .vf-focus-label.show {
+      opacity: 1;
     }
     .vf-exp-track {
       position: relative;
-      width: 3px;
-      height: 84px;
+      width: 2px;
+      height: 112px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.26);
+      background: rgba(251, 191, 36, 0.36);
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.55);
+      pointer-events: auto;
+      touch-action: none;
     }
-    .vf-exp-fill {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      border-radius: 999px;
-      background: #fbbf24;
-    }
-    .vf-exp-thumb {
+    .vf-exp-sun {
       position: absolute;
       left: 50%;
-      width: 14px;
-      height: 14px;
+      width: 24px;
+      height: 24px;
       border-radius: 999px;
-      background: #fbbf24;
-      border: 2px solid #0b0d13;
-      box-shadow: 0 0 10px rgba(251, 191, 36, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 12, 18, 0.45);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      color: #fbbf24;
+      filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.75));
       transform: translate(-50%, 50%);
+      pointer-events: auto;
     }
   </style>
 </head>
@@ -809,14 +836,15 @@
             <div id="vfZoomBadge" class="vf-zoom-badge pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 glass-strong px-2.5 py-1 rounded-full text-[11px] font-bold text-white tracking-wide opacity-0 scale-95">1.0×</div>
           </div>
 
-          <!-- Tap-to-Adjust Brightness Reticle & Slider -->
+          <!-- Native Tap-to-Adjust Brightness & Long-Press Focus Reticle -->
           <div id="vfExposureUI" class="vf-exp-ui hidden">
-            <div class="vf-focus-ring"></div>
-            <div class="vf-exp-slider-wrap" id="vfExpSliderWrap" title="Drag vertically to adjust brightness">
-              <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-300"></i>
-              <div class="vf-exp-track" id="vfExpTrack">
-                <div class="vf-exp-fill" id="vfExpFill" style="height: 50%"></div>
-                <div class="vf-exp-thumb" id="vfExpThumb" style="bottom: 50%"></div>
+            <div class="vf-focus-wrap">
+              <span id="vfFocusLabel" class="vf-focus-label">AF</span>
+              <div id="vfFocusRing" class="vf-focus-ring"></div>
+            </div>
+            <div class="vf-exp-track" id="vfExpSliderWrap">
+              <div class="vf-exp-sun" id="vfExpSun" style="bottom: 50%">
+                <i data-lucide="sun" class="w-4 h-4"></i>
               </div>
             </div>
           </div>
@@ -1901,7 +1929,7 @@
       showToast('Garage cleared.', 'bg-slate-400');
     }
 
-    /* VIEWFINDER CONTROLS: GRID, PINCH ZOOM, TAP-TO-BRIGHTNESS */
+    /* VIEWFINDER CONTROLS: GRID, PINCH ZOOM, NATIVE BRIGHTNESS & LONG-PRESS FOCUS */
     const VF_GRID_KEY = 'waink_vf_grid';
     let vfGridOn = localStorage.getItem(VF_GRID_KEY) === '1';
     let vfTrack = null;
@@ -1909,14 +1937,21 @@
     let vfZoomMin = 1, vfZoomMax = 5, vfZoom = 1;
     let vfHwExpSupported = false;
     let vfExpMin = -2, vfExpMax = 2;
-    let vfBrightness = 1.0; // 0.5 .. 1.8
+    let vfExpNorm = 0; // -1 (darkest) .. 0 (neutral) .. +1 (brightest)
     let vfZoomTimer = null;
     let vfExpTimer = null;
+    let vfFocusLabelTimer = null;
+    let vfLongPressTimer = null;
     let vfPinchStartDist = null;
     let vfPinchStartZoom = 1;
-    let vfDraggingExp = false;
+    let vfTouchStartX = 0, vfTouchStartY = 0;
+    let vfTouchMoved = false;
+    let vfLongPressed = false;
+    let vfAdjustingExp = false;
     let vfExpStartY = 0;
-    let vfExpStartBright = 1.0;
+    let vfExpStartNorm = 0;
+    let vfLastTapTime = 0;
+    let vfReticleVisible = false;
 
     function applyViewfinderGridUI() {
       const overlay = document.getElementById('vfGridOverlay');
@@ -1941,7 +1976,7 @@
       vfHwZoomSupported = false;
       vfZoomMin = 1; vfZoomMax = 5; vfZoom = 1;
       vfHwExpSupported = false;
-      vfBrightness = 1.0;
+      vfExpNorm = 0;
       if (vfTrack && vfTrack.getCapabilities) {
         try {
           const caps = vfTrack.getCapabilities();
@@ -1966,14 +2001,15 @@
       vfHwZoomSupported = false;
       vfHwExpSupported = false;
       vfZoom = 1;
-      vfBrightness = 1.0;
+      vfExpNorm = 0;
       vfPinchStartDist = null;
-      vfDraggingExp = false;
+      vfAdjustingExp = false;
+      clearTimeout(vfLongPressTimer);
       hideExposureUI();
       const video = document.getElementById('cameraVideo');
       if (video) { video.style.transform = ''; video.style.filter = ''; }
       const badge = document.getElementById('vfZoomBadge');
-      if (badge) { badge.classList.add('opacity-0', 'scale-95'); }
+      if (badge) badge.classList.add('opacity-0', 'scale-95');
     }
 
     function applyCameraVisuals() {
@@ -1983,16 +2019,82 @@
         video.style.transform = '';
         vfTrack.applyConstraints({ advanced: [{ zoom: vfZoom }] }).catch(() => {
           vfHwZoomSupported = false;
-          video.style.transform = `scale(${vfZoom.toFixed(3)})`;
+          video.style.transform = vfZoom > 1.005 ? `scale(${vfZoom.toFixed(3)})` : '';
         });
       } else {
         video.style.transform = vfZoom > 1.005 ? `scale(${vfZoom.toFixed(3)})` : '';
       }
-      video.style.filter = Math.abs(vfBrightness - 1) > 0.02 ? `brightness(${vfBrightness.toFixed(2)})` : '';
+
+      // Single clean exposure system: hardware EV ONLY when supported, else CSS brightness fallback
       if (vfHwExpSupported && vfTrack) {
-        const norm = (vfBrightness - 1.0) / 0.8; // roughly -0.625 .. +1
-        const comp = Math.max(vfExpMin, Math.min(vfExpMax, norm * Math.max(Math.abs(vfExpMin), Math.abs(vfExpMax))));
-        vfTrack.applyConstraints({ advanced: [{ exposureCompensation: comp }] }).catch(() => { vfHwExpSupported = false; });
+        video.style.filter = '';
+        const targetEv = vfExpNorm >= 0 ? vfExpNorm * vfExpMax : -vfExpNorm * vfExpMin;
+        const clamped = Math.max(vfExpMin, Math.min(vfExpMax, targetEv));
+        vfTrack.applyConstraints({ advanced: [{ exposureCompensation: clamped }] }).catch(() => {
+          vfHwExpSupported = false;
+          const b = Math.max(0.45, Math.min(1.85, 1 + vfExpNorm * 0.7));
+          video.style.filter = Math.abs(vfExpNorm) > 0.02 ? `brightness(${b.toFixed(2)})` : '';
+        });
+      } else {
+        const b = Math.max(0.45, Math.min(1.85, 1 + vfExpNorm * 0.7));
+        video.style.filter = Math.abs(vfExpNorm) > 0.02 ? `brightness(${b.toFixed(2)})` : '';
+      }
+    }
+
+    function triggerRefocusAt(x, y, isLongPress = false) {
+      const vf = document.getElementById('viewfinderEl');
+      if (!vf || !vfTrack) return;
+      const w = vf.clientWidth || 320;
+      const h = vf.clientHeight || 480;
+      const nx = Math.max(0.02, Math.min(0.98, x / w));
+      const ny = Math.max(0.02, Math.min(0.98, y / h));
+
+      // Haptic pulse on long-press refocus
+      if (isLongPress && navigator.vibrate) {
+        try { navigator.vibrate(18); } catch (e) {}
+      }
+
+      // Reticle snap animation
+      const ring = document.getElementById('vfFocusRing');
+      if (ring) {
+        ring.classList.remove('is-snapping');
+        void ring.offsetWidth;
+        ring.classList.add('is-snapping');
+      }
+
+      const lbl = document.getElementById('vfFocusLabel');
+      if (lbl && isLongPress) {
+        lbl.textContent = 'FOCUSED';
+        lbl.classList.add('show');
+        clearTimeout(vfFocusLabelTimer);
+        vfFocusLabelTimer = setTimeout(() => lbl.classList.remove('show'), 1500);
+      }
+
+      // Hardware point-of-interest & autofocus re-trigger
+      if (vfTrack.applyConstraints && vfTrack.getCapabilities) {
+        try {
+          const caps = vfTrack.getCapabilities();
+          const adv = {};
+          if (caps.pointsOfInterest) adv.pointsOfInterest = [{ x: nx, y: ny }];
+          if (Array.isArray(caps.focusMode)) {
+            if (caps.focusMode.includes('single-shot')) {
+              adv.focusMode = 'single-shot';
+              vfTrack.applyConstraints({ advanced: [adv] }).then(() => {
+                if (caps.focusMode.includes('continuous')) {
+                  setTimeout(() => {
+                    vfTrack?.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+                  }, 450);
+                }
+              }).catch(() => {});
+              return;
+            } else if (caps.focusMode.includes('continuous')) {
+              adv.focusMode = 'continuous';
+            }
+          }
+          if (Object.keys(adv).length) {
+            vfTrack.applyConstraints({ advanced: [adv] }).catch(() => {});
+          }
+        } catch (err) {}
       }
     }
 
@@ -2002,17 +2104,13 @@
       badge.textContent = `${val.toFixed(1)}×`;
       badge.classList.remove('opacity-0', 'scale-95');
       clearTimeout(vfZoomTimer);
-      vfZoomTimer = setTimeout(() => {
-        badge.classList.add('opacity-0', 'scale-95');
-      }, 1400);
+      vfZoomTimer = setTimeout(() => badge.classList.add('opacity-0', 'scale-95'), 1400);
     }
 
     function updateExposureSliderUI() {
-      const pct = Math.max(0, Math.min(100, ((vfBrightness - 0.5) / 1.3) * 100));
-      const fill = document.getElementById('vfExpFill');
-      const thumb = document.getElementById('vfExpThumb');
-      if (fill) fill.style.height = `${pct}%`;
-      if (thumb) thumb.style.bottom = `${pct}%`;
+      const pct = Math.max(0, Math.min(100, ((vfExpNorm + 1) / 2) * 100));
+      const sun = document.getElementById('vfExpSun');
+      if (sun) sun.style.bottom = `${pct}%`;
     }
 
     function showExposureUI(x, y) {
@@ -2021,38 +2119,42 @@
       if (!vf || !ui) return;
       const w = vf.clientWidth || 320;
       const h = vf.clientHeight || 480;
-      const cx = Math.max(46, Math.min(w - 46, x));
-      const cy = Math.max(70, Math.min(h - 70, y));
-      ui.classList.toggle('flip-left', cx > w - 105);
+      const cx = Math.max(52, Math.min(w - 52, x));
+      const cy = Math.max(76, Math.min(h - 76, y));
+      ui.classList.toggle('flip-left', cx > w - 108);
       ui.style.left = `${cx}px`;
       ui.style.top = `${cy}px`;
       updateExposureSliderUI();
       ui.classList.remove('hidden');
       ui.style.opacity = '1';
+      vfReticleVisible = true;
       if (window.lucide) lucide.createIcons();
       scheduleHideExposureUI();
     }
 
     function scheduleHideExposureUI() {
       clearTimeout(vfExpTimer);
-      vfExpTimer = setTimeout(hideExposureUI, 3500);
+      vfExpTimer = setTimeout(hideExposureUI, 3400);
     }
 
     function hideExposureUI() {
       const ui = document.getElementById('vfExposureUI');
       if (ui) ui.classList.add('hidden');
+      vfReticleVisible = false;
     }
 
     function bindViewfinderGestures() {
       const vf = document.getElementById('viewfinderEl');
-      const sliderWrap = document.getElementById('vfExpSliderWrap');
       if (!vf) return;
       applyViewfinderGridUI();
 
       vf.addEventListener('touchstart', (e) => {
         if (!cameraStream || isScanning) return;
         if (e.target.closest('button')) return;
+
         if (e.touches.length === 2) {
+          clearTimeout(vfLongPressTimer);
+          vfAdjustingExp = false;
           vfPinchStartDist = Math.hypot(
             e.touches[1].clientX - e.touches[0].clientX,
             e.touches[1].clientY - e.touches[0].clientY
@@ -2060,71 +2162,116 @@
           vfPinchStartZoom = vfZoom;
           hideExposureUI();
           e.preventDefault();
-        } else if (e.touches.length === 1 && !e.target.closest('#vfExpSliderWrap')) {
+          return;
+        }
+
+        if (e.touches.length === 1) {
           const rect = vf.getBoundingClientRect();
-          showExposureUI(e.touches[0].clientX - rect.left, e.touches[0].clientY - rect.top);
+          const t = e.touches[0];
+          vfTouchStartX = t.clientX;
+          vfTouchStartY = t.clientY;
+          vfTouchMoved = false;
+          vfLongPressed = false;
+          vfAdjustingExp = false;
+
+          // If reticle is already showing, start vertical drag anywhere to adjust exposure smoothly
+          if (vfReticleVisible) {
+            vfExpStartY = t.clientY;
+            vfExpStartNorm = vfExpNorm;
+          }
+
+          clearTimeout(vfLongPressTimer);
+          const tapX = t.clientX - rect.left;
+          const tapY = t.clientY - rect.top;
+          vfLongPressTimer = setTimeout(() => {
+            if (!vfTouchMoved && !vfPinchStartDist && cameraStream && !isScanning) {
+              vfLongPressed = true;
+              showExposureUI(tapX, tapY);
+              triggerRefocusAt(tapX, tapY, true);
+            }
+          }, 420);
         }
       }, { passive: false });
 
       vf.addEventListener('touchmove', (e) => {
         if (!cameraStream || isScanning) return;
+
         if (e.touches.length === 2 && vfPinchStartDist) {
           const dist = Math.hypot(
             e.touches[1].clientX - e.touches[0].clientX,
             e.touches[1].clientY - e.touches[0].clientY
           );
-          const ratio = dist / vfPinchStartDist;
-          vfZoom = Math.max(vfZoomMin, Math.min(vfZoomMax, vfPinchStartZoom * ratio));
+          vfZoom = Math.max(vfZoomMin, Math.min(vfZoomMax, vfPinchStartZoom * (dist / vfPinchStartDist)));
           applyCameraVisuals();
           showZoomBadge(vfZoom);
           e.preventDefault();
+          return;
+        }
+
+        if (e.touches.length === 1) {
+          const t = e.touches[0];
+          const dx = Math.abs(t.clientX - vfTouchStartX);
+          const dy = vfTouchStartY - t.clientY; // positive = drag up (brighter)
+          if (dx > 8 || Math.abs(dy) > 8) {
+            vfTouchMoved = true;
+            clearTimeout(vfLongPressTimer);
+          }
+
+          // Native-style drag up/down anywhere when reticle is visible (or immediately after tapping)
+          if (vfReticleVisible && Math.abs(dy) > 8 && Math.abs(dy) > dx * 0.7) {
+            if (!vfAdjustingExp) {
+              vfAdjustingExp = true;
+              vfExpStartY = t.clientY;
+              vfExpStartNorm = vfExpNorm;
+            }
+            const delta = (vfExpStartY - t.clientY) / 140; // ~140px full sweep
+            vfExpNorm = Math.max(-1, Math.min(1, vfExpStartNorm + delta));
+            updateExposureSliderUI();
+            applyCameraVisuals();
+            clearTimeout(vfExpTimer);
+            e.preventDefault();
+          }
         }
       }, { passive: false });
 
       vf.addEventListener('touchend', (e) => {
+        clearTimeout(vfLongPressTimer);
         if (e.touches.length < 2) vfPinchStartDist = null;
+
+        if (vfAdjustingExp) {
+          vfAdjustingExp = false;
+          scheduleHideExposureUI();
+          return;
+        }
+
+        if (!vfTouchMoved && !vfLongPressed && !e.target.closest('button') && cameraStream && !isScanning) {
+          const now = Date.now();
+          const rect = vf.getBoundingClientRect();
+          const x = vfTouchStartX - rect.left;
+          const y = vfTouchStartY - rect.top;
+          // Double-tap resets brightness back to neutral
+          if (now - vfLastTapTime < 280) {
+            vfExpNorm = 0;
+            applyCameraVisuals();
+            updateExposureSliderUI();
+            scheduleHideExposureUI();
+          } else {
+            showExposureUI(x, y);
+            triggerRefocusAt(x, y, false);
+          }
+          vfLastTapTime = now;
+        }
       });
 
-      // Vertical drag on brightness slider (touch + mouse)
-      if (sliderWrap) {
-        const startDrag = (clientY) => {
-          vfDraggingExp = true;
-          vfExpStartY = clientY;
-          vfExpStartBright = vfBrightness;
-          clearTimeout(vfExpTimer);
-        };
-        const moveDrag = (clientY) => {
-          if (!vfDraggingExp) return;
-          const dy = vfExpStartY - clientY; // drag up = brighter
-          vfBrightness = Math.max(0.5, Math.min(1.8, vfExpStartBright + dy / 90));
-          updateExposureSliderUI();
-          applyCameraVisuals();
-        };
-        const endDrag = () => {
-          if (!vfDraggingExp) return;
-          vfDraggingExp = false;
-          scheduleHideExposureUI();
-        };
-        sliderWrap.addEventListener('touchstart', (e) => { e.stopPropagation(); if (e.touches[0]) startDrag(e.touches[0].clientY); }, { passive: true });
-        sliderWrap.addEventListener('touchmove', (e) => { e.stopPropagation(); e.preventDefault(); if (e.touches[0]) moveDrag(e.touches[0].clientY); }, { passive: false });
-        sliderWrap.addEventListener('touchend', endDrag);
-        sliderWrap.addEventListener('mousedown', (e) => { e.stopPropagation(); startDrag(e.clientY); });
-        window.addEventListener('mousemove', (e) => moveDrag(e.clientY));
-        window.addEventListener('mouseup', endDrag);
-        sliderWrap.addEventListener('dblclick', (e) => {
-          e.stopPropagation();
-          vfBrightness = 1.0;
-          updateExposureSliderUI();
-          applyCameraVisuals();
-          scheduleHideExposureUI();
-        });
-      }
-
-      // Desktop click-to-brightness support
+      // Desktop click fallback
       vf.addEventListener('click', (e) => {
-        if (!cameraStream || isScanning || e.target.closest('button') || e.target.closest('#vfExpSliderWrap')) return;
+        if ('ontouchstart' in window) return;
+        if (!cameraStream || isScanning || e.target.closest('button')) return;
         const rect = vf.getBoundingClientRect();
-        showExposureUI(e.clientX - rect.left, e.clientY - rect.top);
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        showExposureUI(x, y);
+        triggerRefocusAt(x, y, false);
       });
     }
 
@@ -2220,8 +2367,9 @@
       const scale = canvas.width / sw;
       canvas.height = Math.round(sh * scale);
       const ctx = canvas.getContext('2d');
-      if (Math.abs((vfBrightness || 1) - 1) > 0.02) {
-        ctx.filter = `brightness(${vfBrightness.toFixed(2)})`;
+      if (!vfHwExpSupported && Math.abs((vfExpNorm || 0)) > 0.02) {
+        const b = Math.max(0.45, Math.min(1.85, 1 + vfExpNorm * 0.7));
+        ctx.filter = `brightness(${b.toFixed(2)})`;
       }
       ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
       const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
