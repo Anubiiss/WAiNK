@@ -2069,7 +2069,10 @@
 
     function openCarDetail(uid) {
       const car = state.garage.find(c => c.uid === uid);
-      if (car) { populateCarModal(car, 'view'); playEngineRev(car, true); }
+      if (car) {
+        populateCarModal(car, 'view');
+        if (!car.isLivePhoto) playEngineRev(car, true);
+      }
     }
     function registerPendingSpot() {
       if (!pendingSpotCar) return;
@@ -2117,6 +2120,7 @@
     let pendingLiveBlob = null;
     let activeModalLiveUrl = null;
     let lpStream = null;
+    let lpAudioStream = null;
     let lpRecorder = null;
     let lpChunks = [];
     let lpRecording = false;
@@ -2212,6 +2216,8 @@
       if (!vid || !activeModalLiveUrl) return;
       clearTimeout(lpFadeOutTimer);
       vid.classList.remove('hidden', 'is-blurring-out');
+      vid.muted = !state.engineSounds;
+      vid.volume = 0.9;
       try { vid.currentTime = 0; } catch (e) {}
       if (rBtn) rBtn.classList.add('is-playing');
 
@@ -2223,8 +2229,16 @@
       });
 
       vid.play().catch(() => {
-        vid.classList.remove('is-playing');
-        if (rBtn) rBtn.classList.remove('is-playing');
+        if (!vid.muted) {
+          vid.muted = true;
+          vid.play().catch(() => {
+            vid.classList.remove('is-playing');
+            if (rBtn) rBtn.classList.remove('is-playing');
+          });
+        } else {
+          vid.classList.remove('is-playing');
+          if (rBtn) rBtn.classList.remove('is-playing');
+        }
       });
 
       // Start blur-out ~0.55s before clip ends, then fade cleanly back to the sharp thumbnail
@@ -2248,6 +2262,7 @@
 
     function replayModalLivePhoto() {
       if (!currentModalLiveBlob) return;
+      stopEngineRev();
       if (!activeModalLiveUrl) activeModalLiveUrl = URL.createObjectURL(currentModalLiveBlob);
       const vid = document.getElementById('modalCarLiveVideo');
       if (vid && vid.src !== activeModalLiveUrl) vid.src = activeModalLiveUrl;
@@ -2457,6 +2472,10 @@
       }
       lpRecorder = null;
       lpRecording = false;
+      if (lpAudioStream) {
+        lpAudioStream.getTracks().forEach(t => t.stop());
+        lpAudioStream = null;
+      }
       clearInterval(lpTickTimer);
       clearTimeout(lpStopTimer);
       spotVfMode = 'idle';
@@ -2581,16 +2600,36 @@
         }
       }, 550);
 
+      // Request temporary microphone stream so Live Photo captures the car's real audio
+      let recordStream = cameraStream;
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          lpAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const vTracks = cameraStream.getVideoTracks ? cameraStream.getVideoTracks() : [];
+          const aTracks = lpAudioStream.getAudioTracks ? lpAudioStream.getAudioTracks() : [];
+          if (vTracks.length && aTracks.length) {
+            recordStream = new MediaStream([...vTracks, ...aTracks]);
+          }
+        } catch (micErr) {
+          lpAudioStream = null; // Fall back to video-only if mic denied
+        }
+      }
+
       lpChunks = [];
-      const mimeCandidates = ['video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+      const mimeCandidates = [
+        'video/webm;codecs=vp8,opus',
+        'video/webm;codecs=vp8',
+        'video/webm',
+        'video/mp4'
+      ];
       let chosenMime = '';
       if (window.MediaRecorder && MediaRecorder.isTypeSupported) {
         chosenMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
       }
       try {
         lpRecorder = chosenMime
-          ? new MediaRecorder(cameraStream, { mimeType: chosenMime, videoBitsPerSecond: 1400000 })
-          : new MediaRecorder(cameraStream);
+          ? new MediaRecorder(recordStream, { mimeType: chosenMime, videoBitsPerSecond: 1400000 })
+          : new MediaRecorder(recordStream);
       } catch (err) {
         clearInterval(sampleTimer);
         showToast('Live Photo recording is not supported on this browser.', 'bg-amber-400');
