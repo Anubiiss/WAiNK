@@ -189,17 +189,17 @@
       will-change: transform, opacity;
     }
 
-    /* Collector's Item: Frosted white glass + chromatic lens aberration */
+    /* Collector's Item: Rose Gold & Champagne Gold Gradient */
     .rarity-collectors {
       position: relative;
       overflow: hidden;
       contain: paint;
-      border: 1.5px solid rgba(255, 255, 255, 0.78);
+      border: 1.5px solid rgba(232, 165, 152, 0.86);
       box-shadow:
-        -3px 0 20px rgba(255, 45, 85, 0.28),
-        3px 0 20px rgba(34, 211, 238, 0.30),
-        0 16px 48px rgba(255, 255, 255, 0.14),
-        inset 0 0 24px rgba(255, 255, 255, 0.10);
+        -4px 0 22px rgba(232, 165, 152, 0.30),
+        4px 0 22px rgba(243, 224, 190, 0.28),
+        0 16px 48px rgba(201, 136, 124, 0.22),
+        inset 0 0 24px rgba(243, 224, 190, 0.14);
     }
     .rarity-collectors::after {
       content: '';
@@ -212,14 +212,14 @@
       z-index: 2;
       background: linear-gradient(
         105deg in oklch,
-        rgba(255, 45, 85, 0) 0%,
-        rgba(255, 45, 85, 0) 18%,
-        rgba(255, 45, 85, 0.12) 34%,
-        rgba(255, 255, 255, 0.42) 48%,
-        rgba(255, 255, 255, 0.42) 52%,
-        rgba(34, 211, 238, 0.13) 66%,
-        rgba(34, 211, 238, 0) 82%,
-        rgba(34, 211, 238, 0) 100%
+        rgba(232, 165, 152, 0) 0%,
+        rgba(232, 165, 152, 0) 18%,
+        rgba(232, 165, 152, 0.22) 34%,
+        rgba(243, 224, 190, 0.44) 48%,
+        rgba(243, 224, 190, 0.44) 52%,
+        rgba(201, 136, 124, 0.20) 66%,
+        rgba(201, 136, 124, 0) 82%,
+        rgba(201, 136, 124, 0) 100%
       );
       transform: translate3d(-120%, 0, 0) skewX(-18deg);
       backface-visibility: hidden;
@@ -227,19 +227,21 @@
       will-change: transform, opacity;
     }
     .collectors-badge-fx {
-      background: rgba(255, 255, 255, 0.18);
-      border-color: rgba(255, 255, 255, 0.72);
-      color: #ffffff;
-      box-shadow: -1.5px 0 8px rgba(255, 45, 85, 0.35), 1.5px 0 8px rgba(34, 211, 238, 0.38);
-      text-shadow: -0.7px 0 rgba(255, 45, 85, 0.55), 0.7px 0 rgba(34, 211, 238, 0.6);
+      background: linear-gradient(120deg, rgba(232, 165, 152, 0.34), rgba(243, 224, 190, 0.28), rgba(201, 136, 124, 0.32));
+      background: linear-gradient(120deg in oklch, rgba(232, 165, 152, 0.34), rgba(243, 224, 190, 0.28), rgba(201, 136, 124, 0.32));
+      border-color: rgba(243, 224, 190, 0.80);
+      color: #fff6e8;
+      box-shadow: -1.5px 0 10px rgba(232, 165, 152, 0.38), 1.5px 0 10px rgba(243, 224, 190, 0.34);
+      text-shadow: 0 1px 6px rgba(120, 62, 52, 0.55);
     }
     .collectors-strip-fx {
-      background: linear-gradient(90deg, rgba(255, 45, 85, 0.10), rgba(255, 255, 255, 0.14), rgba(34, 211, 238, 0.12));
-      background: linear-gradient(90deg in oklch, rgba(255, 45, 85, 0.10), rgba(255, 255, 255, 0.14), rgba(34, 211, 238, 0.12));
-      border-color: rgba(255, 255, 255, 0.55);
-      color: #f8fafc;
-      box-shadow: -2px 0 12px rgba(255, 45, 85, 0.18), 2px 0 12px rgba(34, 211, 238, 0.20);
+      background: linear-gradient(90deg, rgba(232, 165, 152, 0.16), rgba(243, 224, 190, 0.18), rgba(201, 136, 124, 0.14));
+      background: linear-gradient(90deg in oklch, rgba(232, 165, 152, 0.16), rgba(243, 224, 190, 0.18), rgba(201, 136, 124, 0.14));
+      border-color: rgba(232, 165, 152, 0.58);
+      color: #fdf2e3;
+      box-shadow: -2px 0 14px rgba(232, 165, 152, 0.20), 2px 0 14px rgba(243, 224, 190, 0.18);
     }
+
 
     @keyframes seamlessSheen {
       0%      { transform: translate3d(-120%, 0, 0) skewX(-18deg); opacity: 1; }
@@ -432,7 +434,7 @@
       33%, 45%  { border-color: rgba(59, 130, 246, 0.95);  box-shadow: 0 0 30px rgba(59, 130, 246, 0.52),  0 24px 60px rgba(0, 0, 0, 0.88); }
       50%, 62%  { border-color: rgba(192, 132, 252, 0.95); box-shadow: 0 0 32px rgba(192, 132, 252, 0.55), 0 24px 60px rgba(0, 0, 0, 0.88); }
       67%, 79%  { border-color: rgba(251, 191, 36, 0.96);  box-shadow: 0 0 34px rgba(251, 191, 36, 0.56),  0 24px 60px rgba(0, 0, 0, 0.88); }
-      83%, 95%  { border-color: rgba(248, 250, 252, 0.96); box-shadow: 0 0 36px rgba(255, 255, 255, 0.58), 0 24px 60px rgba(0, 0, 0, 0.88); }
+      83%, 95%  { border-color: rgba(232, 165, 152, 0.96); box-shadow: 0 0 36px rgba(243, 224, 190, 0.58), 0 24px 60px rgba(0, 0, 0, 0.88); }
       100%      { border-color: rgba(148, 163, 184, 0.90); box-shadow: 0 0 28px rgba(148, 163, 184, 0.42), 0 24px 60px rgba(0, 0, 0, 0.88); }
     }
     @keyframes mysteryTierCycleHalo {
@@ -441,7 +443,7 @@
       33%, 45%  { background-color: #3b82f6; }
       50%, 62%  { background-color: #c084fc; }
       67%, 79%  { background-color: #fbbf24; }
-      83%, 95%  { background-color: #f8fafc; }
+      83%, 95%  { background-color: #e8a598; }
       100%      { background-color: #94a3b8; }
     }
     @keyframes mysteryBreathSlow {
@@ -568,7 +570,7 @@
     .mystery-card-wrap.reveal-rare       { --reveal-solid: #60a5fa; --reveal-glow: rgba(59, 130, 246, 0.90); }
     .mystery-card-wrap.reveal-epic       { --reveal-solid: #c084fc; --reveal-glow: rgba(192, 132, 252, 0.92); }
     .mystery-card-wrap.reveal-legendary  { --reveal-solid: #fbbf24; --reveal-glow: rgba(251, 191, 36, 0.95); }
-    .mystery-card-wrap.reveal-collectors { --reveal-solid: #f8fafc; --reveal-glow: rgba(255, 255, 255, 0.96); }
+    .mystery-card-wrap.reveal-collectors { --reveal-solid: #e8a598; --reveal-glow: rgba(243, 224, 190, 0.92); }
 
     /* Frosted Glass Spot Launcher Pills */
     .spot-pill-glass {
@@ -1420,7 +1422,7 @@
       rare:       { label: 'Rare', rank: 3, score: 500,     cardClass: 'rarity-rare',       badgeBg: 'bg-blue-500/20 border-blue-400/55 text-blue-200', stripBg: 'bg-blue-500/15 border-blue-400/40 text-blue-100', barColor: '#3b82f6', note: 'Enthusiast Icon' },
       epic:       { label: 'Epic', rank: 4, score: 1000,    cardClass: 'rarity-epic',       badgeBg: 'bg-purple-500/25 border-purple-300/65 text-purple-100', stripBg: 'bg-purple-500/18 border-purple-300/50 text-purple-100', barColor: '#c084fc', note: 'Supercar Tier' },
       legendary:  { label: 'Legendary', rank: 5, score: 1800, cardClass: 'rarity-legendary', badgeBg: 'bg-gradient-to-r from-amber-400/30 to-yellow-500/25 border-amber-300/80 text-amber-100', stripBg: 'bg-gradient-to-r from-amber-500/20 to-yellow-500/15 border-amber-300/60 text-amber-100', barColor: 'linear-gradient(90deg in oklch, #f59e0b, #fde047)', note: 'Hypercar Tier' },
-      collectors: { label: "Collector's Item", rank: 6, score: 3000, cardClass: 'rarity-collectors', badgeBg: 'collectors-badge-fx', stripBg: 'collectors-strip-fx', barColor: 'linear-gradient(90deg in oklch, #ff2d55, #ffffff, #22d3ee)', note: 'Ultra-Rare Grail' }
+      collectors: { label: "Collector's Item", rank: 6, score: 3000, cardClass: 'rarity-collectors', badgeBg: 'collectors-badge-fx', stripBg: 'collectors-strip-fx', barColor: 'linear-gradient(90deg in oklch, #e8a598, #f3e0be, #c9887c)', note: 'Ultra-Rare Grail' }
     };
 
     const SESSION_KEY = 'waink_session_v4';
@@ -3287,7 +3289,7 @@
           <img src="${car.image}" alt="${car.name}" class="w-12 h-9 rounded-lg object-cover shrink-0" />
           <div class="min-w-0 flex-1">
             <div class="text-xs font-bold truncate">${car.name}</div>
-            <div class="text-[10px] text-slate-400"><span class="font-bold uppercase" style="color:${car.rarity==='collectors'?'#f8fafc':car.rarity==='legendary'?'#fbbf24':r.barColor}">${r.label}</span> · ${car.hp} HP</div>
+            <div class="text-[10px] text-slate-400"><span class="font-bold uppercase" style="color:${car.rarity==='collectors'?'#f3e0be':car.rarity==='legendary'?'#fbbf24':r.barColor}">${r.label}</span> · ${car.hp} HP</div>
           </div>
           <div class="text-right shrink-0 text-[11px] font-extrabold tabular">${formatPrice(car)}</div>
         </div>`;
