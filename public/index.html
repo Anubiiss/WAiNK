@@ -570,107 +570,250 @@
     .mystery-card-wrap.reveal-legendary  { --reveal-solid: #fbbf24; --reveal-glow: rgba(251, 191, 36, 0.95); }
     .mystery-card-wrap.reveal-collectors { --reveal-solid: #f8fafc; --reveal-glow: rgba(255, 255, 255, 0.96); }
 
-    /* Viewfinder Camera Controls (Grid, Pinch Zoom, Native Brightness & Long-Press Focus) */
-    #viewfinderEl.vf-active {
-      touch-action: none;
+    /* Frosted Glass Spot Launcher Pills */
+    .spot-pill-glass {
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(255, 255, 255, 0.04) 45%,
+        rgba(14, 16, 24, 0.52) 100%
+      );
+      backdrop-filter: blur(20px) saturate(145%);
+      -webkit-backdrop-filter: blur(20px) saturate(145%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 10px 28px rgba(0, 0, 0, 0.38);
     }
-    #vfGridOverlay .vf-line-v,
-    #vfGridOverlay .vf-line-h {
-      position: absolute;
-      background: rgba(255, 255, 255, 0.28);
-      box-shadow: 0 0 2px rgba(0, 0, 0, 0.45);
+    .spot-pill-camera {
+      border: 1.5px solid rgba(239, 68, 68, 0.78);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.26),
+        0 0 22px rgba(239, 68, 68, 0.24),
+        0 10px 28px rgba(0, 0, 0, 0.38);
     }
-    #vfGridOverlay .vf-line-v { top: 0; bottom: 0; width: 1px; }
-    #vfGridOverlay .vf-line-h { left: 0; right: 0; height: 1px; }
-    .vf-zoom-badge {
-      transition: opacity 0.22s ease, transform 0.22s ease;
+    .spot-pill-camera:hover {
+      background: linear-gradient(
+        180deg,
+        rgba(239, 68, 68, 0.22) 0%,
+        rgba(239, 68, 68, 0.08) 50%,
+        rgba(18, 16, 22, 0.56) 100%
+      );
+      border-color: rgba(248, 113, 113, 0.95);
     }
-    @keyframes vfFocusSnap {
-      0%   { transform: scale(1.38); opacity: 0.55; }
-      55%  { transform: scale(0.95); opacity: 1; }
-      100% { transform: scale(1);    opacity: 1; }
+    .spot-pill-upload {
+      border: 1.5px solid rgba(244, 114, 182, 0.78);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.26),
+        0 0 22px rgba(244, 114, 182, 0.24),
+        0 10px 28px rgba(0, 0, 0, 0.38);
     }
-    .vf-exp-ui {
-      position: absolute;
-      z-index: 15;
-      pointer-events: none;
-      display: flex;
+    .spot-pill-upload:hover {
+      background: linear-gradient(
+        180deg,
+        rgba(244, 114, 182, 0.22) 0%,
+        rgba(244, 114, 182, 0.08) 50%,
+        rgba(18, 16, 24, 0.56) 100%
+      );
+      border-color: rgba(249, 168, 212, 0.95);
+    }
+
+    /* Live Photo (5s) Frosted Pill & Recorder Modal */
+    .spot-pill-live {
+      border: 1.5px solid rgba(34, 211, 238, 0.78);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.26),
+        0 0 22px rgba(34, 211, 238, 0.24),
+        0 10px 28px rgba(0, 0, 0, 0.38);
+    }
+    .spot-pill-live:hover {
+      background: linear-gradient(
+        180deg,
+        rgba(34, 211, 238, 0.22) 0%,
+        rgba(34, 211, 238, 0.08) 50%,
+        rgba(14, 18, 26, 0.56) 100%
+      );
+      border-color: rgba(103, 232, 249, 0.95);
+    }
+    .live-photo-badge {
+      display: inline-flex;
       align-items: center;
-      gap: 14px;
-      transform: translate(-50%, -50%);
-      transition: opacity 0.28s ease;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: rgba(8, 12, 20, 0.72);
+      border: 1px solid rgba(34, 211, 238, 0.65);
+      color: #a5f3fc;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
-    .vf-exp-ui.flip-left {
-      flex-direction: row-reverse;
+    .live-photo-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: #22d3ee;
+      animation: pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
     }
-    .vf-focus-wrap {
-      position: relative;
+    .lp-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(4, 6, 10, 0.88);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
+      padding: 16px;
     }
-    .vf-focus-ring {
-      width: 64px;
-      height: 64px;
-      border-radius: 10px;
-      border: 1.5px solid rgba(251, 191, 36, 0.95);
-      box-shadow: 0 0 10px rgba(251, 191, 36, 0.3), inset 0 0 6px rgba(0, 0, 0, 0.25);
+    .lp-backdrop.hidden { display: none !important; }
+    .lp-ring-circle {
+      transition: stroke-dashoffset 0.08s linear;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    /* Unified Blurred-to-Clear Spot Viewfinder Card (v21.4) */
+    .spot-vf-card {
       position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      max-height: calc(100dvh - 265px);
+      min-height: 460px;
+      border-radius: 28px;
+      overflow: hidden;
+      background: #0a0c12;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
     }
-    .vf-focus-ring::before,
-    .vf-focus-ring::after {
-      content: '';
+    @media (min-width: 640px) {
+      .spot-vf-card {
+        aspect-ratio: 3 / 4;
+        max-height: 620px;
+      }
+    }
+    .spot-vf-video {
       position: absolute;
-      background: rgba(251, 191, 36, 0.95);
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: filter 0.42s ease, transform 0.42s ease, opacity 0.35s ease;
+      filter: blur(22px) brightness(0.55) saturate(1.15);
+      transform: scale(1.08);
     }
-    .vf-focus-ring.is-snapping {
-      animation: vfFocusSnap 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    .spot-vf-card.is-clear .spot-vf-video {
+      filter: blur(0px) brightness(1) saturate(1);
+      transform: scale(1);
     }
-    .vf-focus-label {
+    .spot-vf-scrim {
       position: absolute;
-      top: -22px;
-      white-space: nowrap;
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: #fde68a;
-      background: rgba(8, 10, 16, 0.72);
-      border: 1px solid rgba(251, 191, 36, 0.45);
-      padding: 2px 6px;
-      border-radius: 999px;
+      inset: 0;
+      background: radial-gradient(circle at 50% 42%, rgba(8, 10, 16, 0.18) 0%, rgba(6, 8, 14, 0.58) 100%);
+      transition: opacity 0.38s ease;
+      pointer-events: none;
+    }
+    .spot-vf-card.is-clear .spot-vf-scrim {
       opacity: 0;
-      transition: opacity 0.2s ease;
     }
-    .vf-focus-label.show {
+    .spot-vf-header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 20px 20px 0;
+      z-index: 8;
+      text-align: center;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      pointer-events: none;
+    }
+    .spot-vf-card.is-clear .spot-vf-header {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    .spot-vf-hud {
+      position: absolute;
+      inset: 14px;
+      z-index: 7;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.32s ease;
+    }
+    .spot-vf-card.is-clear .spot-vf-hud {
       opacity: 1;
     }
-    .vf-exp-track {
-      position: relative;
-      width: 2px;
-      height: 112px;
-      border-radius: 999px;
-      background: rgba(251, 191, 36, 0.36);
-      box-shadow: 0 0 4px rgba(0, 0, 0, 0.55);
-      pointer-events: auto;
-      touch-action: none;
+    .spot-circle-bar {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
     }
-    .vf-exp-sun {
-      position: absolute;
-      left: 50%;
-      width: 24px;
-      height: 24px;
+    .spot-circle-btn {
+      position: relative;
+      width: 60px;
+      height: 60px;
       border-radius: 999px;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(10, 12, 18, 0.45);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      color: #fbbf24;
-      filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.75));
-      transform: translate(-50%, 50%);
-      pointer-events: auto;
+      background: rgba(14, 16, 24, 0.52);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.32),
+        0 10px 28px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      color: #ffffff;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .spot-circle-btn:active {
+      transform: scale(0.92);
+    }
+    .spot-circle-btn.is-active-mode {
+      border-color: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.18);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.48),
+        0 0 22px rgba(255, 255, 255, 0.26),
+        0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    .spot-circle-live {
+      width: 68px;
+      height: 68px;
+      border-color: rgba(239, 68, 68, 0.55);
+    }
+    .spot-circle-live .live-blink-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: #ef4444;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.9);
+      animation: pulse 1.25s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      transition: all 0.2s ease;
+    }
+    .spot-circle-live.is-recording .live-blink-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      animation: none;
+    }
+    .spot-live-ring {
+      position: absolute;
+      inset: -2px;
+      width: 72px;
+      height: 72px;
+      pointer-events: none;
+    }
+    .spot-live-ring circle.lp-ring-circle {
+      transition: stroke-dashoffset 0.06s linear;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
     }
   </style>
 </head>
@@ -777,94 +920,62 @@
     <!-- PAGE 2: SPOT / CAMERA                                             -->
     <!-- ================================================================ -->
     <section id="page-spot" class="page-section">
-      <div class="glass rounded-3xl p-4 sm:p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-          <div>
-            <p class="text-[10px] font-bold uppercase tracking-widest text-pink-400">WAiNK Vision Lens</p>
-            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Spot a Car</h1>
-          </div>
-          <div class="flex items-center gap-2">
-            <button id="toggleCameraBtn" onclick="toggleCamera()" class="glass-pill hover:bg-white/10 transition px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
-              <i data-lucide="video" class="w-3.5 h-3.5 text-cyan-400"></i>
-              <span id="toggleCameraLabel">Retry Camera</span>
-            </button>
-            <label class="glass-pill hover:bg-white/10 transition px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
-              <i data-lucide="upload" class="w-3.5 h-3.5 text-pink-400"></i>
-              <span>Upload</span>
-              <input id="photoUploadInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event)" />
-            </label>
-          </div>
+      <div id="spotVfCard" class="spot-vf-card mx-auto">
+        <video id="cameraVideo" autoplay playsinline muted class="spot-vf-video"></video>
+        <img id="previewImage" src="" alt="Captured vehicle" class="hidden absolute inset-0 w-full h-full object-cover" />
+        <div class="spot-vf-scrim"></div>
+
+        <!-- Idle Header (fades cleanly when viewfinder clears) -->
+        <div class="spot-vf-header">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-pink-400">WAiNK Vision Lens</p>
+          <h1 class="text-2xl font-extrabold tracking-tight mt-0.5 text-white drop-shadow">Spot a Car</h1>
+          <p id="spotIdleHint" class="text-[11px] text-white/60 mt-1.5">Tap Camera, Live, or Upload</p>
         </div>
 
-        <!-- Viewfinder -->
-        <div id="viewfinderEl" class="relative w-full aspect-[2/3] max-h-[62dvh] sm:aspect-[4/3] sm:max-h-[540px] rounded-2xl overflow-hidden bg-black border border-white/10 flex items-center justify-center select-none">
-          <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover hidden origin-center"></video>
-          <img id="previewImage" src="" alt="Captured vehicle" class="w-full h-full object-cover hidden" />
-
-          <!-- Rule of Thirds Grid -->
-          <div id="vfGridOverlay" class="pointer-events-none absolute inset-0 hidden z-[4]">
-            <div class="vf-line-v" style="left: 33.333%"></div>
-            <div class="vf-line-v" style="left: 66.666%"></div>
-            <div class="vf-line-h" style="top: 33.333%"></div>
-            <div class="vf-line-h" style="top: 66.666%"></div>
+        <!-- Clear Viewfinder HUD (fades in when Camera or Live Photo is active) -->
+        <div class="spot-vf-hud">
+          <div class="absolute top-0 left-0 w-7 h-7 border-t-2 border-l-2 border-cyan-400/75 rounded-tl-lg"></div>
+          <div class="absolute top-0 right-0 w-7 h-7 border-t-2 border-r-2 border-cyan-400/75 rounded-tr-lg"></div>
+          <div class="absolute bottom-0 left-0 w-7 h-7 border-b-2 border-l-2 border-pink-400/75 rounded-bl-lg"></div>
+          <div class="absolute bottom-0 right-0 w-7 h-7 border-b-2 border-r-2 border-pink-400/75 rounded-br-lg"></div>
+          <div class="absolute top-0 left-1/2 -translate-x-1/2 flex items-center gap-1.5 glass-strong px-2.5 py-1 rounded-full text-[10px] font-bold tracking-widest uppercase text-cyan-200 whitespace-nowrap">
+            <span id="hudDot" class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+            <span id="hudLabel">LIVE FEED</span>
           </div>
-
-          <div id="cameraIdle" class="text-center px-6 py-8 max-w-sm">
-            <div class="w-16 h-16 rounded-3xl mx-auto mb-4 bg-white/5 border border-white/10 flex items-center justify-center">
-              <i data-lucide="camera" class="w-8 h-8 text-cyan-300"></i>
-            </div>
-            <h3 id="cameraIdleTitle" class="font-bold text-base">Requesting Camera Access...</h3>
-            <p id="cameraIdleSub" class="text-xs text-slate-400 mt-1.5">Allow camera permission to scan cars in real time, or tap Upload to choose a photo.</p>
-          </div>
-
-          <!-- Corner Brackets HUD -->
-          <div class="pointer-events-none absolute inset-4 sm:inset-6 z-[6]">
-            <div class="absolute top-0 left-0 w-7 h-7 border-t-2 border-l-2 border-cyan-400/75 rounded-tl-lg"></div>
-            <div class="absolute top-0 right-0 w-7 h-7 border-t-2 border-r-2 border-cyan-400/75 rounded-tr-lg"></div>
-            <div class="absolute bottom-0 left-0 w-7 h-7 border-b-2 border-l-2 border-pink-400/75 rounded-bl-lg"></div>
-            <div class="absolute bottom-0 right-0 w-7 h-7 border-b-2 border-r-2 border-pink-400/75 rounded-br-lg"></div>
-            <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1 flex items-center gap-1.5">
-              <div class="flex items-center gap-1.5 glass-strong px-2.5 py-1 rounded-full text-[10px] font-bold tracking-widest uppercase text-cyan-200 whitespace-nowrap">
-                <span id="hudDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                <span id="hudLabel">STANDBY</span>
-              </div>
-              <button id="vfGridBtn" type="button" onclick="toggleViewfinderGrid(event)" aria-label="Toggle camera grid" title="Toggle grid" class="pointer-events-auto flex items-center justify-center glass-strong w-6 h-6 rounded-full text-slate-300 hover:text-white transition cursor-pointer">
-                <i data-lucide="grid-3x3" class="w-3 h-3"></i>
-              </button>
-            </div>
-            <!-- Zoom Pill Readout -->
-            <div id="vfZoomBadge" class="vf-zoom-badge pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 glass-strong px-2.5 py-1 rounded-full text-[11px] font-bold text-white tracking-wide opacity-0 scale-95">1.0×</div>
-          </div>
-
-          <!-- Native Tap-to-Adjust Brightness & Long-Press Focus Reticle -->
-          <div id="vfExposureUI" class="vf-exp-ui hidden">
-            <div class="vf-focus-wrap">
-              <span id="vfFocusLabel" class="vf-focus-label">AF</span>
-              <div id="vfFocusRing" class="vf-focus-ring"></div>
-            </div>
-            <div class="vf-exp-track" id="vfExpSliderWrap">
-              <div class="vf-exp-sun" id="vfExpSun" style="bottom: 50%">
-                <i data-lucide="sun" class="w-4 h-4"></i>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Inline Error Banner (Honest feedback, never fakes a Skyline!) -->
-        <div id="aiErrorBanner" class="hidden mt-4 rounded-2xl p-3.5 bg-rose-500/10 border border-rose-500/35 text-xs text-rose-200 flex items-start gap-2.5">
-          <i data-lucide="alert-circle" class="w-4 h-4 text-rose-400 shrink-0 mt-0.5"></i>
-          <div>
-            <div class="font-bold text-rose-100">Could not identify car</div>
-            <div id="aiErrorText" class="mt-0.5 text-rose-200/90"></div>
-          </div>
-        </div>
-
-        <!-- Shutter Button -->
-        <div class="mt-4 flex items-center justify-center">
-          <button id="shutterBtn" onclick="triggerShutter()" class="shutter-glass-btn w-full sm:w-auto sm:min-w-[260px] px-8 py-3.5 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
-            <i data-lucide="camera" class="w-4 h-4"></i>
-            Capture & Identify
+          <button type="button" onclick="resetSpotViewfinder()" aria-label="Blur viewfinder" title="Back" class="pointer-events-auto absolute top-0 right-0 w-8 h-8 rounded-full glass-strong flex items-center justify-center text-white/85 hover:text-white cursor-pointer">
+            <i data-lucide="x" class="w-4 h-4"></i>
           </button>
+        </div>
+      </div>
+
+      <!-- 3 Circular Glass Icon Controls UNDER the Viewfinder -->
+      <div class="spot-circle-bar">
+        <!-- Camera (white 6-blade aperture lens icon -> captures immediately) -->
+        <button id="spotCamBtn" type="button" onclick="onSpotCameraTap()" aria-label="Capture photo" title="Camera" class="spot-circle-btn">
+          <span class="w-7 h-7 rounded-full border-[4.5px] border-white block"></span>
+        </button>
+
+        <!-- Live Photo (blinking red dot -> clears viewfinder & records 5s immediately) -->
+        <button id="spotLiveBtn" type="button" onclick="onSpotLiveTap()" aria-label="Live Photo 5s" title="Live Photo (5s)" class="spot-circle-btn spot-circle-live">
+          <svg class="spot-live-ring" viewBox="0 0 72 72">
+            <circle id="spotLiveRing" class="lp-ring-circle" cx="36" cy="36" r="33" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="207.35" stroke-dashoffset="207.35" />
+          </svg>
+          <span class="live-blink-dot"></span>
+        </button>
+
+        <!-- Upload (gallery picker) -->
+        <label aria-label="Upload photo" title="Upload" class="spot-circle-btn">
+          <i data-lucide="upload" class="w-6 h-6 text-white"></i>
+          <input id="photoUploadInput" type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
+        </label>
+      </div>
+
+      <!-- Inline Error Banner (Honest feedback, never fakes a Skyline!) -->
+      <div id="aiErrorBanner" class="hidden mt-3 rounded-2xl p-3.5 bg-rose-500/10 border border-rose-500/35 text-xs text-rose-200 flex items-start gap-2.5">
+        <i data-lucide="alert-circle" class="w-4 h-4 text-rose-400 shrink-0 mt-0.5"></i>
+        <div>
+          <div class="font-bold text-rose-100">Could not identify car</div>
+          <div id="aiErrorText" class="mt-0.5 text-rose-200/90"></div>
         </div>
       </div>
     </section>
@@ -1066,6 +1177,7 @@
     <div id="modal-car-card" class="modal-card max-w-md glass-strong rounded-3xl overflow-hidden border">
       <div class="relative aspect-[4/3] w-full bg-black">
         <img id="modalCarImg" src="" alt="" class="w-full h-full object-cover" />
+        <video id="modalCarLiveVideo" autoplay loop muted playsinline class="hidden absolute inset-0 w-full h-full object-cover"></video>
         <div class="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent"></div>
         <button onclick="closeModal('modal-car')" class="absolute top-3 right-3 w-8 h-8 rounded-full glass-strong flex items-center justify-center hover:bg-white/20 cursor-pointer">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -1657,7 +1769,7 @@
     }
     function closeModal(id) {
       document.getElementById(id).classList.remove('open');
-      if (id === 'modal-car') stopEngineRev();
+      if (id === 'modal-car') { stopEngineRev(); stopModalLiveVideo(); }
     }
 
     /* NAVIGATION */
@@ -1669,8 +1781,9 @@
       });
       if (page === 'spot') {
         if (!cameraStream) startCamera(true);
-      } else if (cameraStream) {
-        stopCamera();
+      } else {
+        resetSpotViewfinder();
+        if (cameraStream) stopCamera();
       }
       if (page === 'garage') renderGarage();
       if (page === 'profile') renderProfile();
@@ -1765,7 +1878,7 @@
           <div class="relative aspect-[4/3] w-full overflow-hidden bg-black">
             <img src="${car.image}" alt="${car.name}" class="w-full h-full object-cover" />
             <div class="absolute inset-0 bg-gradient-to-t from-black via-black/15 to-transparent"></div>
-            <div class="absolute top-3 left-3 right-3 flex flex-wrap items-center gap-1.5">${rarityBadgeHTML(car.rarity, true)}${car.inMotion ? motionBadgeHTML(true) : ''}${modBadgeHTML(car, true, true)}</div>
+            <div class="absolute top-3 left-3 right-3 flex flex-wrap items-center gap-1.5">${rarityBadgeHTML(car.rarity, true)}${car.isLivePhoto ? '<span class="live-photo-badge"><span class="live-photo-dot"></span>LIVE</span>' : ''}${car.inMotion ? motionBadgeHTML(true) : ''}${modBadgeHTML(car, true, true)}</div>
             <div class="absolute bottom-2.5 left-3.5 right-3.5">
               <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-300/90">${car.year} · ${car.rarityNote || r.note}</p>
               <h3 class="text-base font-extrabold tracking-tight truncate">${car.name}</h3>
@@ -1804,10 +1917,12 @@
       const r = RARITIES[car.rarity] || RARITIES.common;
       document.getElementById('modal-car-card').className = `modal-card max-w-md glass-strong rounded-3xl overflow-hidden border ${r.cardClass}`;
       document.getElementById('modalCarImg').src = car.image;
+      loadModalLiveVideo(car, mode);
       const modalKey = mode === 'register' ? '__pending__' : (car.uid || '');
       document.getElementById('modal-car').dataset.uid = modalKey;
       document.getElementById('modalCarRarityBadge').innerHTML =
         rarityBadgeHTML(car.rarity) +
+        (car.isLivePhoto ? '<span class="live-photo-badge"><span class="live-photo-dot"></span>LIVE</span>' : '') +
         (car.inMotion ? motionBadgeHTML(false) : '') +
         modBadgeHTML({ ...car, uid: modalKey }, false, true);
       document.getElementById('modalCarTag').textContent = `${car.year} · ${car.trim}`;
@@ -1907,6 +2022,13 @@
         return;
       }
       const entry = { ...pendingSpotCar, uid: 'spot-' + Date.now(), spottedAt: Date.now() };
+      if (pendingLiveBlob) {
+        const lpId = 'lp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+        entry.isLivePhoto = true;
+        entry.livePhotoId = lpId;
+        saveLiveBlob(lpId, pendingLiveBlob).catch(() => {});
+        pendingLiveBlob = null;
+      }
       state.garage.unshift(entry);
       saveState();
       pendingSpotCar = null;
@@ -1915,6 +2037,8 @@
       switchPage('garage');
     }
     function removeCarFromGarage(uid) {
+      const target = state.garage.find(c => c.uid === uid);
+      if (target && target.livePhotoId) deleteLiveBlob(target.livePhotoId).catch(() => {});
       state.garage = state.garage.filter(c => c.uid !== uid);
       saveState();
       closeModal('modal-car');
@@ -1922,6 +2046,7 @@
       showToast('Removed from Garage', 'bg-rose-400');
     }
     function clearGarage() {
+      clearAllLiveBlobs().catch(() => {});
       state.garage = [];
       saveState();
       renderProfile();
@@ -1929,379 +2054,390 @@
       showToast('Garage cleared.', 'bg-slate-400');
     }
 
-    /* VIEWFINDER CONTROLS: GRID, PINCH ZOOM, NATIVE BRIGHTNESS & LONG-PRESS FOCUS */
-    const VF_GRID_KEY = 'waink_vf_grid';
-    let vfGridOn = localStorage.getItem(VF_GRID_KEY) === '1';
-    let vfTrack = null;
-    let vfHwZoomSupported = false;
-    let vfZoomMin = 1, vfZoomMax = 5, vfZoom = 1;
-    let vfHwExpSupported = false;
-    let vfExpMin = -2, vfExpMax = 2;
-    let vfExpNorm = 0; // -1 (darkest) .. 0 (neutral) .. +1 (brightest)
-    let vfZoomTimer = null;
-    let vfExpTimer = null;
-    let vfFocusLabelTimer = null;
-    let vfLongPressTimer = null;
-    let vfPinchStartDist = null;
-    let vfPinchStartZoom = 1;
-    let vfTouchStartX = 0, vfTouchStartY = 0;
-    let vfTouchMoved = false;
-    let vfLongPressed = false;
-    let vfAdjustingExp = false;
-    let vfExpStartY = 0;
-    let vfExpStartNorm = 0;
-    let vfLastTapTime = 0;
-    let vfReticleVisible = false;
+    /* LIVE PHOTO (5S): INDEXEDDB STORAGE + IN-APP AUTO-STOP RECORDER */
+    const LP_DB_NAME = 'waink_live_media_v1';
+    const LP_STORE = 'clips';
+    let pendingLiveBlob = null;
+    let activeModalLiveUrl = null;
+    let lpStream = null;
+    let lpRecorder = null;
+    let lpChunks = [];
+    let lpRecording = false;
+    let lpTickTimer = null;
+    let lpStopTimer = null;
+    let lpStartMs = 0;
+    let lpPosterDataUrl = null;
+    const LP_DURATION_MS = 5000;
+    const LP_RING_CIRC = 238.76;
 
-    function applyViewfinderGridUI() {
-      const overlay = document.getElementById('vfGridOverlay');
-      const btn = document.getElementById('vfGridBtn');
-      if (overlay) overlay.classList.toggle('hidden', !vfGridOn);
-      if (btn) {
-        btn.className = vfGridOn
-          ? 'pointer-events-auto flex items-center justify-center w-6 h-6 rounded-full bg-cyan-400/25 border border-cyan-300/70 text-cyan-200 transition cursor-pointer'
-          : 'pointer-events-auto flex items-center justify-center glass-strong w-6 h-6 rounded-full text-slate-300 hover:text-white transition cursor-pointer';
+    function openLiveDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+        const req = indexedDB.open(LP_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(LP_STORE)) db.createObjectStore(LP_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function saveLiveBlob(id, blob) {
+      const db = await openLiveDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(LP_STORE, 'readwrite');
+        tx.objectStore(LP_STORE).put(blob, id);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+    async function getLiveBlob(id) {
+      const db = await openLiveDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(LP_STORE, 'readonly');
+        const req = tx.objectStore(LP_STORE).get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function deleteLiveBlob(id) {
+      const db = await openLiveDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(LP_STORE, 'readwrite');
+        tx.objectStore(LP_STORE).delete(id);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+    async function clearAllLiveBlobs() {
+      const db = await openLiveDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(LP_STORE, 'readwrite');
+        tx.objectStore(LP_STORE).clear();
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function stopModalLiveVideo() {
+      const vid = document.getElementById('modalCarLiveVideo');
+      if (vid) {
+        try { vid.pause(); } catch (e) {}
+        vid.removeAttribute('src');
+        vid.load();
+        vid.classList.add('hidden');
+      }
+      if (activeModalLiveUrl) {
+        URL.revokeObjectURL(activeModalLiveUrl);
+        activeModalLiveUrl = null;
       }
     }
 
-    function toggleViewfinderGrid(e) {
-      if (e) e.stopPropagation();
-      vfGridOn = !vfGridOn;
-      localStorage.setItem(VF_GRID_KEY, vfGridOn ? '1' : '0');
-      applyViewfinderGridUI();
+    async function loadModalLiveVideo(car, mode) {
+      stopModalLiveVideo();
+      const vid = document.getElementById('modalCarLiveVideo');
+      if (!vid || !car) return;
+      let blob = null;
+      if (mode === 'register' && pendingLiveBlob) {
+        blob = pendingLiveBlob;
+      } else if (car.isLivePhoto && car.livePhotoId) {
+        try { blob = await getLiveBlob(car.livePhotoId); } catch (e) {}
+      }
+      if (!blob) return;
+      activeModalLiveUrl = URL.createObjectURL(blob);
+      vid.src = activeModalLiveUrl;
+      vid.classList.remove('hidden');
+      vid.play().catch(() => {});
     }
 
-    function initCameraControlsForStream(stream) {
-      vfTrack = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
-      vfHwZoomSupported = false;
-      vfZoomMin = 1; vfZoomMax = 5; vfZoom = 1;
-      vfHwExpSupported = false;
-      vfExpNorm = 0;
-      if (vfTrack && vfTrack.getCapabilities) {
-        try {
-          const caps = vfTrack.getCapabilities();
-          if (caps.zoom && typeof caps.zoom.min === 'number' && typeof caps.zoom.max === 'number') {
-            vfHwZoomSupported = true;
-            vfZoomMin = caps.zoom.min;
-            vfZoomMax = Math.min(caps.zoom.max, 6);
-            vfZoom = Math.max(vfZoomMin, Math.min(vfZoomMax, 1));
-          }
-          if (caps.exposureCompensation && typeof caps.exposureCompensation.min === 'number' && typeof caps.exposureCompensation.max === 'number') {
-            vfHwExpSupported = true;
-            vfExpMin = caps.exposureCompensation.min;
-            vfExpMax = caps.exposureCompensation.max;
-          }
-        } catch (err) {}
-      }
-      applyCameraVisuals();
+    function capturePosterFromVideo(videoEl) {
+      const canvas = document.createElement('canvas');
+      const vw = videoEl.videoWidth || 720;
+      const vh = videoEl.videoHeight || 960;
+      canvas.width = Math.min(vw, 1080);
+      canvas.height = Math.round(vh * (canvas.width / vw));
+      canvas.getContext('2d').drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', 0.85);
     }
 
-    function resetCameraControls() {
-      vfTrack = null;
-      vfHwZoomSupported = false;
-      vfHwExpSupported = false;
-      vfZoom = 1;
-      vfExpNorm = 0;
-      vfPinchStartDist = null;
-      vfAdjustingExp = false;
-      clearTimeout(vfLongPressTimer);
-      hideExposureUI();
-      const video = document.getElementById('cameraVideo');
-      if (video) { video.style.transform = ''; video.style.filter = ''; }
-      const badge = document.getElementById('vfZoomBadge');
-      if (badge) badge.classList.add('opacity-0', 'scale-95');
+    function resetLiveRecorderUI() {
+      lpRecording = false;
+      clearInterval(lpTickTimer);
+      clearTimeout(lpStopTimer);
+      const ring = document.getElementById('lpProgressRing');
+      const inner = document.getElementById('lpInnerBtn');
+      const timer = document.getElementById('lpTimerLabel');
+      const dot = document.getElementById('lpRecDot');
+      const hint = document.getElementById('lpHint');
+      if (ring) ring.style.strokeDashoffset = String(LP_RING_CIRC);
+      if (inner) inner.className = 'w-14 h-14 rounded-full bg-red-500 shadow-lg shadow-red-500/40 transition-all';
+      if (timer) timer.textContent = 'LIVE • 5.0s';
+      if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-cyan-400';
+      if (hint) hint.textContent = 'Tap record for a 5-second clip';
     }
 
-    function applyCameraVisuals() {
-      const video = document.getElementById('cameraVideo');
-      if (!video) return;
-      if (vfHwZoomSupported && vfTrack) {
-        video.style.transform = '';
-        vfTrack.applyConstraints({ advanced: [{ zoom: vfZoom }] }).catch(() => {
-          vfHwZoomSupported = false;
-          video.style.transform = vfZoom > 1.005 ? `scale(${vfZoom.toFixed(3)})` : '';
-        });
-      } else {
-        video.style.transform = vfZoom > 1.005 ? `scale(${vfZoom.toFixed(3)})` : '';
+    async function openLivePhotoRecorder() {
+      if (isScanning) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Live Photo requires camera access in this browser.', 'bg-amber-400');
+        return;
       }
-
-      // Single clean exposure system: hardware EV ONLY when supported, else CSS brightness fallback
-      if (vfHwExpSupported && vfTrack) {
-        video.style.filter = '';
-        const targetEv = vfExpNorm >= 0 ? vfExpNorm * vfExpMax : -vfExpNorm * vfExpMin;
-        const clamped = Math.max(vfExpMin, Math.min(vfExpMax, targetEv));
-        vfTrack.applyConstraints({ advanced: [{ exposureCompensation: clamped }] }).catch(() => {
-          vfHwExpSupported = false;
-          const b = Math.max(0.45, Math.min(1.85, 1 + vfExpNorm * 0.7));
-          video.style.filter = Math.abs(vfExpNorm) > 0.02 ? `brightness(${b.toFixed(2)})` : '';
-        });
-      } else {
-        const b = Math.max(0.45, Math.min(1.85, 1 + vfExpNorm * 0.7));
-        video.style.filter = Math.abs(vfExpNorm) > 0.02 ? `brightness(${b.toFixed(2)})` : '';
-      }
-    }
-
-    function triggerRefocusAt(x, y, isLongPress = false) {
-      const vf = document.getElementById('viewfinderEl');
-      if (!vf || !vfTrack) return;
-      const w = vf.clientWidth || 320;
-      const h = vf.clientHeight || 480;
-      const nx = Math.max(0.02, Math.min(0.98, x / w));
-      const ny = Math.max(0.02, Math.min(0.98, y / h));
-
-      // Haptic pulse on long-press refocus
-      if (isLongPress && navigator.vibrate) {
-        try { navigator.vibrate(18); } catch (e) {}
-      }
-
-      // Reticle snap animation
-      const ring = document.getElementById('vfFocusRing');
-      if (ring) {
-        ring.classList.remove('is-snapping');
-        void ring.offsetWidth;
-        ring.classList.add('is-snapping');
-      }
-
-      const lbl = document.getElementById('vfFocusLabel');
-      if (lbl && isLongPress) {
-        lbl.textContent = 'FOCUSED';
-        lbl.classList.add('show');
-        clearTimeout(vfFocusLabelTimer);
-        vfFocusLabelTimer = setTimeout(() => lbl.classList.remove('show'), 1500);
-      }
-
-      // Hardware point-of-interest & autofocus re-trigger
-      if (vfTrack.applyConstraints && vfTrack.getCapabilities) {
-        try {
-          const caps = vfTrack.getCapabilities();
-          const adv = {};
-          if (caps.pointsOfInterest) adv.pointsOfInterest = [{ x: nx, y: ny }];
-          if (Array.isArray(caps.focusMode)) {
-            if (caps.focusMode.includes('single-shot')) {
-              adv.focusMode = 'single-shot';
-              vfTrack.applyConstraints({ advanced: [adv] }).then(() => {
-                if (caps.focusMode.includes('continuous')) {
-                  setTimeout(() => {
-                    vfTrack?.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
-                  }, 450);
-                }
-              }).catch(() => {});
-              return;
-            } else if (caps.focusMode.includes('continuous')) {
-              adv.focusMode = 'continuous';
-            }
-          }
-          if (Object.keys(adv).length) {
-            vfTrack.applyConstraints({ advanced: [adv] }).catch(() => {});
-          }
-        } catch (err) {}
-      }
-    }
-
-    function showZoomBadge(val) {
-      const badge = document.getElementById('vfZoomBadge');
-      if (!badge) return;
-      badge.textContent = `${val.toFixed(1)}×`;
-      badge.classList.remove('opacity-0', 'scale-95');
-      clearTimeout(vfZoomTimer);
-      vfZoomTimer = setTimeout(() => badge.classList.add('opacity-0', 'scale-95'), 1400);
-    }
-
-    function updateExposureSliderUI() {
-      const pct = Math.max(0, Math.min(100, ((vfExpNorm + 1) / 2) * 100));
-      const sun = document.getElementById('vfExpSun');
-      if (sun) sun.style.bottom = `${pct}%`;
-    }
-
-    function showExposureUI(x, y) {
-      const vf = document.getElementById('viewfinderEl');
-      const ui = document.getElementById('vfExposureUI');
-      if (!vf || !ui) return;
-      const w = vf.clientWidth || 320;
-      const h = vf.clientHeight || 480;
-      const cx = Math.max(52, Math.min(w - 52, x));
-      const cy = Math.max(76, Math.min(h - 76, y));
-      ui.classList.toggle('flip-left', cx > w - 108);
-      ui.style.left = `${cx}px`;
-      ui.style.top = `${cy}px`;
-      updateExposureSliderUI();
-      ui.classList.remove('hidden');
-      ui.style.opacity = '1';
-      vfReticleVisible = true;
+      resetLiveRecorderUI();
+      document.getElementById('livePhotoModal').classList.remove('hidden');
       if (window.lucide) lucide.createIcons();
-      scheduleHideExposureUI();
+      try {
+        lpStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' },
+          audio: false
+        });
+        const v = document.getElementById('lpVideo');
+        v.srcObject = lpStream;
+      } catch (err) {
+        closeLivePhotoRecorder();
+        showToast('Camera permission denied. Allow access to record Live Photo.', 'bg-amber-400');
+      }
     }
 
-    function scheduleHideExposureUI() {
-      clearTimeout(vfExpTimer);
-      vfExpTimer = setTimeout(hideExposureUI, 3400);
+    function closeLivePhotoRecorder() {
+      clearInterval(lpTickTimer);
+      clearTimeout(lpStopTimer);
+      if (lpRecorder && lpRecorder.state !== 'inactive') {
+        try { lpRecorder.onstop = null; lpRecorder.stop(); } catch (e) {}
+      }
+      lpRecorder = null;
+      lpRecording = false;
+      if (lpStream) {
+        lpStream.getTracks().forEach(t => t.stop());
+        lpStream = null;
+      }
+      const v = document.getElementById('lpVideo');
+      if (v) v.srcObject = null;
+      document.getElementById('livePhotoModal').classList.add('hidden');
+      resetLiveRecorderUI();
     }
 
-    function hideExposureUI() {
-      const ui = document.getElementById('vfExposureUI');
-      if (ui) ui.classList.add('hidden');
-      vfReticleVisible = false;
+    function toggleLivePhotoRecording() {
+      if (!lpStream) return;
+      if (lpRecording) {
+        if (lpRecorder && lpRecorder.state === 'recording') lpRecorder.stop();
+        return;
+      }
+      const v = document.getElementById('lpVideo');
+      lpPosterDataUrl = capturePosterFromVideo(v);
+      lpChunks = [];
+
+      const mimeCandidates = [
+        'video/webm;codecs=vp8',
+        'video/webm',
+        'video/mp4'
+      ];
+      let chosenMime = '';
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported) {
+        chosenMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+      }
+      try {
+        lpRecorder = chosenMime
+          ? new MediaRecorder(lpStream, { mimeType: chosenMime, videoBitsPerSecond: 1400000 })
+          : new MediaRecorder(lpStream);
+      } catch (err) {
+        showToast('Video recording is not supported on this browser.', 'bg-amber-400');
+        closeLivePhotoRecorder();
+        return;
+      }
+
+      lpRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) lpChunks.push(e.data);
+      };
+      lpRecorder.onstop = () => {
+        const mime = (lpRecorder && lpRecorder.mimeType) || chosenMime || 'video/webm';
+        const blob = new Blob(lpChunks, { type: mime });
+        const poster = lpPosterDataUrl || capturePosterFromVideo(v);
+        closeLivePhotoRecorder();
+        if (blob.size > 0) {
+          pendingLiveBlob = blob;
+          analyzeImageWithAI(poster);
+        } else {
+          pendingLiveBlob = null;
+          analyzeImageWithAI(poster);
+        }
+      };
+
+      lpRecording = true;
+      lpStartMs = Date.now();
+      const inner = document.getElementById('lpInnerBtn');
+      const dot = document.getElementById('lpRecDot');
+      const hint = document.getElementById('lpHint');
+      if (inner) inner.className = 'w-7 h-7 rounded-md bg-red-500 shadow-lg shadow-red-500/40 transition-all';
+      if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping';
+      if (hint) hint.textContent = 'Recording… auto-stops at 5s';
+
+      lpRecorder.start(200);
+
+      lpTickTimer = setInterval(() => {
+        const elapsed = Math.min(LP_DURATION_MS, Date.now() - lpStartMs);
+        const remaining = Math.max(0, (LP_DURATION_MS - elapsed) / 1000);
+        const pct = elapsed / LP_DURATION_MS;
+        const ring = document.getElementById('lpProgressRing');
+        const timer = document.getElementById('lpTimerLabel');
+        if (ring) ring.style.strokeDashoffset = String(LP_RING_CIRC * (1 - pct));
+        if (timer) timer.textContent = `REC • ${remaining.toFixed(1)}s`;
+      }, 60);
+
+      lpStopTimer = setTimeout(() => {
+        if (lpRecorder && lpRecorder.state === 'recording') lpRecorder.stop();
+      }, LP_DURATION_MS);
     }
 
-    function bindViewfinderGestures() {
-      const vf = document.getElementById('viewfinderEl');
-      if (!vf) return;
-      applyViewfinderGridUI();
+    /* UNIFIED SPOT VIEWFINDER CONTROLLER (BLURRED IDLE -> CLEAR CAMERA / 5S LIVE PHOTO) */
+    let spotVfMode = 'idle'; // 'idle' | 'camera' | 'live'
+    const SPOT_RING_CIRC = 207.35;
 
-      vf.addEventListener('touchstart', (e) => {
-        if (!cameraStream || isScanning) return;
-        if (e.target.closest('button')) return;
+    function resetSpotViewfinder() {
+      // Stop any active Live Photo recording cleanly
+      if (lpRecorder && lpRecorder.state !== 'inactive') {
+        try { lpRecorder.onstop = null; lpRecorder.stop(); } catch (e) {}
+      }
+      lpRecorder = null;
+      lpRecording = false;
+      clearInterval(lpTickTimer);
+      clearTimeout(lpStopTimer);
+      spotVfMode = 'idle';
 
-        if (e.touches.length === 2) {
-          clearTimeout(vfLongPressTimer);
-          vfAdjustingExp = false;
-          vfPinchStartDist = Math.hypot(
-            e.touches[1].clientX - e.touches[0].clientX,
-            e.touches[1].clientY - e.touches[0].clientY
-          );
-          vfPinchStartZoom = vfZoom;
-          hideExposureUI();
-          e.preventDefault();
-          return;
-        }
-
-        if (e.touches.length === 1) {
-          const rect = vf.getBoundingClientRect();
-          const t = e.touches[0];
-          vfTouchStartX = t.clientX;
-          vfTouchStartY = t.clientY;
-          vfTouchMoved = false;
-          vfLongPressed = false;
-          vfAdjustingExp = false;
-
-          // If reticle is already showing, start vertical drag anywhere to adjust exposure smoothly
-          if (vfReticleVisible) {
-            vfExpStartY = t.clientY;
-            vfExpStartNorm = vfExpNorm;
-          }
-
-          clearTimeout(vfLongPressTimer);
-          const tapX = t.clientX - rect.left;
-          const tapY = t.clientY - rect.top;
-          vfLongPressTimer = setTimeout(() => {
-            if (!vfTouchMoved && !vfPinchStartDist && cameraStream && !isScanning) {
-              vfLongPressed = true;
-              showExposureUI(tapX, tapY);
-              triggerRefocusAt(tapX, tapY, true);
-            }
-          }, 420);
-        }
-      }, { passive: false });
-
-      vf.addEventListener('touchmove', (e) => {
-        if (!cameraStream || isScanning) return;
-
-        if (e.touches.length === 2 && vfPinchStartDist) {
-          const dist = Math.hypot(
-            e.touches[1].clientX - e.touches[0].clientX,
-            e.touches[1].clientY - e.touches[0].clientY
-          );
-          vfZoom = Math.max(vfZoomMin, Math.min(vfZoomMax, vfPinchStartZoom * (dist / vfPinchStartDist)));
-          applyCameraVisuals();
-          showZoomBadge(vfZoom);
-          e.preventDefault();
-          return;
-        }
-
-        if (e.touches.length === 1) {
-          const t = e.touches[0];
-          const dx = Math.abs(t.clientX - vfTouchStartX);
-          const dy = vfTouchStartY - t.clientY; // positive = drag up (brighter)
-          if (dx > 8 || Math.abs(dy) > 8) {
-            vfTouchMoved = true;
-            clearTimeout(vfLongPressTimer);
-          }
-
-          // Native-style drag up/down anywhere when reticle is visible (or immediately after tapping)
-          if (vfReticleVisible && Math.abs(dy) > 8 && Math.abs(dy) > dx * 0.7) {
-            if (!vfAdjustingExp) {
-              vfAdjustingExp = true;
-              vfExpStartY = t.clientY;
-              vfExpStartNorm = vfExpNorm;
-            }
-            const delta = (vfExpStartY - t.clientY) / 140; // ~140px full sweep
-            vfExpNorm = Math.max(-1, Math.min(1, vfExpStartNorm + delta));
-            updateExposureSliderUI();
-            applyCameraVisuals();
-            clearTimeout(vfExpTimer);
-            e.preventDefault();
-          }
-        }
-      }, { passive: false });
-
-      vf.addEventListener('touchend', (e) => {
-        clearTimeout(vfLongPressTimer);
-        if (e.touches.length < 2) vfPinchStartDist = null;
-
-        if (vfAdjustingExp) {
-          vfAdjustingExp = false;
-          scheduleHideExposureUI();
-          return;
-        }
-
-        if (!vfTouchMoved && !vfLongPressed && !e.target.closest('button') && cameraStream && !isScanning) {
-          const now = Date.now();
-          const rect = vf.getBoundingClientRect();
-          const x = vfTouchStartX - rect.left;
-          const y = vfTouchStartY - rect.top;
-          // Double-tap resets brightness back to neutral
-          if (now - vfLastTapTime < 280) {
-            vfExpNorm = 0;
-            applyCameraVisuals();
-            updateExposureSliderUI();
-            scheduleHideExposureUI();
-          } else {
-            showExposureUI(x, y);
-            triggerRefocusAt(x, y, false);
-          }
-          vfLastTapTime = now;
-        }
-      });
-
-      // Desktop click fallback
-      vf.addEventListener('click', (e) => {
-        if ('ontouchstart' in window) return;
-        if (!cameraStream || isScanning || e.target.closest('button')) return;
-        const rect = vf.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        showExposureUI(x, y);
-        triggerRefocusAt(x, y, false);
-      });
+      const card = document.getElementById('spotVfCard');
+      const camBtn = document.getElementById('spotCamBtn');
+      const liveBtn = document.getElementById('spotLiveBtn');
+      const ring = document.getElementById('spotLiveRing');
+      const hudLabel = document.getElementById('hudLabel');
+      const hudDot = document.getElementById('hudDot');
+      if (card) card.classList.remove('is-clear');
+      if (camBtn) camBtn.classList.remove('is-active-mode');
+      if (liveBtn) liveBtn.classList.remove('is-recording', 'is-active-mode');
+      if (ring) ring.style.strokeDashoffset = String(SPOT_RING_CIRC);
+      if (hudLabel) hudLabel.textContent = 'LIVE FEED';
+      if (hudDot) hudDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse';
     }
 
-    document.addEventListener('DOMContentLoaded', bindViewfinderGestures);
+    async function ensureSpotCameraReady() {
+      if (cameraStream) return true;
+      await startCamera(false);
+      return Boolean(cameraStream);
+    }
+
+    async function onSpotCameraTap() {
+      if (isScanning) return;
+      const ready = await ensureSpotCameraReady();
+      if (!ready) return;
+
+      const card = document.getElementById('spotVfCard');
+      const camBtn = document.getElementById('spotCamBtn');
+      const liveBtn = document.getElementById('spotLiveBtn');
+
+      // Clear viewfinder and capture right away on press
+      resetSpotViewfinder();
+      spotVfMode = 'camera';
+      if (card) card.classList.add('is-clear');
+      if (camBtn) camBtn.classList.add('is-active-mode');
+      const video = document.getElementById('cameraVideo');
+      // Wait briefly if the video element just started streaming and has no frame dimensions yet
+      if (video && (!video.videoWidth || !video.videoHeight)) {
+        await new Promise(res => setTimeout(res, 260));
+      }
+      pendingLiveBlob = null;
+      const poster = capturePosterFromVideo(video);
+      resetSpotViewfinder();
+      analyzeImageWithAI(poster);
+    }
+
+    async function onSpotLiveTap() {
+      if (isScanning) return;
+      const ready = await ensureSpotCameraReady();
+      if (!ready) return;
+
+      // If already recording, tap again stops early and processes the clip
+      if (lpRecording && lpRecorder && lpRecorder.state === 'recording') {
+        lpRecorder.stop();
+        return;
+      }
+
+      const card = document.getElementById('spotVfCard');
+      const camBtn = document.getElementById('spotCamBtn');
+      const liveBtn = document.getElementById('spotLiveBtn');
+      const ring = document.getElementById('spotLiveRing');
+      const hl = document.getElementById('hudLabel');
+
+      spotVfMode = 'live';
+      if (card) card.classList.add('is-clear');
+      if (camBtn) camBtn.classList.remove('is-active-mode');
+      if (liveBtn) liveBtn.classList.add('is-recording');
+
+      const v = document.getElementById('cameraVideo');
+      lpPosterDataUrl = capturePosterFromVideo(v);
+      lpChunks = [];
+
+      const mimeCandidates = ['video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+      let chosenMime = '';
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported) {
+        chosenMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+      }
+      try {
+        lpRecorder = chosenMime
+          ? new MediaRecorder(cameraStream, { mimeType: chosenMime, videoBitsPerSecond: 1400000 })
+          : new MediaRecorder(cameraStream);
+      } catch (err) {
+        showToast('Live Photo recording is not supported on this browser.', 'bg-amber-400');
+        resetSpotViewfinder();
+        return;
+      }
+
+      lpRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) lpChunks.push(e.data);
+      };
+      lpRecorder.onstop = () => {
+        const mime = (lpRecorder && lpRecorder.mimeType) || chosenMime || 'video/webm';
+        const blob = new Blob(lpChunks, { type: mime });
+        const poster = lpPosterDataUrl || capturePosterFromVideo(v);
+        resetSpotViewfinder();
+        pendingLiveBlob = blob.size > 0 ? blob : null;
+        analyzeImageWithAI(poster);
+      };
+
+      lpRecording = true;
+      lpStartMs = Date.now();
+      if (hl) hl.textContent = 'REC • 5.0s';
+      lpRecorder.start(200);
+
+      lpTickTimer = setInterval(() => {
+        const elapsed = Math.min(LP_DURATION_MS, Date.now() - lpStartMs);
+        const remaining = Math.max(0, (LP_DURATION_MS - elapsed) / 1000);
+        const pct = elapsed / LP_DURATION_MS;
+        if (ring) ring.style.strokeDashoffset = String(SPOT_RING_CIRC * (1 - pct));
+        if (hl) hl.textContent = `REC • ${remaining.toFixed(1)}s`;
+      }, 60);
+
+      lpStopTimer = setTimeout(() => {
+        if (lpRecorder && lpRecorder.state === 'recording') lpRecorder.stop();
+      }, LP_DURATION_MS);
+    }
 
     /* CAMERA & REAL AI VISION (NO HARDCODED FALLBACKS) */
     async function startCamera(silent = false) {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        document.getElementById('cameraIdleTitle').textContent = 'Camera Unavailable';
-        document.getElementById('cameraIdleSub').textContent = 'Use the Upload button to pick or take a car photo.';
+        const hint = document.getElementById('spotIdleHint');
+        if (hint) hint.textContent = 'Camera unavailable — tap Upload';
         return;
       }
       try {
         cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
         const video = document.getElementById('cameraVideo');
         video.srcObject = cameraStream;
-        initCameraControlsForStream(cameraStream);
-        // Keep preview video only visible on Spot page
         if (currentPage === 'spot') {
           video.classList.remove('hidden');
-          document.getElementById('viewfinderEl')?.classList.add('vf-active');
-          document.getElementById('cameraIdle').classList.add('hidden');
-          document.getElementById('previewImage').classList.add('hidden');
-          document.getElementById('toggleCameraLabel').textContent = 'Stop Camera';
-          document.getElementById('hudLabel').textContent = 'LIVE FEED';
-          document.getElementById('hudDot').className = 'w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse';
+          const hint = document.getElementById('spotIdleHint');
+          if (hint) hint.textContent = 'Tap Camera, Live, or Upload';
         }
       } catch (err) {
-        document.getElementById('cameraIdleTitle').textContent = 'Camera Access Blocked';
-        document.getElementById('cameraIdleSub').textContent = 'Enable camera permissions in browser settings or tap Upload.';
+        const hint = document.getElementById('spotIdleHint');
+        if (hint) hint.textContent = 'Allow camera access or tap Upload';
         if (!silent) showToast('Camera permission denied. Allow access or use Upload.', 'bg-amber-400');
       }
     }
@@ -2311,15 +2447,17 @@
         cameraStream.getTracks().forEach(t => t.stop());
         cameraStream = null;
       }
-      resetCameraControls();
-      document.getElementById('viewfinderEl')?.classList.remove('vf-active');
-      document.getElementById('cameraVideo').classList.add('hidden');
-      document.getElementById('toggleCameraLabel').textContent = 'Enable Camera';
-      document.getElementById('hudLabel').textContent = 'STANDBY';
-      document.getElementById('hudDot').className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
-      if (document.getElementById('previewImage').classList.contains('hidden')) {
-        document.getElementById('cameraIdle').classList.remove('hidden');
-      }
+      const v = document.getElementById('cameraVideo');
+      if (v) v.classList.add('hidden');
+      const lbl = document.getElementById('toggleCameraLabel');
+      if (lbl) lbl.textContent = 'Enable Camera';
+      const hl = document.getElementById('hudLabel');
+      if (hl) hl.textContent = 'STANDBY';
+      const hd = document.getElementById('hudDot');
+      if (hd) hd.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+      const pi = document.getElementById('previewImage');
+      const ci = document.getElementById('cameraIdle');
+      if (pi && ci && pi.classList.contains('hidden')) ci.classList.remove('hidden');
     }
 
     function toggleCamera() {
@@ -2342,7 +2480,7 @@
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = ev => analyzeImageWithAI(ev.target.result);
+      reader.onload = ev => { pendingLiveBlob = null; analyzeImageWithAI(ev.target.result); };
       reader.readAsDataURL(file);
       e.target.value = '';
     }
@@ -2355,23 +2493,11 @@
         return;
       }
       const video = document.getElementById('cameraVideo');
-      const vw = video.videoWidth || 1280;
-      const vh = video.videoHeight || 720;
-      const z = vfHwZoomSupported ? 1 : (vfZoom || 1);
-      const sw = vw / z;
-      const sh = vh / z;
-      const sx = (vw - sw) / 2;
-      const sy = (vh - sh) / 2;
       const canvas = document.createElement('canvas');
-      canvas.width = Math.min(Math.round(sw), 1280);
-      const scale = canvas.width / sw;
-      canvas.height = Math.round(sh * scale);
-      const ctx = canvas.getContext('2d');
-      if (!vfHwExpSupported && Math.abs((vfExpNorm || 0)) > 0.02) {
-        const b = Math.max(0.45, Math.min(1.85, 1 + vfExpNorm * 0.7));
-        ctx.filter = `brightness(${b.toFixed(2)})`;
-      }
-      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      canvas.width = Math.min(video.videoWidth || 1280, 1280);
+      const scale = canvas.width / (video.videoWidth || 1280);
+      canvas.height = Math.round((video.videoHeight || 720) * scale);
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
       const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
       analyzeImageWithAI(dataUrl);
     }
@@ -2383,9 +2509,9 @@
 
       stopCamera();
       const preview = document.getElementById('previewImage');
-      preview.src = dataUrl;
-      preview.classList.remove('hidden');
-      document.getElementById('cameraIdle').classList.add('hidden');
+      if (preview) { preview.src = dataUrl; }
+      const ci = document.getElementById('cameraIdle');
+      if (ci) ci.classList.add('hidden');
 
       const overlay = document.getElementById('scanOverlay');
       const card = document.getElementById('mysteryScanCard');
@@ -2396,8 +2522,7 @@
       overlay.classList.remove('hidden');
       title.textContent = 'Scanning...';
       sub.textContent = 'Reading vehicle details';
-      document.getElementById('hudLabel').textContent = 'SCANNING';
-      document.getElementById('hudDot').className = 'w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping';
+      const hl1 = document.getElementById('hudLabel'); if (hl1) hl1.textContent = 'SCANNING';
 
       try {
         const mimeMatch = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
@@ -2422,8 +2547,7 @@
         if (card) {
           card.classList.add('reveal-' + tierKey, 'is-revealing');
         }
-        document.getElementById('hudLabel').textContent = 'LOCKED';
-        document.getElementById('hudDot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+        const hl2 = document.getElementById('hudLabel'); if (hl2) hl2.textContent = 'LOCKED';
 
         setTimeout(() => {
           overlay.classList.add('hidden');
@@ -2437,8 +2561,7 @@
         overlay.classList.add('hidden');
         if (card) card.classList.remove(...revealClasses);
         isScanning = false;
-        document.getElementById('hudLabel').textContent = 'ERROR';
-        document.getElementById('hudDot').className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+        const hl3 = document.getElementById('hudLabel'); if (hl3) hl3.textContent = 'ERROR';
         showAIError(err.message || 'Failed to connect to AI Vision backend.');
       }
     }
