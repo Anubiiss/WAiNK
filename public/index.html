@@ -569,6 +569,82 @@
     .mystery-card-wrap.reveal-epic       { --reveal-solid: #c084fc; --reveal-glow: rgba(192, 132, 252, 0.92); }
     .mystery-card-wrap.reveal-legendary  { --reveal-solid: #fbbf24; --reveal-glow: rgba(251, 191, 36, 0.95); }
     .mystery-card-wrap.reveal-collectors { --reveal-solid: #f8fafc; --reveal-glow: rgba(255, 255, 255, 0.96); }
+
+    /* Viewfinder Camera Controls (Grid, Pinch Zoom, Tap Brightness) */
+    #viewfinderEl.vf-active {
+      touch-action: none;
+    }
+    #vfGridOverlay .vf-line-v,
+    #vfGridOverlay .vf-line-h {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.28);
+      box-shadow: 0 0 2px rgba(0, 0, 0, 0.45);
+    }
+    #vfGridOverlay .vf-line-v { top: 0; bottom: 0; width: 1px; }
+    #vfGridOverlay .vf-line-h { left: 0; right: 0; height: 1px; }
+    .vf-zoom-badge {
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .vf-exp-ui {
+      position: absolute;
+      z-index: 15;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transform: translate(-50%, -50%);
+      transition: opacity 0.25s ease;
+    }
+    .vf-exp-ui.flip-left {
+      flex-direction: row-reverse;
+    }
+    .vf-focus-ring {
+      width: 58px;
+      height: 58px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(251, 191, 36, 0.92);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.35), inset 0 0 8px rgba(251, 191, 36, 0.14);
+      pointer-events: none;
+    }
+    .vf-exp-slider-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 5px;
+      border-radius: 999px;
+      background: rgba(8, 10, 16, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      touch-action: none;
+    }
+    .vf-exp-track {
+      position: relative;
+      width: 3px;
+      height: 84px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.26);
+    }
+    .vf-exp-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      border-radius: 999px;
+      background: #fbbf24;
+    }
+    .vf-exp-thumb {
+      position: absolute;
+      left: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: #fbbf24;
+      border: 2px solid #0b0d13;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.75);
+      transform: translate(-50%, 50%);
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-pink-500/40">
@@ -694,9 +770,17 @@
         </div>
 
         <!-- Viewfinder -->
-        <div class="relative w-full aspect-[2/3] max-h-[62dvh] sm:aspect-[4/3] sm:max-h-[540px] rounded-2xl overflow-hidden bg-black border border-white/10 flex items-center justify-center">
-          <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+        <div id="viewfinderEl" class="relative w-full aspect-[2/3] max-h-[62dvh] sm:aspect-[4/3] sm:max-h-[540px] rounded-2xl overflow-hidden bg-black border border-white/10 flex items-center justify-center select-none">
+          <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover hidden origin-center"></video>
           <img id="previewImage" src="" alt="Captured vehicle" class="w-full h-full object-cover hidden" />
+
+          <!-- Rule of Thirds Grid -->
+          <div id="vfGridOverlay" class="pointer-events-none absolute inset-0 hidden z-[4]">
+            <div class="vf-line-v" style="left: 33.333%"></div>
+            <div class="vf-line-v" style="left: 66.666%"></div>
+            <div class="vf-line-h" style="top: 33.333%"></div>
+            <div class="vf-line-h" style="top: 66.666%"></div>
+          </div>
 
           <div id="cameraIdle" class="text-center px-6 py-8 max-w-sm">
             <div class="w-16 h-16 rounded-3xl mx-auto mb-4 bg-white/5 border border-white/10 flex items-center justify-center">
@@ -707,14 +791,33 @@
           </div>
 
           <!-- Corner Brackets HUD -->
-          <div class="pointer-events-none absolute inset-4 sm:inset-6">
+          <div class="pointer-events-none absolute inset-4 sm:inset-6 z-[6]">
             <div class="absolute top-0 left-0 w-7 h-7 border-t-2 border-l-2 border-cyan-400/75 rounded-tl-lg"></div>
             <div class="absolute top-0 right-0 w-7 h-7 border-t-2 border-r-2 border-cyan-400/75 rounded-tr-lg"></div>
             <div class="absolute bottom-0 left-0 w-7 h-7 border-b-2 border-l-2 border-pink-400/75 rounded-bl-lg"></div>
             <div class="absolute bottom-0 right-0 w-7 h-7 border-b-2 border-r-2 border-pink-400/75 rounded-br-lg"></div>
-            <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1 flex items-center gap-1.5 glass-strong px-2.5 py-1 rounded-full text-[10px] font-bold tracking-widest uppercase text-cyan-200">
-              <span id="hudDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-              <span id="hudLabel">STANDBY</span>
+            <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1 flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 glass-strong px-2.5 py-1 rounded-full text-[10px] font-bold tracking-widest uppercase text-cyan-200 whitespace-nowrap">
+                <span id="hudDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                <span id="hudLabel">STANDBY</span>
+              </div>
+              <button id="vfGridBtn" type="button" onclick="toggleViewfinderGrid(event)" aria-label="Toggle camera grid" title="Toggle grid" class="pointer-events-auto flex items-center justify-center glass-strong w-6 h-6 rounded-full text-slate-300 hover:text-white transition cursor-pointer">
+                <i data-lucide="grid-3x3" class="w-3 h-3"></i>
+              </button>
+            </div>
+            <!-- Zoom Pill Readout -->
+            <div id="vfZoomBadge" class="vf-zoom-badge pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 glass-strong px-2.5 py-1 rounded-full text-[11px] font-bold text-white tracking-wide opacity-0 scale-95">1.0×</div>
+          </div>
+
+          <!-- Tap-to-Adjust Brightness Reticle & Slider -->
+          <div id="vfExposureUI" class="vf-exp-ui hidden">
+            <div class="vf-focus-ring"></div>
+            <div class="vf-exp-slider-wrap" id="vfExpSliderWrap" title="Drag vertically to adjust brightness">
+              <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-300"></i>
+              <div class="vf-exp-track" id="vfExpTrack">
+                <div class="vf-exp-fill" id="vfExpFill" style="height: 50%"></div>
+                <div class="vf-exp-thumb" id="vfExpThumb" style="bottom: 50%"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -1798,6 +1901,235 @@
       showToast('Garage cleared.', 'bg-slate-400');
     }
 
+    /* VIEWFINDER CONTROLS: GRID, PINCH ZOOM, TAP-TO-BRIGHTNESS */
+    const VF_GRID_KEY = 'waink_vf_grid';
+    let vfGridOn = localStorage.getItem(VF_GRID_KEY) === '1';
+    let vfTrack = null;
+    let vfHwZoomSupported = false;
+    let vfZoomMin = 1, vfZoomMax = 5, vfZoom = 1;
+    let vfHwExpSupported = false;
+    let vfExpMin = -2, vfExpMax = 2;
+    let vfBrightness = 1.0; // 0.5 .. 1.8
+    let vfZoomTimer = null;
+    let vfExpTimer = null;
+    let vfPinchStartDist = null;
+    let vfPinchStartZoom = 1;
+    let vfDraggingExp = false;
+    let vfExpStartY = 0;
+    let vfExpStartBright = 1.0;
+
+    function applyViewfinderGridUI() {
+      const overlay = document.getElementById('vfGridOverlay');
+      const btn = document.getElementById('vfGridBtn');
+      if (overlay) overlay.classList.toggle('hidden', !vfGridOn);
+      if (btn) {
+        btn.className = vfGridOn
+          ? 'pointer-events-auto flex items-center justify-center w-6 h-6 rounded-full bg-cyan-400/25 border border-cyan-300/70 text-cyan-200 transition cursor-pointer'
+          : 'pointer-events-auto flex items-center justify-center glass-strong w-6 h-6 rounded-full text-slate-300 hover:text-white transition cursor-pointer';
+      }
+    }
+
+    function toggleViewfinderGrid(e) {
+      if (e) e.stopPropagation();
+      vfGridOn = !vfGridOn;
+      localStorage.setItem(VF_GRID_KEY, vfGridOn ? '1' : '0');
+      applyViewfinderGridUI();
+    }
+
+    function initCameraControlsForStream(stream) {
+      vfTrack = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+      vfHwZoomSupported = false;
+      vfZoomMin = 1; vfZoomMax = 5; vfZoom = 1;
+      vfHwExpSupported = false;
+      vfBrightness = 1.0;
+      if (vfTrack && vfTrack.getCapabilities) {
+        try {
+          const caps = vfTrack.getCapabilities();
+          if (caps.zoom && typeof caps.zoom.min === 'number' && typeof caps.zoom.max === 'number') {
+            vfHwZoomSupported = true;
+            vfZoomMin = caps.zoom.min;
+            vfZoomMax = Math.min(caps.zoom.max, 6);
+            vfZoom = Math.max(vfZoomMin, Math.min(vfZoomMax, 1));
+          }
+          if (caps.exposureCompensation && typeof caps.exposureCompensation.min === 'number' && typeof caps.exposureCompensation.max === 'number') {
+            vfHwExpSupported = true;
+            vfExpMin = caps.exposureCompensation.min;
+            vfExpMax = caps.exposureCompensation.max;
+          }
+        } catch (err) {}
+      }
+      applyCameraVisuals();
+    }
+
+    function resetCameraControls() {
+      vfTrack = null;
+      vfHwZoomSupported = false;
+      vfHwExpSupported = false;
+      vfZoom = 1;
+      vfBrightness = 1.0;
+      vfPinchStartDist = null;
+      vfDraggingExp = false;
+      hideExposureUI();
+      const video = document.getElementById('cameraVideo');
+      if (video) { video.style.transform = ''; video.style.filter = ''; }
+      const badge = document.getElementById('vfZoomBadge');
+      if (badge) { badge.classList.add('opacity-0', 'scale-95'); }
+    }
+
+    function applyCameraVisuals() {
+      const video = document.getElementById('cameraVideo');
+      if (!video) return;
+      if (vfHwZoomSupported && vfTrack) {
+        video.style.transform = '';
+        vfTrack.applyConstraints({ advanced: [{ zoom: vfZoom }] }).catch(() => {
+          vfHwZoomSupported = false;
+          video.style.transform = `scale(${vfZoom.toFixed(3)})`;
+        });
+      } else {
+        video.style.transform = vfZoom > 1.005 ? `scale(${vfZoom.toFixed(3)})` : '';
+      }
+      video.style.filter = Math.abs(vfBrightness - 1) > 0.02 ? `brightness(${vfBrightness.toFixed(2)})` : '';
+      if (vfHwExpSupported && vfTrack) {
+        const norm = (vfBrightness - 1.0) / 0.8; // roughly -0.625 .. +1
+        const comp = Math.max(vfExpMin, Math.min(vfExpMax, norm * Math.max(Math.abs(vfExpMin), Math.abs(vfExpMax))));
+        vfTrack.applyConstraints({ advanced: [{ exposureCompensation: comp }] }).catch(() => { vfHwExpSupported = false; });
+      }
+    }
+
+    function showZoomBadge(val) {
+      const badge = document.getElementById('vfZoomBadge');
+      if (!badge) return;
+      badge.textContent = `${val.toFixed(1)}×`;
+      badge.classList.remove('opacity-0', 'scale-95');
+      clearTimeout(vfZoomTimer);
+      vfZoomTimer = setTimeout(() => {
+        badge.classList.add('opacity-0', 'scale-95');
+      }, 1400);
+    }
+
+    function updateExposureSliderUI() {
+      const pct = Math.max(0, Math.min(100, ((vfBrightness - 0.5) / 1.3) * 100));
+      const fill = document.getElementById('vfExpFill');
+      const thumb = document.getElementById('vfExpThumb');
+      if (fill) fill.style.height = `${pct}%`;
+      if (thumb) thumb.style.bottom = `${pct}%`;
+    }
+
+    function showExposureUI(x, y) {
+      const vf = document.getElementById('viewfinderEl');
+      const ui = document.getElementById('vfExposureUI');
+      if (!vf || !ui) return;
+      const w = vf.clientWidth || 320;
+      const h = vf.clientHeight || 480;
+      const cx = Math.max(46, Math.min(w - 46, x));
+      const cy = Math.max(70, Math.min(h - 70, y));
+      ui.classList.toggle('flip-left', cx > w - 105);
+      ui.style.left = `${cx}px`;
+      ui.style.top = `${cy}px`;
+      updateExposureSliderUI();
+      ui.classList.remove('hidden');
+      ui.style.opacity = '1';
+      if (window.lucide) lucide.createIcons();
+      scheduleHideExposureUI();
+    }
+
+    function scheduleHideExposureUI() {
+      clearTimeout(vfExpTimer);
+      vfExpTimer = setTimeout(hideExposureUI, 3500);
+    }
+
+    function hideExposureUI() {
+      const ui = document.getElementById('vfExposureUI');
+      if (ui) ui.classList.add('hidden');
+    }
+
+    function bindViewfinderGestures() {
+      const vf = document.getElementById('viewfinderEl');
+      const sliderWrap = document.getElementById('vfExpSliderWrap');
+      if (!vf) return;
+      applyViewfinderGridUI();
+
+      vf.addEventListener('touchstart', (e) => {
+        if (!cameraStream || isScanning) return;
+        if (e.target.closest('button')) return;
+        if (e.touches.length === 2) {
+          vfPinchStartDist = Math.hypot(
+            e.touches[1].clientX - e.touches[0].clientX,
+            e.touches[1].clientY - e.touches[0].clientY
+          );
+          vfPinchStartZoom = vfZoom;
+          hideExposureUI();
+          e.preventDefault();
+        } else if (e.touches.length === 1 && !e.target.closest('#vfExpSliderWrap')) {
+          const rect = vf.getBoundingClientRect();
+          showExposureUI(e.touches[0].clientX - rect.left, e.touches[0].clientY - rect.top);
+        }
+      }, { passive: false });
+
+      vf.addEventListener('touchmove', (e) => {
+        if (!cameraStream || isScanning) return;
+        if (e.touches.length === 2 && vfPinchStartDist) {
+          const dist = Math.hypot(
+            e.touches[1].clientX - e.touches[0].clientX,
+            e.touches[1].clientY - e.touches[0].clientY
+          );
+          const ratio = dist / vfPinchStartDist;
+          vfZoom = Math.max(vfZoomMin, Math.min(vfZoomMax, vfPinchStartZoom * ratio));
+          applyCameraVisuals();
+          showZoomBadge(vfZoom);
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      vf.addEventListener('touchend', (e) => {
+        if (e.touches.length < 2) vfPinchStartDist = null;
+      });
+
+      // Vertical drag on brightness slider (touch + mouse)
+      if (sliderWrap) {
+        const startDrag = (clientY) => {
+          vfDraggingExp = true;
+          vfExpStartY = clientY;
+          vfExpStartBright = vfBrightness;
+          clearTimeout(vfExpTimer);
+        };
+        const moveDrag = (clientY) => {
+          if (!vfDraggingExp) return;
+          const dy = vfExpStartY - clientY; // drag up = brighter
+          vfBrightness = Math.max(0.5, Math.min(1.8, vfExpStartBright + dy / 90));
+          updateExposureSliderUI();
+          applyCameraVisuals();
+        };
+        const endDrag = () => {
+          if (!vfDraggingExp) return;
+          vfDraggingExp = false;
+          scheduleHideExposureUI();
+        };
+        sliderWrap.addEventListener('touchstart', (e) => { e.stopPropagation(); if (e.touches[0]) startDrag(e.touches[0].clientY); }, { passive: true });
+        sliderWrap.addEventListener('touchmove', (e) => { e.stopPropagation(); e.preventDefault(); if (e.touches[0]) moveDrag(e.touches[0].clientY); }, { passive: false });
+        sliderWrap.addEventListener('touchend', endDrag);
+        sliderWrap.addEventListener('mousedown', (e) => { e.stopPropagation(); startDrag(e.clientY); });
+        window.addEventListener('mousemove', (e) => moveDrag(e.clientY));
+        window.addEventListener('mouseup', endDrag);
+        sliderWrap.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          vfBrightness = 1.0;
+          updateExposureSliderUI();
+          applyCameraVisuals();
+          scheduleHideExposureUI();
+        });
+      }
+
+      // Desktop click-to-brightness support
+      vf.addEventListener('click', (e) => {
+        if (!cameraStream || isScanning || e.target.closest('button') || e.target.closest('#vfExpSliderWrap')) return;
+        const rect = vf.getBoundingClientRect();
+        showExposureUI(e.clientX - rect.left, e.clientY - rect.top);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', bindViewfinderGestures);
+
     /* CAMERA & REAL AI VISION (NO HARDCODED FALLBACKS) */
     async function startCamera(silent = false) {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -1809,9 +2141,11 @@
         cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
         const video = document.getElementById('cameraVideo');
         video.srcObject = cameraStream;
+        initCameraControlsForStream(cameraStream);
         // Keep preview video only visible on Spot page
         if (currentPage === 'spot') {
           video.classList.remove('hidden');
+          document.getElementById('viewfinderEl')?.classList.add('vf-active');
           document.getElementById('cameraIdle').classList.add('hidden');
           document.getElementById('previewImage').classList.add('hidden');
           document.getElementById('toggleCameraLabel').textContent = 'Stop Camera';
@@ -1830,6 +2164,8 @@
         cameraStream.getTracks().forEach(t => t.stop());
         cameraStream = null;
       }
+      resetCameraControls();
+      document.getElementById('viewfinderEl')?.classList.remove('vf-active');
       document.getElementById('cameraVideo').classList.add('hidden');
       document.getElementById('toggleCameraLabel').textContent = 'Enable Camera';
       document.getElementById('hudLabel').textContent = 'STANDBY';
@@ -1872,11 +2208,22 @@
         return;
       }
       const video = document.getElementById('cameraVideo');
+      const vw = video.videoWidth || 1280;
+      const vh = video.videoHeight || 720;
+      const z = vfHwZoomSupported ? 1 : (vfZoom || 1);
+      const sw = vw / z;
+      const sh = vh / z;
+      const sx = (vw - sw) / 2;
+      const sy = (vh - sh) / 2;
       const canvas = document.createElement('canvas');
-      canvas.width = Math.min(video.videoWidth || 1280, 1280);
-      const scale = canvas.width / (video.videoWidth || 1280);
-      canvas.height = Math.round((video.videoHeight || 720) * scale);
-      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.width = Math.min(Math.round(sw), 1280);
+      const scale = canvas.width / sw;
+      canvas.height = Math.round(sh * scale);
+      const ctx = canvas.getContext('2d');
+      if (Math.abs((vfBrightness || 1) - 1) > 0.02) {
+        ctx.filter = `brightness(${vfBrightness.toFixed(2)})`;
+      }
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
       const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
       analyzeImageWithAI(dataUrl);
     }
