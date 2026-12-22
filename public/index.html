@@ -815,6 +815,63 @@
       transform: rotate(-90deg);
       transform-origin: 50% 50%;
     }
+
+    /* Live Photo Blur-In -> Clear -> Blur-Out Playback & Top-Right Icon */
+    .lp-icon-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 8;
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(241, 245, 249, 0.9);
+      filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.75));
+      pointer-events: none;
+    }
+    .lp-modal-icon-btn {
+      position: absolute;
+      top: 12px;
+      right: 48px;
+      z-index: 9;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(12, 14, 20, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: rgba(241, 245, 249, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+    .lp-modal-icon-btn:active { transform: scale(0.92); }
+    .lp-modal-icon-btn.is-playing {
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.6);
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .lp-video-fx {
+      opacity: 0;
+      filter: blur(18px);
+      transform: scale(1.06);
+      transition: opacity 0.45s ease, filter 0.45s ease, transform 0.45s ease;
+    }
+    .lp-video-fx.is-playing {
+      opacity: 1;
+      filter: blur(0px);
+      transform: scale(1);
+    }
+    .lp-video-fx.is-blurring-out {
+      opacity: 0;
+      filter: blur(18px);
+      transform: scale(1.06);
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-pink-500/40">
@@ -1177,7 +1234,8 @@
     <div id="modal-car-card" class="modal-card max-w-md glass-strong rounded-3xl overflow-hidden border">
       <div class="relative aspect-[4/3] w-full bg-black">
         <img id="modalCarImg" src="" alt="" class="w-full h-full object-cover" />
-        <video id="modalCarLiveVideo" autoplay loop muted playsinline class="hidden absolute inset-0 w-full h-full object-cover"></video>
+        <video id="modalCarLiveVideo" muted playsinline class="hidden lp-video-fx absolute inset-0 w-full h-full object-cover pointer-events-none"></video>
+        <button id="modalLiveReplayBtn" type="button" onclick="replayModalLivePhoto()" aria-label="Play Live Photo" title="Play Live Photo" class="hidden lp-modal-icon-btn"></button>
         <div class="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent"></div>
         <button onclick="closeModal('modal-car')" class="absolute top-3 right-3 w-8 h-8 rounded-full glass-strong flex items-center justify-center hover:bg-white/20 cursor-pointer">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -1878,7 +1936,7 @@
           <div class="relative aspect-[4/3] w-full overflow-hidden bg-black">
             <img src="${car.image}" alt="${car.name}" class="w-full h-full object-cover" />
             <div class="absolute inset-0 bg-gradient-to-t from-black via-black/15 to-transparent"></div>
-            <div class="absolute top-3 left-3 right-3 flex flex-wrap items-center gap-1.5">${rarityBadgeHTML(car.rarity, true)}${car.isLivePhoto ? '<span class="live-photo-badge"><span class="live-photo-dot"></span>LIVE</span>' : ''}${car.inMotion ? motionBadgeHTML(true) : ''}${modBadgeHTML(car, true, true)}</div>
+            ${car.isLivePhoto ? '<span class="lp-icon-btn" title="Live Photo">' + LIVE_PHOTO_ICON_SVG + '</span>' : ''}<div class="absolute top-3 left-3 right-10 flex flex-wrap items-center gap-1.5">${rarityBadgeHTML(car.rarity, true)}${car.inMotion ? motionBadgeHTML(true) : ''}${modBadgeHTML(car, true, true)}</div>
             <div class="absolute bottom-2.5 left-3.5 right-3.5">
               <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-300/90">${car.year} · ${car.rarityNote || r.note}</p>
               <h3 class="text-base font-extrabold tracking-tight truncate">${car.name}</h3>
@@ -1922,7 +1980,6 @@
       document.getElementById('modal-car').dataset.uid = modalKey;
       document.getElementById('modalCarRarityBadge').innerHTML =
         rarityBadgeHTML(car.rarity) +
-        (car.isLivePhoto ? '<span class="live-photo-badge"><span class="live-photo-dot"></span>LIVE</span>' : '') +
         (car.inMotion ? motionBadgeHTML(false) : '') +
         modBadgeHTML({ ...car, uid: modalKey }, false, true);
       document.getElementById('modalCarTag').textContent = `${car.year} · ${car.trim}`;
@@ -2068,6 +2125,12 @@
     let lpStartMs = 0;
     let lpPosterDataUrl = null;
     const LP_DURATION_MS = 5000;
+    const LIVE_PHOTO_ICON_SVG = `<svg viewBox="0 0 100 100" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle cx="50" cy="50" r="44" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="6 9.5"/>
+      <circle cx="50" cy="50" r="30" stroke="currentColor" stroke-width="5.5"/>
+      <circle cx="50" cy="50" r="14" stroke="currentColor" stroke-width="5.5"/>
+    </svg>`;
+
     const LP_RING_CIRC = 238.76;
 
     function openLiveDB() {
@@ -2119,23 +2182,82 @@
       });
     }
 
+    let lpFadeOutTimer = null;
+    let currentModalLiveBlob = null;
+
     function stopModalLiveVideo() {
+      clearTimeout(lpFadeOutTimer);
       const vid = document.getElementById('modalCarLiveVideo');
+      const rBtn = document.getElementById('modalLiveReplayBtn');
       if (vid) {
         try { vid.pause(); } catch (e) {}
+        vid.onended = null;
+        vid.ontimeupdate = null;
+        vid.classList.remove('is-playing', 'is-blurring-out');
         vid.removeAttribute('src');
         vid.load();
         vid.classList.add('hidden');
       }
+      if (rBtn) rBtn.classList.remove('is-playing');
       if (activeModalLiveUrl) {
         URL.revokeObjectURL(activeModalLiveUrl);
         activeModalLiveUrl = null;
       }
+      currentModalLiveBlob = null;
+    }
+
+    function playCurrentModalLiveOnce() {
+      const vid = document.getElementById('modalCarLiveVideo');
+      const rBtn = document.getElementById('modalLiveReplayBtn');
+      if (!vid || !activeModalLiveUrl) return;
+      clearTimeout(lpFadeOutTimer);
+      vid.classList.remove('hidden', 'is-blurring-out');
+      try { vid.currentTime = 0; } catch (e) {}
+      if (rBtn) rBtn.classList.add('is-playing');
+
+      // Blur-in to crystal clear
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          vid.classList.add('is-playing');
+        });
+      });
+
+      vid.play().catch(() => {
+        vid.classList.remove('is-playing');
+        if (rBtn) rBtn.classList.remove('is-playing');
+      });
+
+      // Start blur-out ~0.55s before clip ends, then fade cleanly back to the sharp thumbnail
+      vid.ontimeupdate = () => {
+        if (vid.duration && vid.duration - vid.currentTime <= 0.55 && !vid.classList.contains('is-blurring-out')) {
+          vid.classList.remove('is-playing');
+          vid.classList.add('is-blurring-out');
+        }
+      };
+
+      vid.onended = () => {
+        vid.classList.remove('is-playing');
+        vid.classList.add('is-blurring-out');
+        if (rBtn) rBtn.classList.remove('is-playing');
+        lpFadeOutTimer = setTimeout(() => {
+          vid.classList.add('hidden');
+          vid.classList.remove('is-blurring-out');
+        }, 480);
+      };
+    }
+
+    function replayModalLivePhoto() {
+      if (!currentModalLiveBlob) return;
+      if (!activeModalLiveUrl) activeModalLiveUrl = URL.createObjectURL(currentModalLiveBlob);
+      const vid = document.getElementById('modalCarLiveVideo');
+      if (vid && vid.src !== activeModalLiveUrl) vid.src = activeModalLiveUrl;
+      playCurrentModalLiveOnce();
     }
 
     async function loadModalLiveVideo(car, mode) {
       stopModalLiveVideo();
       const vid = document.getElementById('modalCarLiveVideo');
+      const rBtn = document.getElementById('modalLiveReplayBtn');
       if (!vid || !car) return;
       let blob = null;
       if (mode === 'register' && pendingLiveBlob) {
@@ -2143,11 +2265,47 @@
       } else if (car.isLivePhoto && car.livePhotoId) {
         try { blob = await getLiveBlob(car.livePhotoId); } catch (e) {}
       }
-      if (!blob) return;
+      if (!blob) {
+        if (rBtn) rBtn.classList.add('hidden');
+        return;
+      }
+      currentModalLiveBlob = blob;
+      if (rBtn) {
+        rBtn.innerHTML = LIVE_PHOTO_ICON_SVG;
+        rBtn.classList.remove('hidden');
+      }
       activeModalLiveUrl = URL.createObjectURL(blob);
       vid.src = activeModalLiveUrl;
-      vid.classList.remove('hidden');
-      vid.play().catch(() => {});
+      playCurrentModalLiveOnce();
+    }
+
+
+
+    function scoreFrameSharpness(videoEl) {
+      try {
+        const w = 128, h = 96;
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(videoEl, 0, 0, w, h);
+        const d = ctx.getImageData(0, 0, w, h).data;
+        const g = new Float32Array(w * h);
+        for (let i = 0; i < w * h; i++) {
+          const p = i * 4;
+          g[i] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+        }
+        let sum = 0;
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const idx = y * w + x;
+            const lap = -4 * g[idx] + g[idx - 1] + g[idx + 1] + g[idx - w] + g[idx + w];
+            sum += lap * lap;
+          }
+        }
+        return sum / ((w - 2) * (h - 2));
+      } catch (e) {
+        return 0;
+      }
     }
 
     function capturePosterFromVideo(videoEl) {
@@ -2332,20 +2490,24 @@
       const camBtn = document.getElementById('spotCamBtn');
       const liveBtn = document.getElementById('spotLiveBtn');
 
-      // Clear viewfinder and capture right away on press
+      // If already in clear camera mode, tapping Camera again captures the frame
+      if (spotVfMode === 'camera') {
+        pendingLiveBlob = null;
+        const video = document.getElementById('cameraVideo');
+        const poster = capturePosterFromVideo(video);
+        resetSpotViewfinder();
+        analyzeImageWithAI(poster);
+        return;
+      }
+
+      // First tap: unblur viewfinder and enter ready Camera mode
       resetSpotViewfinder();
       spotVfMode = 'camera';
       if (card) card.classList.add('is-clear');
       if (camBtn) camBtn.classList.add('is-active-mode');
-      const video = document.getElementById('cameraVideo');
-      // Wait briefly if the video element just started streaming and has no frame dimensions yet
-      if (video && (!video.videoWidth || !video.videoHeight)) {
-        await new Promise(res => setTimeout(res, 260));
-      }
-      pendingLiveBlob = null;
-      const poster = capturePosterFromVideo(video);
-      resetSpotViewfinder();
-      analyzeImageWithAI(poster);
+      if (liveBtn) liveBtn.classList.remove('is-recording', 'is-active-mode');
+      const hl = document.getElementById('hudLabel');
+      if (hl) hl.textContent = 'LIVE FEED';
     }
 
     async function onSpotLiveTap() {
@@ -2364,16 +2526,37 @@
       const liveBtn = document.getElementById('spotLiveBtn');
       const ring = document.getElementById('spotLiveRing');
       const hl = document.getElementById('hudLabel');
+      const v = document.getElementById('cameraVideo');
 
+      resetSpotViewfinder();
       spotVfMode = 'live';
-      if (card) card.classList.add('is-clear');
       if (camBtn) camBtn.classList.remove('is-active-mode');
       if (liveBtn) liveBtn.classList.add('is-recording');
 
-      const v = document.getElementById('cameraVideo');
-      lpPosterDataUrl = capturePosterFromVideo(v);
-      lpChunks = [];
+      // Blur-in live viewfinder transition (stays blurred for 0.45s, clears sharply, then blurs out at 4.5s)
+      setTimeout(() => {
+        if (spotVfMode === 'live' && lpRecording && card) {
+          card.classList.add('is-clear');
+        }
+      }, 420);
 
+      // Sample sharpest frame automatically during recording for AI Vision & thumbnail
+      let bestSharpScore = -1;
+      lpPosterDataUrl = capturePosterFromVideo(v);
+      let sampleTimer = setInterval(() => {
+        if (!v || !lpRecording) return;
+        const elapsed = Date.now() - lpStartMs;
+        // Skip first 0.5s (blur-in) and last 0.5s (blur-out) when picking sharpest thumbnail
+        if (elapsed > 500 && elapsed < LP_DURATION_MS - 500) {
+          const s = scoreFrameSharpness(v);
+          if (s > bestSharpScore) {
+            bestSharpScore = s;
+            lpPosterDataUrl = capturePosterFromVideo(v);
+          }
+        }
+      }, 550);
+
+      lpChunks = [];
       const mimeCandidates = ['video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
       let chosenMime = '';
       if (window.MediaRecorder && MediaRecorder.isTypeSupported) {
@@ -2384,6 +2567,7 @@
           ? new MediaRecorder(cameraStream, { mimeType: chosenMime, videoBitsPerSecond: 1400000 })
           : new MediaRecorder(cameraStream);
       } catch (err) {
+        clearInterval(sampleTimer);
         showToast('Live Photo recording is not supported on this browser.', 'bg-amber-400');
         resetSpotViewfinder();
         return;
@@ -2393,6 +2577,7 @@
         if (e.data && e.data.size > 0) lpChunks.push(e.data);
       };
       lpRecorder.onstop = () => {
+        clearInterval(sampleTimer);
         const mime = (lpRecorder && lpRecorder.mimeType) || chosenMime || 'video/webm';
         const blob = new Blob(lpChunks, { type: mime });
         const poster = lpPosterDataUrl || capturePosterFromVideo(v);
@@ -2412,12 +2597,18 @@
         const pct = elapsed / LP_DURATION_MS;
         if (ring) ring.style.strokeDashoffset = String(SPOT_RING_CIRC * (1 - pct));
         if (hl) hl.textContent = `REC • ${remaining.toFixed(1)}s`;
+        // Blur out smoothly during the final 0.5s
+        if (remaining <= 0.5 && card && card.classList.contains('is-clear')) {
+          card.classList.remove('is-clear');
+        }
       }, 60);
 
       lpStopTimer = setTimeout(() => {
         if (lpRecorder && lpRecorder.state === 'recording') lpRecorder.stop();
       }, LP_DURATION_MS);
     }
+
+
 
     /* CAMERA & REAL AI VISION (NO HARDCODED FALLBACKS) */
     async function startCamera(silent = false) {
