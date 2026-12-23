@@ -959,6 +959,112 @@
       transform: rotate(-90deg);
       transform-origin: 50% 50%;
     }
+
+    /* 3-Dot Car Menu Dropdown, Round Spec Change Viewfinder & Vertical Photo Carousel (v22.5) */
+    .car-menu-dropdown {
+      position: absolute;
+      top: 48px;
+      right: 12px;
+      z-index: 25;
+      min-width: 168px;
+      padding: 6px;
+      border-radius: 16px;
+      background: rgba(14, 16, 24, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      transform-origin: top right;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .car-menu-dropdown.hidden { display: none !important; }
+    .car-menu-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #f8fafc;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease;
+    }
+    .car-menu-item:hover { background: rgba(255, 255, 255, 0.10); }
+    .car-menu-item.danger { color: #fda4af; }
+    .car-menu-item.danger:hover { background: rgba(244, 63, 94, 0.18); }
+    .car-menu-item:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Vertical Dotted Carousel on Right of Modal Image */
+    .vertical-carousel-dots {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 5px;
+      border-radius: 999px;
+      background: rgba(10, 12, 18, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .vertical-carousel-dots.hidden { display: none !important; }
+    .v-dot-btn {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.42);
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .v-dot-btn.active {
+      height: 18px;
+      background: #ffffff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.75);
+    }
+
+    /* Round Spec Change Viewfinder Modal */
+    .spec-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 75;
+      background: rgba(5, 7, 12, 0.86);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .spec-modal-backdrop.hidden { display: none !important; }
+    .spec-round-vf {
+      position: relative;
+      width: min(76vw, 290px);
+      height: min(76vw, 290px);
+      border-radius: 999px;
+      overflow: hidden;
+      background: #000;
+      border: 2.5px solid rgba(255, 255, 255, 0.48);
+      box-shadow: 0 0 40px rgba(255, 255, 255, 0.12), 0 24px 60px rgba(0, 0, 0, 0.85);
+    }
+    .spec-round-vf video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-pink-500/40">
@@ -1307,17 +1413,61 @@
     </div>
   </div>
 
+  <!-- ROUND VIEWFINDER MODAL: SPEC CHANGE (EMBLEM / SPEC TAG) -->
+  <div id="specChangeModal" class="spec-modal-backdrop hidden">
+    <button type="button" onclick="closeSpecChangeModal()" aria-label="Close spec scanner" class="absolute top-5 right-5 w-10 h-10 rounded-full glass-strong flex items-center justify-center text-white hover:bg-white/20 cursor-pointer">
+      <i data-lucide="x" class="w-5 h-5"></i>
+    </button>
+    <div class="text-center mb-5">
+      <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300">Spec Change</p>
+      <h3 class="text-lg font-extrabold text-white mt-0.5">Capture emblem or spec tag</h3>
+    </div>
+    <div class="spec-round-vf">
+      <video id="specVfVideo" autoplay playsinline muted></video>
+      <div id="specScanningOverlay" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center text-center p-4">
+        <div class="w-10 h-10 rounded-full border-2 border-white/20 border-t-cyan-300 spin-slow mb-2"></div>
+        <div class="text-xs font-bold text-white">Reading spec...</div>
+      </div>
+    </div>
+    <button id="specCaptureBtn" type="button" onclick="captureSpecChange()" aria-label="Capture spec tag" class="spot-shutter-unified mt-7">
+      <span class="spot-shutter-core"></span>
+    </button>
+  </div>
+
   <!-- MODAL: CAR RESULT / DETAIL -->
   <div id="modal-car" class="modal-backdrop" onclick="if(event.target===this) closeModal('modal-car')">
     <div id="modal-car-card" class="modal-card max-w-md glass-strong rounded-3xl overflow-hidden border">
-      <div class="relative aspect-[4/3] w-full bg-black">
-        <img id="modalCarImg" src="" alt="" class="w-full h-full object-cover" />
+      <div id="modalImgStage" class="relative aspect-[4/3] w-full bg-black overflow-hidden touch-pan-x">
+        <img id="modalCarImg" src="" alt="" class="w-full h-full object-cover transition-opacity duration-200" />
         <video id="modalCarLiveVideo" muted playsinline class="hidden lp-video-fx absolute inset-0 w-full h-full object-cover pointer-events-none"></video>
         <button id="modalLiveReplayBtn" type="button" onclick="replayModalLivePhoto()" aria-label="Play Live Photo" title="Play Live Photo" class="hidden lp-modal-icon-btn"></button>
-        <div class="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent"></div>
-        <button onclick="closeModal('modal-car')" class="absolute top-3 right-3 w-8 h-8 rounded-full glass-strong flex items-center justify-center hover:bg-white/20 cursor-pointer">
+        <div class="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent pointer-events-none"></div>
+
+        <!-- Vertical Dotted Carousel (appears when car has 2..5 photos) -->
+        <div id="modalVerticalDots" class="vertical-carousel-dots hidden" onclick="event.stopPropagation()"></div>
+
+        <!-- Top-Right 3-Dot Menu Button (view mode) / Close X (register mode) -->
+        <button id="modalMenuBtn" type="button" onclick="toggleCarMenuDropdown(event)" aria-label="More options" class="absolute top-3 right-3 z-20 w-8 h-8 rounded-full glass-strong flex items-center justify-center hover:bg-white/20 cursor-pointer">
+          <i data-lucide="more-vertical" class="w-4 h-4"></i>
+        </button>
+        <button id="modalCloseXBtn" type="button" onclick="closeModal('modal-car')" aria-label="Close" class="hidden absolute top-3 right-3 z-20 w-8 h-8 rounded-full glass-strong flex items-center justify-center hover:bg-white/20 cursor-pointer">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
+
+        <!-- 3-Dot Dropdown Menu -->
+        <div id="carMenuDropdown" class="car-menu-dropdown hidden" onclick="event.stopPropagation()">
+          <button type="button" class="car-menu-item" onclick="openSpecChangeModal()">
+            <span class="flex items-center gap-2"><i data-lucide="scan-line" class="w-3.5 h-3.5 text-cyan-300"></i>Spec change</span>
+          </button>
+          <button id="menuAddPhotoBtn" type="button" class="car-menu-item" onclick="triggerAddCarPhoto()">
+            <span class="flex items-center gap-2"><i data-lucide="image-plus" class="w-3.5 h-3.5 text-pink-300"></i>Add photos</span>
+            <span id="menuPhotoCount" class="text-[10px] text-slate-400 font-semibold">1/5</span>
+          </button>
+          <button type="button" class="car-menu-item danger" onclick="removeCurrentModalCar()">
+            <span class="flex items-center gap-2"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i>Remove</span>
+          </button>
+        </div>
+        <input id="extraCarPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleAddCarPhotoFile(event)" />
         <div id="modalCarRarityBadge" class="absolute top-3 left-3 right-12 flex flex-wrap items-center gap-1.5"></div>
         <div class="absolute bottom-3 left-4 right-4">
           <p id="modalCarTag" class="text-[11px] font-bold uppercase tracking-widest text-cyan-300"></p>
@@ -1905,7 +2055,7 @@
     }
     function closeModal(id) {
       document.getElementById(id).classList.remove('open');
-      if (id === 'modal-car') { stopEngineRev(); stopModalLiveVideo(); if (currentPage === 'spot') ensureSpotCameraAlive(); }
+      if (id === 'modal-car') { hideCarMenuDropdown(); stopEngineRev(); stopModalLiveVideo(); if (currentPage === 'spot') ensureSpotCameraAlive(); }
     }
 
     /* NAVIGATION */
@@ -2053,6 +2203,7 @@
       const r = RARITIES[car.rarity] || RARITIES.common;
       document.getElementById('modal-car-card').className = `modal-card max-w-md glass-strong rounded-3xl overflow-hidden border ${r.cardClass}`;
       document.getElementById('modalCarImg').src = car.image;
+      setupModalPhotosAndMenu(car, mode);
       loadModalLiveVideo(car, mode);
       const modalKey = mode === 'register' ? '__pending__' : (car.uid || '');
       document.getElementById('modal-car').dataset.uid = modalKey;
@@ -2138,10 +2289,7 @@
             <i data-lucide="plus-circle" class="w-4 h-4"></i>Register in Garage
           </button>
           <button onclick="closeModal('modal-car')" class="glass-pill hover:bg-white/10 px-4 py-3 rounded-2xl text-sm font-semibold cursor-pointer">Discard</button>`
-        : `<button onclick="closeModal('modal-car')" class="flex-1 glass-pill hover:bg-white/10 py-2.5 rounded-2xl text-xs font-bold cursor-pointer">Done</button>
-          <button onclick="removeCarFromGarage('${car.uid}')" class="glass-pill hover:bg-rose-500/20 text-rose-200 px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
-            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>Remove
-          </button>`;
+        : `<button onclick="closeModal('modal-car')" class="w-full glass-pill hover:bg-white/10 py-3 rounded-2xl text-sm font-bold cursor-pointer">Done</button>`;
       openModal('modal-car');
     }
 
@@ -2190,6 +2338,267 @@
       renderProfile();
       renderGarage();
       showToast('Garage cleared.', 'bg-slate-400');
+    }
+
+    /* 3-DOT MENU, SPEC CHANGE ROUND VIEWFINDER, VERIFIED EXTRA PHOTOS & VERTICAL CAROUSEL (v22.5) */
+    const MAX_CAR_PHOTOS = 5;
+    let currentModalPhotos = [];
+    let currentModalPhotoIdx = 0;
+    let specVfStream = null;
+    let specScanning = false;
+    let vSwipeStartY = null;
+
+    function getAllPhotosForCar(car) {
+      if (!car) return [];
+      const arr = [];
+      if (car.image) arr.push(car.image);
+      if (Array.isArray(car.extraImages)) {
+        for (const img of car.extraImages) {
+          if (img && arr.length < MAX_CAR_PHOTOS) arr.push(img);
+        }
+      }
+      return arr;
+    }
+
+    function toggleCarMenuDropdown(e) {
+      if (e) e.stopPropagation();
+      const dd = document.getElementById('carMenuDropdown');
+      if (dd) dd.classList.toggle('hidden');
+    }
+
+    function hideCarMenuDropdown() {
+      const dd = document.getElementById('carMenuDropdown');
+      if (dd) dd.classList.add('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#carMenuDropdown') && !e.target.closest('#modalMenuBtn')) {
+        hideCarMenuDropdown();
+      }
+    });
+
+    function setupModalPhotosAndMenu(car, mode) {
+      hideCarMenuDropdown();
+      const menuBtn = document.getElementById('modalMenuBtn');
+      const closeXBtn = document.getElementById('modalCloseXBtn');
+      if (mode === 'register') {
+        if (menuBtn) menuBtn.classList.add('hidden');
+        if (closeXBtn) closeXBtn.classList.remove('hidden');
+      } else {
+        if (menuBtn) menuBtn.classList.remove('hidden');
+        if (closeXBtn) closeXBtn.classList.add('hidden');
+      }
+
+      currentModalPhotos = getAllPhotosForCar(car);
+      currentModalPhotoIdx = 0;
+      const countEl = document.getElementById('menuPhotoCount');
+      const addBtn = document.getElementById('menuAddPhotoBtn');
+      if (countEl) countEl.textContent = `${currentModalPhotos.length}/${MAX_CAR_PHOTOS}`;
+      if (addBtn) addBtn.disabled = currentModalPhotos.length >= MAX_CAR_PHOTOS;
+      renderVerticalCarouselDots();
+      bindVerticalCarouselSwipe();
+    }
+
+    function renderVerticalCarouselDots() {
+      const wrap = document.getElementById('modalVerticalDots');
+      if (!wrap) return;
+      if (currentModalPhotos.length <= 1) {
+        wrap.classList.add('hidden');
+        wrap.innerHTML = '';
+        return;
+      }
+      wrap.classList.remove('hidden');
+      wrap.innerHTML = currentModalPhotos.map((_, idx) =>
+        `<button type="button" class="v-dot-btn ${idx === currentModalPhotoIdx ? 'active' : ''}" onclick="showModalPhotoAt(${idx})" aria-label="Photo ${idx + 1}"></button>`
+      ).join('');
+    }
+
+    function showModalPhotoAt(idx) {
+      if (!currentModalPhotos.length) return;
+      const next = (idx + currentModalPhotos.length) % currentModalPhotos.length;
+      currentModalPhotoIdx = next;
+      const img = document.getElementById('modalCarImg');
+      const vid = document.getElementById('modalCarLiveVideo');
+      if (img) img.src = currentModalPhotos[next];
+      // Hide Live Photo video overlay when viewing extra photos
+      if (vid && next !== 0) {
+        try { vid.pause(); } catch (e) {}
+        vid.classList.add('hidden');
+        vid.classList.remove('is-playing', 'is-blurring-out');
+      }
+      renderVerticalCarouselDots();
+    }
+
+    function bindVerticalCarouselSwipe() {
+      const stage = document.getElementById('modalImgStage');
+      if (!stage || stage.dataset.vswipe === '1') return;
+      stage.dataset.vswipe = '1';
+      stage.addEventListener('touchstart', (e) => {
+        if (currentModalPhotos.length <= 1 || e.touches.length !== 1) return;
+        vSwipeStartY = e.touches[0].clientY;
+      }, { passive: true });
+      stage.addEventListener('touchend', (e) => {
+        if (vSwipeStartY === null || currentModalPhotos.length <= 1) return;
+        const endY = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : vSwipeStartY;
+        const dy = vSwipeStartY - endY;
+        vSwipeStartY = null;
+        if (Math.abs(dy) >= 34) {
+          showModalPhotoAt(dy > 0 ? currentModalPhotoIdx + 1 : currentModalPhotoIdx - 1);
+        }
+      }, { passive: true });
+    }
+
+    function removeCurrentModalCar() {
+      hideCarMenuDropdown();
+      const uid = document.getElementById('modal-car')?.dataset?.uid;
+      if (uid && uid !== '__pending__') removeCarFromGarage(uid);
+    }
+
+    function triggerAddCarPhoto() {
+      hideCarMenuDropdown();
+      const uid = document.getElementById('modal-car')?.dataset?.uid;
+      const car = state.garage.find(c => c.uid === uid);
+      if (!car) return;
+      if (getAllPhotosForCar(car).length >= MAX_CAR_PHOTOS) {
+        showToast(`Maximum ${MAX_CAR_PHOTOS} photos reached for this car.`, 'bg-amber-400');
+        return;
+      }
+      const inp = document.getElementById('extraCarPhotoInput');
+      if (inp) { inp.value = ''; inp.click(); }
+    }
+
+    async function handleAddCarPhotoFile(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const uid = document.getElementById('modal-car')?.dataset?.uid;
+      const car = state.garage.find(c => c.uid === uid);
+      if (!car) return;
+      if (getAllPhotosForCar(car).length >= MAX_CAR_PHOTOS) {
+        showToast(`Maximum ${MAX_CAR_PHOTOS} photos reached.`, 'bg-amber-400');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const dataUrl = ev.target.result;
+        showToast('Verifying photo matches this car...', 'bg-cyan-400');
+        try {
+          const mimeMatch = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
+          const res = await fetch('/api/verify-car-photo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              imageBase64: dataUrl,
+              mimeType: mimeMatch ? mimeMatch[1] : 'image/jpeg',
+              currentCar: { name: car.name, year: car.year, trim: car.trim }
+            })
+          });
+          const payload = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(payload.error || 'Could not verify photo.');
+          if (!payload.match) {
+            showToast(payload.reason || 'That photo does not appear to be this car.', 'bg-rose-400');
+            return;
+          }
+          if (!Array.isArray(car.extraImages)) car.extraImages = [];
+          car.extraImages.push(dataUrl);
+          saveState();
+          setupModalPhotosAndMenu(car, 'view');
+          showModalPhotoAt(currentModalPhotos.length - 1);
+          showToast('Photo added!', 'bg-emerald-400');
+        } catch (err) {
+          showToast(err.message || 'Verification failed. Try again.', 'bg-rose-400');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function openSpecChangeModal() {
+      hideCarMenuDropdown();
+      const modal = document.getElementById('specChangeModal');
+      const vid = document.getElementById('specVfVideo');
+      const ov = document.getElementById('specScanningOverlay');
+      if (ov) ov.classList.add('hidden');
+      if (modal) modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+      try {
+        specVfStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        if (vid) {
+          vid.srcObject = specVfStream;
+          vid.play().catch(() => {});
+        }
+      } catch (err) {
+        closeSpecChangeModal();
+        showToast('Allow camera access to scan a badge or spec tag.', 'bg-amber-400');
+      }
+    }
+
+    function closeSpecChangeModal() {
+      specScanning = false;
+      if (specVfStream) {
+        specVfStream.getTracks().forEach(t => t.stop());
+        specVfStream = null;
+      }
+      const vid = document.getElementById('specVfVideo');
+      if (vid) vid.srcObject = null;
+      const modal = document.getElementById('specChangeModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function captureSpecChange() {
+      if (specScanning || !specVfStream) return;
+      const uid = document.getElementById('modal-car')?.dataset?.uid;
+      const car = state.garage.find(c => c.uid === uid);
+      if (!car) return;
+
+      const vid = document.getElementById('specVfVideo');
+      const ov = document.getElementById('specScanningOverlay');
+      specScanning = true;
+      if (ov) ov.classList.remove('hidden');
+
+      try {
+        const dataUrl = capturePosterFromVideo(vid);
+        const mimeMatch = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
+        const res = await fetch('/api/spec-change', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            imageBase64: dataUrl,
+            mimeType: mimeMatch ? mimeMatch[1] : 'image/jpeg',
+            currentCar: {
+              name: car.name,
+              year: car.year,
+              trim: car.trim,
+              hp: car.hp,
+              accel: car.accel,
+              priceUSD: car.priceUSD,
+              rarity: car.rarity,
+              rarityNote: car.rarityNote,
+              theftRisk: car.theftRisk,
+              theftMethod: car.theftMethod,
+              description: car.description
+            }
+          })
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok || !payload.patch) {
+          throw new Error(payload.error || 'Could not read spec badge.');
+        }
+
+        // Apply updated spec fields while preserving photos, Live Photo, and spot metadata
+        Object.assign(car, payload.patch);
+        delete car.manualSoundOverride;
+        car.engineSound = guessEngineSound(car);
+        saveState();
+        renderGarage();
+        renderProfile();
+        closeSpecChangeModal();
+        populateCarModal(car, 'view');
+        showToast(payload.note || 'Specs updated!', 'bg-emerald-400');
+      } catch (err) {
+        if (ov) ov.classList.add('hidden');
+        specScanning = false;
+        showToast(err.message || 'Spec scan failed. Try a clearer close-up.', 'bg-rose-400');
+      }
     }
 
     /* LIVE PHOTO (5S): INDEXEDDB STORAGE + IN-APP AUTO-STOP RECORDER */

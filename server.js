@@ -263,6 +263,138 @@ app.post('/api/identify', async (req, res) => {
 });
 
 
+
+// Spec Change via Emblem / Badge / Spec Tag Close-Up
+app.post('/api/spec-change', async (req, res) => {
+  const { imageBase64, mimeType, currentCar } = req.body || {};
+  if (!imageBase64) return res.status(400).json({ error: 'Missing imageBase64' });
+  if (!GEMINI_API_KEY) return res.status(503).json({ error: 'GEMINI_API_KEY is not configured.' });
+
+  const carInfo = currentCar || {};
+  const prompt = [
+    'You are WAiNK Spec Verifier, an automotive emblem, badge, engine bay plaque, and spec-tag expert.',
+    `The user previously spotted this car: ${carInfo.year || ''} ${carInfo.name || 'Unknown'} (${carInfo.trim || 'Base'}).`,
+    'Inspect this close-up photo of an emblem, badge, trim tag, window sticker, engine plaque, or interior detail.',
+    'Update the car specifications based strictly on what the badge/tag/emblem reveals (e.g. GT, Cobra, Mach 1, M Competition, AMG 63 S, GT 53, RS, Turbo S, Performance, Manual, etc.).',
+    'If the image is unreadable or does not show a badge/spec tag, still return your best JSON with updated:false and explain why in note.',
+    'Return ONLY raw valid JSON (no markdown fences) with these exact fields:',
+    '{ "updated": true, "note": "short reason", "name": "Make Model", "year": "YYYY", "trim": "Exact Trim / Engine", "hp": 300, "hpLabel": "300 HP", "accel": 5.2, "priceUSD": 45000, "rarity": "common|uncommon|rare|epic|legendary|collectors", "rarityNote": "short label", "theftRisk": 3, "theftMethod": "hotwire|key_clone|car_hacking", "description": "1-2 sentence accurate bio including engine layout", "engineSound": "v8_muscle|v8_super|v8_turbo|v8_euro|v10|v12|flat6|i6_turbo|i6|v6_super|v6_turbo|v6|i4_turbo|i4|rotary|ev|commuter" }'
+  ].join('\n');
+
+  try {
+    const cleanBase64 = imageBase64.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
+    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+    const response = await fetch(apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{
+          parts: [
+            { text: prompt },
+            { inline_data: { mime_type: mimeType || 'image/jpeg', data: cleanBase64 } }
+          ]
+        }],
+        generationConfig: { temperature: 0.15, response_mime_type: 'application/json' }
+      })
+    });
+
+    if (!response.ok) {
+      const errText = await response.text().catch(() => '');
+      return res.status(response.status).json({ error: `AI Vision error: ${errText.slice(0, 200)}` });
+    }
+    const data = await response.json();
+    const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const cleaned = raw.replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
+    const parsed = JSON.parse(cleaned);
+
+    const validRarities = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'collectors'];
+    let rarity = validRarities.includes(parsed.rarity) ? parsed.rarity : (carInfo.rarity || 'common');
+    const yearStr = String(parsed.year || carInfo.year || '');
+    const yearNum = parseInt(yearStr.slice(0, 4), 10);
+    if (!Number.isNaN(yearNum) && (new Date().getFullYear() - yearNum) >= 30) {
+      rarity = 'collectors';
+    }
+    const hp = Math.max(30, Number(parsed.hp) || Number(carInfo.hp) || 150);
+    const priceUSD = Math.max(0, Number(parsed.priceUSD) || Number(carInfo.priceUSD) || 15000);
+    const priceSAR = Math.round(priceUSD * 3.75);
+    const validMethods = ['hotwire', 'key_clone', 'car_hacking'];
+    const theftMethod = validMethods.includes(parsed.theftMethod) ? parsed.theftMethod : (carInfo.theftMethod || 'key_clone');
+
+    return res.json({
+      updated: parsed.updated !== false,
+      note: String(parsed.note || 'Specs updated from badge/tag.'),
+      patch: {
+        name: String(parsed.name || carInfo.name || 'Unknown Vehicle'),
+        year: yearStr || '2020',
+        trim: String(parsed.trim || carInfo.trim || 'Updated Spec'),
+        hp,
+        hpLabel: String(parsed.hpLabel || `${hp} HP`),
+        accel: Math.max(1.5, Number(parsed.accel) || Number(carInfo.accel) || 7.0),
+        priceUSD,
+        priceSAR,
+        rarity,
+        rarityNote: String(parsed.rarityNote || carInfo.rarityNote || 'Spec Verified'),
+        theftRisk: Math.min(5, Math.max(1, Math.round(Number(parsed.theftRisk) || Number(carInfo.theftRisk) || 2))),
+        theftMethod,
+        description: String(parsed.description || carInfo.description || ''),
+        engineSound: String(parsed.engineSound || '')
+      }
+    });
+  } catch (err) {
+    console.error('Spec change error:', err);
+    return res.status(500).json({ error: 'Could not read badge or spec tag. Try a closer, clearer shot.' });
+  }
+});
+
+// Verify Extra Uploaded Car Photo Matches the Existing Car
+app.post('/api/verify-car-photo', async (req, res) => {
+  const { imageBase64, mimeType, currentCar } = req.body || {};
+  if (!imageBase64) return res.status(400).json({ error: 'Missing imageBase64' });
+  if (!GEMINI_API_KEY) return res.status(503).json({ error: 'GEMINI_API_KEY is not configured.' });
+
+  const carInfo = currentCar || {};
+  const prompt = [
+    `The user is adding an extra photo to their Garage card for: ${carInfo.year || ''} ${carInfo.name || 'Unknown'} (${carInfo.trim || ''}).`,
+    'Check if this photo reasonably shows the SAME car model/generation (front, rear, side, rolling shot, night shot, wheel, interior, emblem, or engine bay are all valid).',
+    'Reject only if it clearly shows a DIFFERENT car model or is not a car photo at all.',
+    'Return ONLY raw JSON (no markdown fences): { "match": true, "reason": "short 1-line explanation" }'
+  ].join('\n');
+
+  try {
+    const cleanBase64 = imageBase64.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
+    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+    const response = await fetch(apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{
+          parts: [
+            { text: prompt },
+            { inline_data: { mime_type: mimeType || 'image/jpeg', data: cleanBase64 } }
+          ]
+        }],
+        generationConfig: { temperature: 0.1, response_mime_type: 'application/json' }
+      })
+    });
+
+    if (!response.ok) {
+      const errText = await response.text().catch(() => '');
+      return res.status(response.status).json({ error: `AI Vision error: ${errText.slice(0, 200)}` });
+    }
+    const data = await response.json();
+    const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const cleaned = raw.replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
+    const parsed = JSON.parse(cleaned);
+    return res.json({
+      match: Boolean(parsed.match),
+      reason: String(parsed.reason || (parsed.match ? 'Photo verified!' : 'Does not match this car.'))
+    });
+  } catch (err) {
+    console.error('Verify photo error:', err);
+    return res.status(500).json({ error: 'Could not verify photo right now.' });
+  }
+});
+
 // SPA fallback
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
