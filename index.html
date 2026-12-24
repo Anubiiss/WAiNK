@@ -1780,6 +1780,92 @@
     } catch (e) {}
     state.garage = loadGarageForUser(state.user).map(applyCustomCarRules);
 
+    /* INDEXEDDB GARAGE STORAGE (avoids 5MB localStorage QuotaExceededError silently dropping cars!) */
+    const GARAGE_DB_NAME = 'waink_garage_db_v1';
+    const GARAGE_STORE = 'garages';
+
+    function openGarageDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+        const req = indexedDB.open(GARAGE_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(GARAGE_STORE)) db.createObjectStore(GARAGE_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbSaveGarage(key, garageArr) {
+      const db = await openGarageDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(GARAGE_STORE, 'readwrite');
+        tx.objectStore(GARAGE_STORE).put(garageArr, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function idbLoadGarage(key) {
+      const db = await openGarageDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(GARAGE_STORE, 'readonly');
+        const req = tx.objectStore(GARAGE_STORE).get(key);
+        req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function hydrateGarageFromIndexedDB() {
+      if (!state.user || !state.user.email) return;
+      const key = garageKeyFor(state.user.email);
+      try {
+        const idbCars = await idbLoadGarage(key);
+        if (idbCars && idbCars.length > 0) {
+          // If IndexedDB has more (or newer) cars than localStorage fallback, prefer IndexedDB
+          if (idbCars.length >= state.garage.length) {
+            state.garage = idbCars.map(applyCustomCarRules);
+            renderGarage();
+            renderProfile();
+          } else {
+            // Sync localStorage cars into IndexedDB
+            await idbSaveGarage(key, state.garage);
+          }
+        } else if (state.garage.length > 0) {
+          // One-time seamless migration from localStorage -> IndexedDB
+          await idbSaveGarage(key, state.garage);
+        }
+      } catch (e) {}
+    }
+
+    function compressDataUrl(dataUrl, maxDim = 960, quality = 0.78) {
+      return new Promise((resolve) => {
+        if (!dataUrl || !dataUrl.startsWith('data:image/')) return resolve(dataUrl);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (!w || !h) return resolve(dataUrl);
+            if (w > maxDim || h > maxDim) {
+              const s = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * s);
+              h = Math.round(h * s);
+            }
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL('image/jpeg', quality));
+          } catch (err) {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
     function saveState() {
       try {
         localStorage.setItem(SESSION_KEY, JSON.stringify({
@@ -1787,10 +1873,21 @@
           currency: state.currency,
           engineSounds: state.engineSounds
         }));
-        if (state.user && state.user.email) {
-          localStorage.setItem(garageKeyFor(state.user.email), JSON.stringify(state.garage));
-        }
       } catch (e) {}
+      if (state.user && state.user.email) {
+        const key = garageKeyFor(state.user.email);
+        // Primary storage: IndexedDB (hundreds of MB, never drops cars!)
+        idbSaveGarage(key, state.garage).catch((err) => {
+          console.error('IndexedDB save failed:', err);
+          showToast('Storage save warning — please export a backup.', 'bg-amber-400');
+        });
+        // Best-effort secondary mirror to localStorage (ignore quota error if garage > 5MB)
+        try {
+          localStorage.setItem(key, JSON.stringify(state.garage));
+        } catch (e) {
+          // Silently skip mirror when over 5MB; IndexedDB holds the full garage safely
+        }
+      }
     }
 
     let runtimeConfig = { googleClientId: null, aiEnabled: false, model: null };
@@ -2187,7 +2284,7 @@
       showToast(currentGlassTheme === 'real' ? 'Real Glass theme enabled' : 'Frosted Glass theme enabled', 'bg-cyan-300');
     }
 
-    document.addEventListener('DOMContentLoaded', applyGlassTheme);
+    document.addEventListener('DOMContentLoaded', () => { applyGlassTheme(); hydrateGarageFromIndexedDB(); });
 
     function toggleEngineSounds() {
       state.engineSounds = !state.engineSounds;
@@ -2466,6 +2563,7 @@
       state.garage.unshift(entry);
       saveState();
       pendingSpotCar = null;
+      state.rarityFilter = 'all';
       closeModal('modal-car');
       showToast(`${entry.name} added to your Garage!`, 'bg-emerald-400');
       switchPage('garage');
@@ -2648,7 +2746,8 @@
             return;
           }
           if (!Array.isArray(car.extraImages)) car.extraImages = [];
-          car.extraImages.push(dataUrl);
+          const compactExtra = await compressDataUrl(dataUrl, 960, 0.78);
+          car.extraImages.push(compactExtra);
           saveState();
           setupModalPhotosAndMenu(car, 'view');
           showModalPhotoAt(currentModalPhotos.length - 1);
@@ -2966,7 +3065,7 @@
       canvas.width = Math.min(vw, 1080);
       canvas.height = Math.round(vh * (canvas.width / vw));
       canvas.getContext('2d').drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-      return canvas.toDataURL('image/jpeg', 0.85);
+      return canvas.toDataURL('image/jpeg', 0.78);
     }
 
     function resetLiveRecorderUI() {
@@ -3421,7 +3520,7 @@
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = ev => { pendingLiveBlob = null; analyzeImageWithAI(ev.target.result); };
+      reader.onload = async ev => { pendingLiveBlob = null; const compact = await compressDataUrl(ev.target.result, 1024, 0.80); analyzeImageWithAI(compact); };
       reader.readAsDataURL(file);
       e.target.value = '';
     }
