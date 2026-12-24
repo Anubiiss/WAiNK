@@ -315,9 +315,13 @@
     .nav-btn:hover { color: #ffffff; }
     .nav-btn.active {
       color: #ffffff;
-      background: linear-gradient(135deg, rgba(236, 72, 153, 0.45), rgba(124, 58, 237, 0.45));
-      background: linear-gradient(135deg in oklch, rgba(236, 72, 153, 0.45), rgba(124, 58, 237, 0.45));
-      box-shadow: 0 4px 20px rgba(236, 72, 153, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.48),
+        inset 0 0 14px rgba(255, 255, 255, 0.18),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.10),
+        0 6px 20px rgba(0, 0, 0, 0.32);
     }
 
     /* Motion Blinking Red Dot */
@@ -1065,6 +1069,111 @@
       height: 100%;
       object-fit: cover;
     }
+
+    /* Real Glass Theme (crystal-clear specular pane glass vs default Frosted) */
+    body.theme-real-glass .glass {
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.10) 0%,
+        rgba(255, 255, 255, 0.025) 42%,
+        rgba(255, 255, 255, 0.05) 100%
+      );
+      backdrop-filter: blur(8px) saturate(185%) brightness(1.06) contrast(1.05);
+      -webkit-backdrop-filter: blur(8px) saturate(185%) brightness(1.06) contrast(1.05);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.50),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.14),
+        inset 1px 0 0 rgba(255, 255, 255, 0.20),
+        inset -1px 0 0 rgba(255, 255, 255, 0.08),
+        0 18px 46px rgba(0, 0, 0, 0.55);
+    }
+    body.theme-real-glass .glass-strong {
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.13) 0%,
+        rgba(12, 14, 22, 0.36) 48%,
+        rgba(255, 255, 255, 0.06) 100%
+      );
+      backdrop-filter: blur(10px) saturate(195%) brightness(1.07) contrast(1.06);
+      -webkit-backdrop-filter: blur(10px) saturate(195%) brightness(1.07) contrast(1.06);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.58),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.16),
+        inset 1px 0 0 rgba(255, 255, 255, 0.22),
+        0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    body.theme-real-glass .glass-pill {
+      background: linear-gradient(
+        160deg,
+        rgba(255, 255, 255, 0.12) 0%,
+        rgba(255, 255, 255, 0.03) 60%,
+        rgba(255, 255, 255, 0.07) 100%
+      );
+      backdrop-filter: blur(6px) saturate(185%) brightness(1.05);
+      -webkit-backdrop-filter: blur(6px) saturate(185%) brightness(1.05);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.45),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.10),
+        0 8px 24px rgba(0, 0, 0, 0.32);
+    }
+    body.theme-real-glass .spot-upload-pill,
+    body.theme-real-glass .spot-shutter-unified,
+    body.theme-real-glass .car-menu-dropdown {
+      background: linear-gradient(
+        155deg,
+        rgba(255, 255, 255, 0.15) 0%,
+        rgba(255, 255, 255, 0.03) 50%,
+        rgba(255, 255, 255, 0.08) 100%
+      );
+      backdrop-filter: blur(7px) saturate(190%) brightness(1.07);
+      -webkit-backdrop-filter: blur(7px) saturate(190%) brightness(1.07);
+      border-color: rgba(255, 255, 255, 0.38);
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.56),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.14),
+        0 12px 30px rgba(0, 0, 0, 0.42);
+    }
+
+    /* Embossed Glass Buttons (inner white shadow replacing loud gradients) */
+    .embossed-glass-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.48),
+        inset 0 0 14px rgba(255, 255, 255, 0.18),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.10),
+        0 8px 24px rgba(0, 0, 0, 0.38);
+      transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.14s ease, border-color 0.18s ease;
+    }
+    .embossed-glass-btn:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.34);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.62),
+        inset 0 0 18px rgba(255, 255, 255, 0.24),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.14),
+        0 10px 28px rgba(0, 0, 0, 0.42);
+    }
+    .embossed-glass-btn:active {
+      transform: scale(0.97);
+    }
+    body.theme-real-glass .embossed-glass-btn {
+      background: rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(7px) saturate(185%) brightness(1.06);
+      -webkit-backdrop-filter: blur(7px) saturate(185%) brightness(1.06);
+      border-color: rgba(255, 255, 255, 0.32);
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.58),
+        inset 0 0 16px rgba(255, 255, 255, 0.20),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.14),
+        0 10px 28px rgba(0, 0, 0, 0.36);
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-pink-500/40">
@@ -1126,7 +1235,7 @@
                 <div class="text-[10px] uppercase tracking-wider text-slate-400">Garage Value</div>
                 <div id="totalValueDisplay" class="text-lg font-extrabold tabular text-white">SAR 0</div>
               </div>
-              <button onclick="openShareTop5()" class="rounded-2xl px-4 py-3 font-bold text-xs sm:text-sm bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 hover:brightness-110 transition shadow-lg shadow-pink-500/20 flex items-center gap-2 cursor-pointer">
+              <button onclick="openShareTop5()" class="embossed-glass-btn rounded-2xl px-4 py-3 font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer">
                 <i data-lucide="trophy" class="w-4 h-4"></i>
                 Share Top 5
               </button>
@@ -1324,6 +1433,16 @@
                 <div class="text-[11px] text-slate-400">Auto-play when opening a car</div>
               </div>
               <button id="soundToggleBtn" type="button" onclick="toggleEngineSounds()" class="px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition">AUTO</button>
+            </div>
+            <div class="flex items-center justify-between pt-3 mt-3 border-t border-white/10">
+              <div>
+                <div class="text-xs font-bold text-white">Glass Theme</div>
+                <div class="text-[11px] text-slate-400">Switch between frosted &amp; clear real glass</div>
+              </div>
+              <div class="flex gap-1 bg-white/5 p-1 rounded-xl border border-white/10">
+                <button id="glassFrostedBtn" type="button" onclick="setGlassTheme('frosted')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition">Frosted</button>
+                <button id="glassRealBtn" type="button" onclick="setGlassTheme('real')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition">Real</button>
+              </div>
             </div>
           </div>
 
@@ -1557,7 +1676,7 @@
           <i data-lucide="send" class="w-3.5 h-3.5 text-pink-300"></i>
           Share
         </button>
-        <button onclick="downloadTop5Image()" class="py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-pink-500 to-cyan-500 hover:brightness-110 flex items-center justify-center gap-1.5 cursor-pointer">
+        <button onclick="downloadTop5Image()" class="embossed-glass-btn py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
           PNG
         </button>
@@ -1661,6 +1780,92 @@
     } catch (e) {}
     state.garage = loadGarageForUser(state.user).map(applyCustomCarRules);
 
+    /* INDEXEDDB GARAGE STORAGE (avoids 5MB localStorage QuotaExceededError silently dropping cars!) */
+    const GARAGE_DB_NAME = 'waink_garage_db_v1';
+    const GARAGE_STORE = 'garages';
+
+    function openGarageDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+        const req = indexedDB.open(GARAGE_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(GARAGE_STORE)) db.createObjectStore(GARAGE_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbSaveGarage(key, garageArr) {
+      const db = await openGarageDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(GARAGE_STORE, 'readwrite');
+        tx.objectStore(GARAGE_STORE).put(garageArr, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function idbLoadGarage(key) {
+      const db = await openGarageDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(GARAGE_STORE, 'readonly');
+        const req = tx.objectStore(GARAGE_STORE).get(key);
+        req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function hydrateGarageFromIndexedDB() {
+      if (!state.user || !state.user.email) return;
+      const key = garageKeyFor(state.user.email);
+      try {
+        const idbCars = await idbLoadGarage(key);
+        if (idbCars && idbCars.length > 0) {
+          // If IndexedDB has more (or newer) cars than localStorage fallback, prefer IndexedDB
+          if (idbCars.length >= state.garage.length) {
+            state.garage = idbCars.map(applyCustomCarRules);
+            renderGarage();
+            renderProfile();
+          } else {
+            // Sync localStorage cars into IndexedDB
+            await idbSaveGarage(key, state.garage);
+          }
+        } else if (state.garage.length > 0) {
+          // One-time seamless migration from localStorage -> IndexedDB
+          await idbSaveGarage(key, state.garage);
+        }
+      } catch (e) {}
+    }
+
+    function compressDataUrl(dataUrl, maxDim = 960, quality = 0.78) {
+      return new Promise((resolve) => {
+        if (!dataUrl || !dataUrl.startsWith('data:image/')) return resolve(dataUrl);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (!w || !h) return resolve(dataUrl);
+            if (w > maxDim || h > maxDim) {
+              const s = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * s);
+              h = Math.round(h * s);
+            }
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL('image/jpeg', quality));
+          } catch (err) {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
     function saveState() {
       try {
         localStorage.setItem(SESSION_KEY, JSON.stringify({
@@ -1668,10 +1873,21 @@
           currency: state.currency,
           engineSounds: state.engineSounds
         }));
-        if (state.user && state.user.email) {
-          localStorage.setItem(garageKeyFor(state.user.email), JSON.stringify(state.garage));
-        }
       } catch (e) {}
+      if (state.user && state.user.email) {
+        const key = garageKeyFor(state.user.email);
+        // Primary storage: IndexedDB (hundreds of MB, never drops cars!)
+        idbSaveGarage(key, state.garage).catch((err) => {
+          console.error('IndexedDB save failed:', err);
+          showToast('Storage save warning — please export a backup.', 'bg-amber-400');
+        });
+        // Best-effort secondary mirror to localStorage (ignore quota error if garage > 5MB)
+        try {
+          localStorage.setItem(key, JSON.stringify(state.garage));
+        } catch (e) {
+          // Silently skip mirror when over 5MB; IndexedDB holds the full garage safely
+        }
+      }
     }
 
     let runtimeConfig = { googleClientId: null, aiEnabled: false, model: null };
@@ -2041,6 +2257,35 @@
       });
     }
 
+    /* GLASS THEME TOGGLE (FROSTED <-> REAL CLEAR GLASS) */
+    const GLASS_THEME_KEY = 'waink_glass_theme';
+    let currentGlassTheme = localStorage.getItem(GLASS_THEME_KEY) === 'real' ? 'real' : 'frosted';
+
+    function applyGlassTheme() {
+      document.body.classList.toggle('theme-real-glass', currentGlassTheme === 'real');
+      const fBtn = document.getElementById('glassFrostedBtn');
+      const rBtn = document.getElementById('glassRealBtn');
+      if (fBtn) {
+        fBtn.className = currentGlassTheme === 'frosted'
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-black cursor-pointer transition'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 cursor-pointer transition';
+      }
+      if (rBtn) {
+        rBtn.className = currentGlassTheme === 'real'
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-black cursor-pointer transition'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 cursor-pointer transition';
+      }
+    }
+
+    function setGlassTheme(theme) {
+      currentGlassTheme = theme === 'real' ? 'real' : 'frosted';
+      localStorage.setItem(GLASS_THEME_KEY, currentGlassTheme);
+      applyGlassTheme();
+      showToast(currentGlassTheme === 'real' ? 'Real Glass theme enabled' : 'Frosted Glass theme enabled', 'bg-cyan-300');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => { applyGlassTheme(); hydrateGarageFromIndexedDB(); });
+
     function toggleEngineSounds() {
       state.engineSounds = !state.engineSounds;
       if (!state.engineSounds) stopEngineRev();
@@ -2285,7 +2530,7 @@
 
       const actions = document.getElementById('modalCarActions');
       actions.innerHTML = mode === 'register'
-        ? `<button onclick="registerPendingSpot()" class="flex-1 py-3 rounded-2xl font-bold text-sm bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 hover:brightness-110 flex items-center justify-center gap-2 cursor-pointer">
+        ? `<button onclick="registerPendingSpot()" class="embossed-glass-btn flex-1 py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
             <i data-lucide="plus-circle" class="w-4 h-4"></i>Register in Garage
           </button>
           <button onclick="closeModal('modal-car')" class="glass-pill hover:bg-white/10 px-4 py-3 rounded-2xl text-sm font-semibold cursor-pointer">Discard</button>`
@@ -2318,6 +2563,7 @@
       state.garage.unshift(entry);
       saveState();
       pendingSpotCar = null;
+      state.rarityFilter = 'all';
       closeModal('modal-car');
       showToast(`${entry.name} added to your Garage!`, 'bg-emerald-400');
       switchPage('garage');
@@ -2500,7 +2746,8 @@
             return;
           }
           if (!Array.isArray(car.extraImages)) car.extraImages = [];
-          car.extraImages.push(dataUrl);
+          const compactExtra = await compressDataUrl(dataUrl, 960, 0.78);
+          car.extraImages.push(compactExtra);
           saveState();
           setupModalPhotosAndMenu(car, 'view');
           showModalPhotoAt(currentModalPhotos.length - 1);
@@ -2818,7 +3065,7 @@
       canvas.width = Math.min(vw, 1080);
       canvas.height = Math.round(vh * (canvas.width / vw));
       canvas.getContext('2d').drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-      return canvas.toDataURL('image/jpeg', 0.85);
+      return canvas.toDataURL('image/jpeg', 0.78);
     }
 
     function resetLiveRecorderUI() {
@@ -3273,7 +3520,7 @@
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = ev => { pendingLiveBlob = null; analyzeImageWithAI(ev.target.result); };
+      reader.onload = async ev => { pendingLiveBlob = null; const compact = await compressDataUrl(ev.target.result, 1024, 0.80); analyzeImageWithAI(compact); };
       reader.readAsDataURL(file);
       e.target.value = '';
     }
@@ -3644,6 +3891,7 @@
           ? 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-black cursor-pointer transition'
           : 'px-3 py-1 rounded-lg text-xs font-bold bg-white/10 text-slate-400 cursor-pointer transition';
       }
+      applyGlassTheme();
 
       const count = state.garage.length;
       const score = state.garage.reduce((s, c) => s + (RARITIES[c.rarity]?.score || 0), 0);
