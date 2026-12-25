@@ -1174,6 +1174,178 @@
         inset 0 -1px 0 rgba(255, 255, 255, 0.14),
         0 10px 28px rgba(0, 0, 0, 0.36);
     }
+
+    /* Video Trimmer Modal for Live Photo uploads (v22.10) */
+    .vt-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 85;
+      background: rgba(5, 7, 12, 0.86);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .vt-backdrop.hidden { display: none !important; }
+    .vt-timeline {
+      position: relative;
+      height: 54px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .vt-thumbs {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      pointer-events: none;
+    }
+    .vt-thumbs img {
+      flex: 1 1 0;
+      min-width: 0;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.55;
+    }
+    .vt-dim-left, .vt-dim-right {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(5, 7, 12, 0.72);
+      pointer-events: none;
+    }
+    .vt-window {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-top: 2.5px solid #f472b6;
+      border-bottom: 2.5px solid #f472b6;
+      background: rgba(244, 114, 182, 0.14);
+      cursor: grab;
+      touch-action: none;
+    }
+    .vt-handle {
+      position: absolute;
+      top: -1px;
+      bottom: -1px;
+      width: 18px;
+      background: #f472b6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: ew-resize;
+      touch-action: none;
+      z-index: 3;
+    }
+    .vt-handle-left { left: 0; border-radius: 10px 0 0 10px; }
+    .vt-handle-right { right: 0; border-radius: 0 10px 10px 0; }
+    .vt-handle::after {
+      content: '';
+      width: 3px;
+      height: 20px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.92);
+    }
+    .vt-playhead {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #ffffff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* Photo Lightbox (blurred backdrop + carousel + EXIF date) & Edit Photos Grid Modal (v22.9) */
+    .lightbox-backdrop,
+    .edit-photos-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(5, 7, 12, 0.80);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lightbox-backdrop.hidden,
+    .edit-photos-backdrop.hidden { display: none !important; }
+    .lightbox-img {
+      cursor: pointer;
+      max-width: 100%;
+      max-height: 70dvh;
+      border-radius: 18px;
+      object-fit: contain;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .edit-photos-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .ep-tile {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .ep-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .ep-trash-btn {
+      position: absolute;
+      right: 6px;
+      bottom: 6px;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 12, 18, 0.78);
+      border: 1px solid rgba(244, 63, 94, 0.55);
+      color: #fda4af;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.15s ease;
+    }
+    .ep-trash-btn:active { transform: scale(0.9); }
+    .ep-trash-btn:hover { background: rgba(244, 63, 94, 0.3); }
+    .ep-add-tile {
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px dashed rgba(255, 255, 255, 0.28);
+      color: rgba(255, 255, 255, 0.8);
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .ep-add-tile:hover {
+      background: rgba(255, 255, 255, 0.10);
+      border-color: rgba(255, 255, 255, 0.55);
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-pink-500/40">
@@ -1285,10 +1457,10 @@
         <div class="spot-vf-scrim"></div>
 
         <!-- Frosted Glass Upload Pill in Top-Right Corner -->
-        <label class="spot-upload-pill" onclick="event.stopPropagation()" aria-label="Upload photo" title="Upload">
+        <label class="spot-upload-pill" onclick="event.stopPropagation()" aria-label="Upload photo or video" title="Upload photo or video">
           <i data-lucide="upload" class="w-3.5 h-3.5 text-pink-400"></i>
           <span>Upload</span>
-          <input id="photoUploadInput" type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
+          <input id="photoUploadInput" type="file" accept="image/*,video/*" class="hidden" onchange="handlePhotoUpload(event)" />
         </label>
 
         <!-- Idle Header (fades cleanly when viewfinder clears) -->
@@ -1532,6 +1704,95 @@
     </div>
   </div>
 
+  <!-- FULL-SCREEN PHOTO LIGHTBOX (blurred backdrop + carousel + EXIF date) -->
+  <div id="photoLightboxModal" class="lightbox-backdrop hidden" onclick="if(event.target===this || event.target.id==='lightboxStage') closePhotoLightbox()">
+    <div id="lightboxStage" class="relative w-full max-w-lg flex items-center justify-center">
+      <button id="lbPrevBtn" type="button" onclick="event.stopPropagation(); stepLightbox(-1)" aria-label="Previous photo" class="hidden absolute left-1 z-10 w-9 h-9 rounded-full glass-strong flex items-center justify-center text-white hover:bg-white/20 cursor-pointer">
+        <i data-lucide="chevron-left" class="w-5 h-5"></i>
+      </button>
+      <img id="lightboxImg" src="" alt="Car photo" onclick="onLightboxImgTap(event)" class="lightbox-img" />
+      <button id="lbNextBtn" type="button" onclick="event.stopPropagation(); stepLightbox(1)" aria-label="Next photo" class="hidden absolute right-1 z-10 w-9 h-9 rounded-full glass-strong flex items-center justify-center text-white hover:bg-white/20 cursor-pointer">
+        <i data-lucide="chevron-right" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <div id="lbDots" class="hidden flex items-center gap-2 mt-4"></div>
+    <div id="lbDateText" class="mt-3 text-xs font-semibold text-white/75 tracking-wide"></div>
+  </div>
+
+  <!-- FLOATING EDIT PHOTOS GRID MODAL -->
+  <div id="editPhotosModal" class="edit-photos-backdrop hidden" onclick="if(event.target===this) closeEditPhotosModal()">
+    <div class="w-full max-w-sm glass-strong rounded-3xl p-5 border border-white/15 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-base font-extrabold text-white">Edit Photos</h3>
+          <p id="editPhotosCountSub" class="text-[11px] text-slate-400 mt-0.5">0 / 5 photos</p>
+        </div>
+        <button type="button" onclick="closeEditPhotosModal()" aria-label="Close" class="w-8 h-8 rounded-full glass-pill flex items-center justify-center text-white hover:bg-white/15 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="editPhotosGrid" class="edit-photos-grid"></div>
+      <button type="button" onclick="closeEditPhotosModal()" class="mt-4 w-full glass-pill hover:bg-white/10 py-2.5 rounded-2xl text-xs font-bold text-white cursor-pointer">Done</button>
+    </div>
+  </div>
+
+  <!-- IN-BUILT 5-SECOND VIDEO TRIMMER MODAL (LIVE PHOTO UPLOAD) -->
+  <div id="videoTrimmerModal" class="vt-backdrop hidden" onclick="if(event.target===this) closeVideoTrimmer()">
+    <div class="w-full max-w-sm glass-strong rounded-3xl p-4 border border-white/15 shadow-2xl flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+            <span>Trim Live Photo</span>
+          </h3>
+          <p id="vtSubLabel" class="text-[11px] text-slate-400 mt-0.5">Select up to 5.0 seconds</p>
+        </div>
+        <button type="button" onclick="closeVideoTrimmer()" aria-label="Close video editor" class="w-8 h-8 rounded-full glass-pill flex items-center justify-center text-white hover:bg-white/15 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="relative rounded-2xl overflow-hidden bg-black border border-white/10">
+        <video id="vtPreviewVideo" playsinline class="w-full max-h-[42dvh] object-contain mx-auto block" onclick="toggleVtPlay()"></video>
+        <div id="vtProcessingOverlay" class="hidden absolute inset-0 bg-black/75 backdrop-blur-sm flex flex-col items-center justify-center gap-2 z-10">
+          <div class="w-8 h-8 rounded-full border-2 border-white/25 border-t-pink-400 animate-spin"></div>
+          <p id="vtProcessingText" class="text-xs font-bold text-white">Trimming Live Photo…</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-[11px] font-bold px-0.5">
+        <span id="vtStartLabel" class="text-slate-300 tabular-nums">0.0s</span>
+        <span id="vtLenBadge" class="px-2.5 py-0.5 rounded-full bg-pink-500/20 border border-pink-400/40 text-pink-200 tabular-nums">5.0s / 5.0s</span>
+        <span id="vtEndLabel" class="text-slate-300 tabular-nums">5.0s</span>
+      </div>
+
+      <div id="vtTimeline" class="vt-timeline">
+        <div id="vtThumbs" class="vt-thumbs"></div>
+        <div id="vtDimLeft" class="vt-dim-left" style="left:0;width:0;"></div>
+        <div id="vtDimRight" class="vt-dim-right" style="right:0;width:0;"></div>
+        <div id="vtWindow" class="vt-window" style="left:0;width:100%;">
+          <div id="vtHandleLeft" class="vt-handle vt-handle-left" role="slider" aria-label="Trim start"></div>
+          <div id="vtHandleRight" class="vt-handle vt-handle-right" role="slider" aria-label="Trim end"></div>
+        </div>
+        <div id="vtPlayhead" class="vt-playhead" style="left:0;"></div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <div class="flex items-center gap-2">
+          <button id="vtPlayBtn" type="button" onclick="toggleVtPlay()" aria-label="Play or pause preview" class="w-9 h-9 rounded-full glass-pill flex items-center justify-center text-white hover:bg-white/15 cursor-pointer">
+            <i data-lucide="pause" class="w-4 h-4"></i>
+          </button>
+          <button id="vtMuteBtn" type="button" onclick="toggleVtMute()" aria-label="Mute or unmute audio" class="w-9 h-9 rounded-full glass-pill flex items-center justify-center text-white hover:bg-white/15 cursor-pointer">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="flex items-center gap-2 flex-1 justify-end">
+          <button type="button" onclick="closeVideoTrimmer()" class="px-3.5 py-2.5 rounded-2xl glass-pill text-xs font-bold text-slate-200 hover:bg-white/10 cursor-pointer">Cancel</button>
+          <button id="vtUseBtn" type="button" onclick="confirmVideoTrim()" class="embossed-glass-btn px-4 py-2.5 rounded-2xl text-xs font-extrabold text-white cursor-pointer">Use Live Photo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ROUND VIEWFINDER MODAL: SPEC CHANGE (EMBLEM / SPEC TAG) -->
   <div id="specChangeModal" class="spec-modal-backdrop hidden">
     <button type="button" onclick="closeSpecChangeModal()" aria-label="Close spec scanner" class="absolute top-5 right-5 w-10 h-10 rounded-full glass-strong flex items-center justify-center text-white hover:bg-white/20 cursor-pointer">
@@ -1556,7 +1817,7 @@
   <!-- MODAL: CAR RESULT / DETAIL -->
   <div id="modal-car" class="modal-backdrop" onclick="if(event.target===this) closeModal('modal-car')">
     <div id="modal-car-card" class="modal-card max-w-md glass-strong rounded-3xl overflow-hidden border">
-      <div id="modalImgStage" class="relative aspect-[4/3] w-full bg-black overflow-hidden touch-pan-x">
+      <div id="modalImgStage" onclick="onModalImageClick(event)" class="relative aspect-[4/3] w-full bg-black overflow-hidden touch-pan-x cursor-zoom-in">
         <img id="modalCarImg" src="" alt="" class="w-full h-full object-cover transition-opacity duration-200" />
         <video id="modalCarLiveVideo" muted playsinline class="hidden lp-video-fx absolute inset-0 w-full h-full object-cover pointer-events-none"></video>
         <button id="modalLiveReplayBtn" type="button" onclick="replayModalLivePhoto()" aria-label="Play Live Photo" title="Play Live Photo" class="hidden lp-modal-icon-btn"></button>
@@ -1575,18 +1836,21 @@
 
         <!-- 3-Dot Dropdown Menu -->
         <div id="carMenuDropdown" class="car-menu-dropdown hidden" onclick="event.stopPropagation()">
+          <button type="button" class="car-menu-item" onclick="toggleModalTagEditMode()">
+            <span class="flex items-center gap-2"><i data-lucide="pencil" class="w-3.5 h-3.5 text-amber-300"></i><span id="menuEditTagsLabel">Edit</span></span>
+          </button>
           <button type="button" class="car-menu-item" onclick="openSpecChangeModal()">
             <span class="flex items-center gap-2"><i data-lucide="scan-line" class="w-3.5 h-3.5 text-cyan-300"></i>Spec change</span>
           </button>
-          <button id="menuAddPhotoBtn" type="button" class="car-menu-item" onclick="triggerAddCarPhoto()">
-            <span class="flex items-center gap-2"><i data-lucide="image-plus" class="w-3.5 h-3.5 text-pink-300"></i>Add photos</span>
+          <button id="menuAddPhotoBtn" type="button" class="car-menu-item" onclick="onMenuPhotosAction()">
+            <span class="flex items-center gap-2"><i data-lucide="image-plus" class="w-3.5 h-3.5 text-pink-300"></i><span id="menuPhotosLabel">Add photos</span></span>
             <span id="menuPhotoCount" class="text-[10px] text-slate-400 font-semibold">1/5</span>
           </button>
           <button type="button" class="car-menu-item danger" onclick="removeCurrentModalCar()">
             <span class="flex items-center gap-2"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i>Remove</span>
           </button>
         </div>
-        <input id="extraCarPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleAddCarPhotoFile(event)" />
+        <input id="extraCarPhotoInput" type="file" accept="image/*,video/*" class="hidden" onchange="handleAddCarPhotoFile(event)" />
         <div id="modalCarRarityBadge" class="absolute top-3 left-3 right-12 flex flex-wrap items-center gap-1.5"></div>
         <div class="absolute bottom-3 left-4 right-4">
           <p id="modalCarTag" class="text-[11px] font-bold uppercase tracking-widest text-cyan-300"></p>
@@ -1603,7 +1867,7 @@
           <div id="modalRarityNote" class="text-[11px] font-semibold opacity-90 text-right"></div>
         </div>
 
-        <div id="modalTagControls" class="flex flex-wrap items-center gap-2 mb-4"></div>
+        <div id="modalTagControls" class="hidden flex-wrap items-center gap-2 mb-4"></div>
 
         <div class="grid grid-cols-2 gap-2.5 mb-4">
           <div class="glass-pill rounded-2xl p-3">
@@ -2552,7 +2816,7 @@
         openGoogleSignIn();
         return;
       }
-      const entry = { ...pendingSpotCar, uid: 'spot-' + Date.now(), spottedAt: Date.now() };
+      const entry = { ...pendingSpotCar, uid: 'spot-' + Date.now(), spottedAt: Date.now(), photoDates: [window._pendingUploadExifDate || new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })] }; window._pendingUploadExifDate = null;
       if (pendingLiveBlob) {
         const lpId = 'lp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
         entry.isLivePhoto = true;
@@ -2623,8 +2887,28 @@
       }
     });
 
+    let modalTagEditOpen = false;
+
+    function toggleModalTagEditMode() {
+      hideCarMenuDropdown();
+      modalTagEditOpen = !modalTagEditOpen;
+      const tc = document.getElementById('modalTagControls');
+      const lbl = document.getElementById('menuEditTagsLabel');
+      if (tc) {
+        tc.classList.toggle('hidden', !modalTagEditOpen);
+        tc.classList.toggle('flex', modalTagEditOpen);
+      }
+      if (lbl) lbl.textContent = modalTagEditOpen ? 'Done editing' : 'Edit';
+    }
+
     function setupModalPhotosAndMenu(car, mode) {
       hideCarMenuDropdown();
+      modalTagEditOpen = false;
+      const tc = document.getElementById('modalTagControls');
+      const editLbl = document.getElementById('menuEditTagsLabel');
+      if (tc) { tc.classList.add('hidden'); tc.classList.remove('flex'); }
+      if (editLbl) editLbl.textContent = 'Edit';
+
       const menuBtn = document.getElementById('modalMenuBtn');
       const closeXBtn = document.getElementById('modalCloseXBtn');
       if (mode === 'register') {
@@ -2639,10 +2923,264 @@
       currentModalPhotoIdx = 0;
       const countEl = document.getElementById('menuPhotoCount');
       const addBtn = document.getElementById('menuAddPhotoBtn');
+      const photosLbl = document.getElementById('menuPhotosLabel');
       if (countEl) countEl.textContent = `${currentModalPhotos.length}/${MAX_CAR_PHOTOS}`;
-      if (addBtn) addBtn.disabled = currentModalPhotos.length >= MAX_CAR_PHOTOS;
+      // Switch "Add photos" -> "Edit photos" whenever there are more than 1 photo
+      if (photosLbl) photosLbl.textContent = currentModalPhotos.length > 1 ? 'Edit photos' : 'Add photos';
+      if (addBtn) addBtn.disabled = false;
       renderVerticalCarouselDots();
       bindVerticalCarouselSwipe();
+    }
+
+    function onMenuPhotosAction() {
+      hideCarMenuDropdown();
+      const uid = document.getElementById('modal-car')?.dataset?.uid;
+      const car = state.garage.find(c => c.uid === uid);
+      if (!car) return;
+      if (getAllPhotosForCar(car).length > 1) {
+        openEditPhotosModal();
+      } else {
+        triggerAddCarPhoto();
+      }
+    }
+
+    /* LIGHTWEIGHT ZERO-DEPENDENCY JPEG EXIF DATE PARSER */
+    function formatExifDateString(raw) {
+      if (!raw) return '';
+      // EXIF format: "YYYY:MM:DD HH:MM:SS"
+      const m = /^(\d{4}):(\d{2}):(\d{2})\s+(\d{2}):(\d{2})(?::(\d{2}))?/.exec(String(raw).trim());
+      if (!m) return String(raw);
+      const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] || 0));
+      if (Number.isNaN(dt.getTime())) return String(raw);
+      return dt.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    }
+
+    function readExifDateFromBuffer(arrayBuffer) {
+      try {
+        const view = new DataView(arrayBuffer);
+        if (view.byteLength < 4 || view.getUint16(0, false) !== 0xFFD8) return null;
+        let offset = 2;
+        while (offset < view.byteLength - 4) {
+          const marker = view.getUint16(offset, false);
+          offset += 2;
+          if (marker === 0xFFE1) { // APP1 / EXIF
+            const len = view.getUint16(offset, false);
+            if (view.getUint32(offset + 2, false) !== 0x45786966) { offset += len; continue; } // "Exif"
+            const tiff = offset + 8;
+            const little = view.getUint16(tiff, false) === 0x4949;
+            const getU16 = (o) => view.getUint16(o, little);
+            const getU32 = (o) => view.getUint32(o, little);
+            const ifd0 = tiff + getU32(tiff + 4);
+            const readStr = (pos, count) => {
+              let s = '';
+              for (let i = 0; i < count - 1 && pos + i < view.byteLength; i++) {
+                s += String.fromCharCode(view.getUint8(pos + i));
+              }
+              return s;
+            };
+            const scanIFD = (ifdOffset) => {
+              if (ifdOffset + 2 > view.byteLength) return { date: null, exifOffset: null };
+              const entries = getU16(ifdOffset);
+              let date = null, exifOffset = null;
+              for (let i = 0; i < entries; i++) {
+                const entry = ifdOffset + 2 + i * 12;
+                if (entry + 12 > view.byteLength) break;
+                const tag = getU16(entry);
+                const count = getU32(entry + 4);
+                const valOff = entry + 8;
+                if (tag === 0x9003 || tag === 0x0132) { // DateTimeOriginal or DateTime
+                  const strPos = count > 4 ? tiff + getU32(valOff) : valOff;
+                  const s = readStr(strPos, count);
+                  if (s && (!date || tag === 0x9003)) date = s;
+                } else if (tag === 0x8769) {
+                  exifOffset = tiff + getU32(valOff);
+                }
+              }
+              return { date, exifOffset };
+            };
+            const res0 = scanIFD(ifd0);
+            if (res0.exifOffset) {
+              const resE = scanIFD(res0.exifOffset);
+              if (resE.date) return formatExifDateString(resE.date);
+            }
+            if (res0.date) return formatExifDateString(res0.date);
+            return null;
+          } else if ((marker & 0xFF00) !== 0xFF00) {
+            break;
+          } else {
+            offset += view.getUint16(offset, false);
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function readExifDateFromFile(file) {
+      return new Promise((resolve) => {
+        if (!file) return resolve(null);
+        const r = new FileReader();
+        r.onload = (ev) => resolve(readExifDateFromBuffer(ev.target.result));
+        r.onerror = () => resolve(null);
+        r.readAsArrayBuffer(file.slice(0, 131072)); // First 128 KB holds EXIF header
+      });
+    }
+
+    function getPhotoDateLabel(car, idx) {
+      if (car && Array.isArray(car.photoDates) && car.photoDates[idx]) {
+        return car.photoDates[idx];
+      }
+      if (idx === 0 && car && car.spottedAt) {
+        return new Date(car.spottedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+      }
+      return 'Date unavailable';
+    }
+
+    /* FULL-SCREEN PHOTO LIGHTBOX */
+    let lbIndex = 0;
+    let lbSwipeX = null;
+    let lbDidSwipe = false;
+
+    function onModalImageClick(e) {
+      if (e && (e.target.closest('button') || e.target.closest('label') || e.target.closest('#carMenuDropdown') || e.target.closest('#modalVerticalDots'))) return;
+      if (!currentModalPhotos.length) return;
+      openPhotoLightbox(currentModalPhotoIdx);
+    }
+
+    function onLightboxImgTap(e) {
+      if (e) e.stopPropagation();
+      if (lbDidSwipe) { lbDidSwipe = false; return; }
+      closePhotoLightbox();
+    }
+
+    function openPhotoLightbox(idx = 0) {
+      lbIndex = Math.max(0, Math.min(currentModalPhotos.length - 1, idx));
+      lbDidSwipe = false;
+      renderLightbox();
+      const modal = document.getElementById('photoLightboxModal');
+      if (modal) modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+      const stage = document.getElementById('lightboxStage');
+      if (stage && stage.dataset.lbswipe !== '1') {
+        stage.dataset.lbswipe = '1';
+        stage.addEventListener('touchstart', (ev) => {
+          if (ev.touches.length === 1) {
+            lbSwipeX = ev.touches[0].clientX;
+            lbDidSwipe = false;
+          }
+        }, { passive: true });
+        stage.addEventListener('touchend', (ev) => {
+          if (lbSwipeX === null) return;
+          const endX = ev.changedTouches && ev.changedTouches[0] ? ev.changedTouches[0].clientX : lbSwipeX;
+          const dx = lbSwipeX - endX;
+          lbSwipeX = null;
+          if (currentModalPhotos.length > 1 && Math.abs(dx) >= 36) {
+            lbDidSwipe = true;
+            stepLightbox(dx > 0 ? 1 : -1);
+          }
+        }, { passive: true });
+      }
+    }
+
+    function closePhotoLightbox() {
+      const modal = document.getElementById('photoLightboxModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function stepLightbox(delta) {
+      if (currentModalPhotos.length <= 1) return;
+      lbIndex = (lbIndex + delta + currentModalPhotos.length) % currentModalPhotos.length;
+      renderLightbox();
+    }
+
+    function renderLightbox() {
+      const img = document.getElementById('lightboxImg');
+      const prev = document.getElementById('lbPrevBtn');
+      const next = document.getElementById('lbNextBtn');
+      const dots = document.getElementById('lbDots');
+      const dateEl = document.getElementById('lbDateText');
+      if (img) img.src = currentModalPhotos[lbIndex] || '';
+      const multi = currentModalPhotos.length > 1;
+      if (prev) prev.classList.toggle('hidden', !multi);
+      if (next) next.classList.toggle('hidden', !multi);
+      if (dots) {
+        dots.classList.toggle('hidden', !multi);
+        dots.innerHTML = multi ? currentModalPhotos.map((_, i) =>
+          `<button type="button" onclick="lbIndex=${i};renderLightbox();" class="h-1.5 rounded-full transition-all border-0 cursor-pointer ${i === lbIndex ? 'w-5 bg-white' : 'w-1.5 bg-white/40'}"></button>`
+        ).join('') : '';
+      }
+      const uid = document.getElementById('modal-car')?.dataset?.uid;
+      const car = uid === '__pending__' ? pendingSpotCar : state.garage.find(c => c.uid === uid);
+      if (dateEl) dateEl.textContent = getPhotoDateLabel(car, lbIndex);
+    }
+
+    /* EDIT PHOTOS GRID MODAL */
+    function openEditPhotosModal() {
+      renderEditPhotosGrid();
+      const modal = document.getElementById('editPhotosModal');
+      if (modal) modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeEditPhotosModal() {
+      const modal = document.getElementById('editPhotosModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function renderEditPhotosGrid() {
+      const uid = document.getElementById('modal-car')?.dataset?.uid;
+      const car = state.garage.find(c => c.uid === uid);
+      const grid = document.getElementById('editPhotosGrid');
+      const sub = document.getElementById('editPhotosCountSub');
+      if (!car || !grid) return;
+      const photos = getAllPhotosForCar(car);
+      if (sub) sub.textContent = `${photos.length} / ${MAX_CAR_PHOTOS} photos`;
+      let htmlTiles = photos.map((src, idx) => `
+        <div class="ep-tile">
+          <img src="${src}" alt="Photo ${idx + 1}" />
+          ${photos.length > 1 ? `<button type="button" class="ep-trash-btn" onclick="deleteCarPhotoAt(${idx})" aria-label="Remove photo ${idx + 1}" title="Remove photo"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+        </div>
+      `).join('');
+      if (photos.length < MAX_CAR_PHOTOS) {
+        htmlTiles += `
+          <button type="button" class="ep-add-tile" onclick="triggerAddCarPhoto()" aria-label="Add photo">
+            <i data-lucide="plus" class="w-6 h-6"></i>
+            <span class="text-[10px] font-bold uppercase tracking-wider">Add</span>
+          </button>
+        `;
+      }
+      grid.innerHTML = htmlTiles;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function deleteCarPhotoAt(idx) {
+      const uid = document.getElementById('modal-car')?.dataset?.uid;
+      const car = state.garage.find(c => c.uid === uid);
+      if (!car) return;
+      const photos = getAllPhotosForCar(car);
+      if (photos.length <= 1) {
+        showToast('A car needs at least 1 photo.', 'bg-amber-400');
+        return;
+      }
+      const dates = photos.map((_, i) => (Array.isArray(car.photoDates) && car.photoDates[i]) ? car.photoDates[i] : null);
+      const liveIds = photos.map((_, i) => i === 0 ? (car.livePhotoId || null) : ((Array.isArray(car.extraLivePhotoIds) && car.extraLivePhotoIds[i - 1]) ? car.extraLivePhotoIds[i - 1] : null));
+      const removedLiveId = liveIds[idx];
+      if (removedLiveId && typeof deleteLiveBlob === 'function') deleteLiveBlob(removedLiveId).catch(() => {});
+      photos.splice(idx, 1);
+      dates.splice(idx, 1);
+      liveIds.splice(idx, 1);
+      car.image = photos[0];
+      car.extraImages = photos.slice(1);
+      car.photoDates = dates;
+      car.livePhotoId = liveIds[0] || null;
+      car.extraLivePhotoIds = liveIds.slice(1);
+      car.isLivePhoto = Boolean(car.livePhotoId || car.extraLivePhotoIds.some(Boolean));
+      saveState();
+      renderGarage();
+      setupModalPhotosAndMenu(car, 'view');
+      document.getElementById('modalCarImg').src = car.image;
+      renderEditPhotosGrid();
+      if (photos.length <= 1) closeEditPhotosModal();
+      showToast('Photo removed', 'bg-slate-400');
     }
 
     function renderVerticalCarouselDots() {
@@ -2659,18 +3197,22 @@
       ).join('');
     }
 
+    function getLivePhotoIdForIndex(car, idx) {
+      if (!car) return null;
+      if (idx === 0) return car.livePhotoId || null;
+      return (Array.isArray(car.extraLivePhotoIds) && car.extraLivePhotoIds[idx - 1]) ? car.extraLivePhotoIds[idx - 1] : null;
+    }
+
     function showModalPhotoAt(idx) {
       if (!currentModalPhotos.length) return;
       const next = (idx + currentModalPhotos.length) % currentModalPhotos.length;
       currentModalPhotoIdx = next;
       const img = document.getElementById('modalCarImg');
-      const vid = document.getElementById('modalCarLiveVideo');
       if (img) img.src = currentModalPhotos[next];
-      // Hide Live Photo video overlay when viewing extra photos
-      if (vid && next !== 0) {
-        try { vid.pause(); } catch (e) {}
-        vid.classList.add('hidden');
-        vid.classList.remove('is-playing', 'is-blurring-out');
+      const uid = document.getElementById('modal-car')?.dataset?.uid;
+      const car = uid === '__pending__' ? pendingSpotCar : state.garage.find(c => c.uid === uid);
+      if (car && typeof loadModalLiveVideoForSlide === 'function') {
+        loadModalLiveVideoForSlide(car, next, uid === '__pending__' ? 'register' : 'view');
       }
       renderVerticalCarouselDots();
     }
@@ -2723,6 +3265,12 @@
         showToast(`Maximum ${MAX_CAR_PHOTOS} photos reached.`, 'bg-amber-400');
         return;
       }
+      const isVideo = (file.type && file.type.startsWith('video/')) || /\.(mp4|mov|webm|m4v|3gp)$/i.test(file.name || '');
+      if (isVideo) {
+        openVideoTrimmer(file, { mode: 'addToCar', targetUid: car.uid });
+        e.target.value = '';
+        return;
+      }
 
       const reader = new FileReader();
       reader.onload = async (ev) => {
@@ -2746,11 +3294,16 @@
             return;
           }
           if (!Array.isArray(car.extraImages)) car.extraImages = [];
+          const exifDate = await readExifDateFromFile(file);
           const compactExtra = await compressDataUrl(dataUrl, 960, 0.78);
           car.extraImages.push(compactExtra);
+          if (!Array.isArray(car.photoDates)) car.photoDates = [car.spottedAt ? new Date(car.spottedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : null];
+          car.photoDates.push(exifDate || new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }));
           saveState();
           setupModalPhotosAndMenu(car, 'view');
           showModalPhotoAt(currentModalPhotos.length - 1);
+          const epModal = document.getElementById('editPhotosModal');
+          if (epModal && !epModal.classList.contains('hidden')) renderEditPhotosGrid();
           showToast('Photo added!', 'bg-emerald-400');
         } catch (err) {
           showToast(err.message || 'Verification failed. Try again.', 'bg-rose-400');
@@ -3014,6 +3567,34 @@
         blob = pendingLiveBlob;
       } else if (car.isLivePhoto && car.livePhotoId) {
         try { blob = await getLiveBlob(car.livePhotoId); } catch (e) {}
+      }
+      if (!blob) {
+        if (rBtn) rBtn.classList.add('hidden');
+        return;
+      }
+      currentModalLiveBlob = blob;
+      if (rBtn) {
+        rBtn.innerHTML = LIVE_PHOTO_ICON_SVG;
+        rBtn.classList.remove('hidden');
+      }
+      activeModalLiveUrl = URL.createObjectURL(blob);
+      vid.src = activeModalLiveUrl;
+      playCurrentModalLiveOnce();
+    }
+
+    async function loadModalLiveVideoForSlide(car, slideIdx, mode) {
+      stopModalLiveVideo();
+      const vid = document.getElementById('modalCarLiveVideo');
+      const rBtn = document.getElementById('modalLiveReplayBtn');
+      if (!vid || !car) return;
+      let blob = null;
+      if (slideIdx === 0 && mode === 'register' && pendingLiveBlob) {
+        blob = pendingLiveBlob;
+      } else {
+        const lpId = getLivePhotoIdForIndex(car, slideIdx);
+        if (lpId) {
+          try { blob = await getLiveBlob(lpId); } catch (e) {}
+        }
       }
       if (!blob) {
         if (rBtn) rBtn.classList.add('hidden');
@@ -3519,10 +4100,524 @@
     function handlePhotoUpload(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      const isVideo = (file.type && file.type.startsWith('video/')) || /\.(mp4|mov|webm|m4v|3gp)$/i.test(file.name || '');
+      if (isVideo) {
+        openVideoTrimmer(file);
+        e.target.value = '';
+        return;
+      }
       const reader = new FileReader();
-      reader.onload = async ev => { pendingLiveBlob = null; const compact = await compressDataUrl(ev.target.result, 1024, 0.80); analyzeImageWithAI(compact); };
+      reader.onload = async ev => { pendingLiveBlob = null; window._pendingUploadExifDate = await readExifDateFromFile(file); const compact = await compressDataUrl(ev.target.result, 1024, 0.80); analyzeImageWithAI(compact); };
       reader.readAsDataURL(file);
       e.target.value = '';
+    }
+
+    /* ============================================================
+       IN-BUILT 5-SECOND VIDEO TRIMMER FOR LIVE PHOTO UPLOADS (v22.10)
+    ============================================================ */
+    const VT_MAX_SEC = 5.0;
+    const VT_MIN_SEC = 0.5;
+    let vtFile = null;
+    let vtObjectUrl = null;
+    let vtDuration = 0;
+    let vtStart = 0;
+    let vtEnd = 0;
+    let vtDragMode = null; // 'left' | 'right' | 'window'
+    let vtDragStartX = 0;
+    let vtDragOrigStart = 0;
+    let vtDragOrigEnd = 0;
+    let vtProcessing = false;
+    let vtMuted = false;
+    let vtOptions = { mode: 'spot', targetUid: null };
+
+    function formatVtSec(s) {
+      return `${Math.max(0, Number(s) || 0).toFixed(1)}s`;
+    }
+
+    function updateVtUI() {
+      const win = document.getElementById('vtWindow');
+      const dimL = document.getElementById('vtDimLeft');
+      const dimR = document.getElementById('vtDimRight');
+      const startEl = document.getElementById('vtStartLabel');
+      const endEl = document.getElementById('vtEndLabel');
+      const lenEl = document.getElementById('vtLenBadge');
+      const subEl = document.getElementById('vtSubLabel');
+      const dur = vtDuration > 0 ? vtDuration : 1;
+      const leftPct = Math.max(0, Math.min(100, (vtStart / dur) * 100));
+      const rightPct = Math.max(0, Math.min(100, (vtEnd / dur) * 100));
+      const widthPct = Math.max(2, rightPct - leftPct);
+      if (win) { win.style.left = leftPct + '%'; win.style.width = widthPct + '%'; }
+      if (dimL) dimL.style.width = leftPct + '%';
+      if (dimR) dimR.style.width = Math.max(0, 100 - rightPct) + '%';
+      if (startEl) startEl.textContent = formatVtSec(vtStart);
+      if (endEl) endEl.textContent = formatVtSec(vtEnd);
+      const len = Math.max(0, vtEnd - vtStart);
+      if (lenEl) lenEl.textContent = `${formatVtSec(len)} / 5.0s`;
+      if (subEl) {
+        subEl.textContent = vtDuration > VT_MAX_SEC
+          ? `Video is ${formatVtSec(vtDuration)} — drag to keep max 5.0s`
+          : `Video is ${formatVtSec(vtDuration)} — trim if you like`;
+      }
+    }
+
+    function bindVtTimelineEvents() {
+      const tl = document.getElementById('vtTimeline');
+      if (!tl || tl.dataset.bound === '1') return;
+      tl.dataset.bound = '1';
+
+      const onDown = (mode, ev) => {
+        if (vtProcessing || !vtDuration) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        vtDragMode = mode;
+        const pt = ev.touches ? ev.touches[0] : ev;
+        vtDragStartX = pt.clientX;
+        vtDragOrigStart = vtStart;
+        vtDragOrigEnd = vtEnd;
+      };
+
+      const onMove = (ev) => {
+        if (!vtDragMode || !vtDuration) return;
+        const rect = tl.getBoundingClientRect();
+        if (!rect.width) return;
+        const pt = ev.touches ? ev.touches[0] : ev;
+        const deltaSec = ((pt.clientX - vtDragStartX) / rect.width) * vtDuration;
+        const minSpan = Math.min(VT_MIN_SEC, vtDuration);
+        const maxSpan = Math.min(VT_MAX_SEC, vtDuration);
+
+        if (vtDragMode === 'left') {
+          let nextStart = Math.max(0, Math.min(vtDragOrigStart + deltaSec, vtDragOrigEnd - minSpan));
+          let nextEnd = vtDragOrigEnd;
+          if (nextEnd - nextStart > maxSpan) nextStart = nextEnd - maxSpan;
+          vtStart = nextStart;
+          vtEnd = nextEnd;
+        } else if (vtDragMode === 'right') {
+          let nextEnd = Math.min(vtDuration, Math.max(vtDragOrigEnd + deltaSec, vtDragOrigStart + minSpan));
+          let nextStart = vtDragOrigStart;
+          if (nextEnd - nextStart > maxSpan) nextEnd = nextStart + maxSpan;
+          vtStart = nextStart;
+          vtEnd = nextEnd;
+        } else if (vtDragMode === 'window') {
+          const span = vtDragOrigEnd - vtDragOrigStart;
+          let nextStart = vtDragOrigStart + deltaSec;
+          nextStart = Math.max(0, Math.min(nextStart, vtDuration - span));
+          vtStart = nextStart;
+          vtEnd = nextStart + span;
+        }
+        updateVtUI();
+        const vid = document.getElementById('vtPreviewVideo');
+        if (vid && !isNaN(vtStart)) {
+          try { vid.currentTime = vtDragMode === 'right' ? Math.max(vtStart, vtEnd - 0.15) : vtStart; } catch (e) {}
+        }
+      };
+
+      const onUp = () => { vtDragMode = null; };
+
+      document.getElementById('vtHandleLeft')?.addEventListener('pointerdown', (e) => onDown('left', e));
+      document.getElementById('vtHandleRight')?.addEventListener('pointerdown', (e) => onDown('right', e));
+      document.getElementById('vtWindow')?.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.vt-handle')) return;
+        onDown('window', e);
+      });
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    }
+
+    async function generateVtThumbnails(videoUrl, duration) {
+      const wrap = document.getElementById('vtThumbs');
+      if (!wrap || !duration || !isFinite(duration)) return;
+      wrap.innerHTML = '';
+      const count = 8;
+      const tmp = document.createElement('video');
+      tmp.muted = true;
+      tmp.playsInline = true;
+      tmp.preload = 'auto';
+      tmp.src = videoUrl;
+      await new Promise(res => {
+        tmp.onloadedmetadata = res;
+        tmp.onerror = res;
+        setTimeout(res, 1500);
+      });
+      if (!tmp.videoWidth) return;
+      const c = document.createElement('canvas');
+      c.width = 96;
+      c.height = 96;
+      const ctx = c.getContext('2d');
+      for (let i = 0; i < count; i++) {
+        if (vtObjectUrl !== videoUrl) break;
+        const t = Math.min(duration - 0.05, Math.max(0, (i / Math.max(1, count - 1)) * duration));
+        await new Promise(res => {
+          const done = () => { tmp.removeEventListener('seeked', done); res(); };
+          tmp.addEventListener('seeked', done);
+          try { tmp.currentTime = t; } catch (e) { res(); }
+          setTimeout(done, 400);
+        });
+        try {
+          ctx.drawImage(tmp, 0, 0, c.width, c.height);
+          const img = document.createElement('img');
+          img.src = c.toDataURL('image/jpeg', 0.5);
+          wrap.appendChild(img);
+        } catch (e) {}
+      }
+      tmp.src = '';
+    }
+
+    function openVideoTrimmer(file, opts) {
+      closeVideoTrimmer();
+      vtOptions = opts && opts.mode ? opts : { mode: 'spot', targetUid: null };
+      vtFile = file;
+      vtObjectUrl = URL.createObjectURL(file);
+      vtProcessing = false;
+      vtMuted = false;
+
+      const modal = document.getElementById('videoTrimmerModal');
+      const vid = document.getElementById('vtPreviewVideo');
+      const proc = document.getElementById('vtProcessingOverlay');
+      const thumbs = document.getElementById('vtThumbs');
+      const useBtn = document.getElementById('vtUseBtn');
+      if (proc) proc.classList.add('hidden');
+      if (thumbs) thumbs.innerHTML = '';
+      if (useBtn) useBtn.disabled = false;
+      if (modal) modal.classList.remove('hidden');
+      bindVtTimelineEvents();
+      if (window.lucide) lucide.createIcons();
+
+      if (!vid) return;
+      vid.src = vtObjectUrl;
+      vid.muted = false;
+      vid.onloadedmetadata = () => {
+        vtDuration = isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 5.0;
+        vtStart = 0;
+        vtEnd = Math.min(vtDuration, VT_MAX_SEC);
+        updateVtUI();
+        generateVtThumbnails(vtObjectUrl, vtDuration);
+        try { vid.currentTime = 0; } catch (e) {}
+        vid.play().catch(() => {
+          vtMuted = true;
+          vid.muted = true;
+          updateVtMuteIcon();
+          vid.play().catch(() => {});
+        });
+        updateVtPlayIcon(true);
+      };
+      vid.onerror = () => {
+        showToast('Could not open that video file.', 'bg-rose-400');
+        closeVideoTrimmer();
+      };
+      vid.ontimeupdate = () => {
+        if (vtProcessing || !vtDuration) return;
+        const head = document.getElementById('vtPlayhead');
+        if (head) head.style.left = Math.max(0, Math.min(100, (vid.currentTime / vtDuration) * 100)) + '%';
+        if (vid.currentTime >= vtEnd - 0.04 || vid.currentTime < vtStart - 0.25) {
+          try { vid.currentTime = vtStart; } catch (e) {}
+          if (vid.paused) vid.play().catch(() => {});
+        }
+      };
+    }
+
+    function updateVtPlayIcon(isPlaying) {
+      const btn = document.getElementById('vtPlayBtn');
+      if (btn) btn.innerHTML = `<i data-lucide="${isPlaying ? 'pause' : 'play'}" class="w-4 h-4"></i>`;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function updateVtMuteIcon() {
+      const btn = document.getElementById('vtMuteBtn');
+      if (btn) btn.innerHTML = `<i data-lucide="${vtMuted ? 'volume-x' : 'volume-2'}" class="w-4 h-4"></i>`;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleVtPlay() {
+      const vid = document.getElementById('vtPreviewVideo');
+      if (!vid || vtProcessing) return;
+      if (vid.paused) {
+        if (vid.currentTime >= vtEnd - 0.08 || vid.currentTime < vtStart) {
+          try { vid.currentTime = vtStart; } catch (e) {}
+        }
+        vid.play().catch(() => {});
+        updateVtPlayIcon(true);
+      } else {
+        vid.pause();
+        updateVtPlayIcon(false);
+      }
+    }
+
+    function toggleVtMute() {
+      const vid = document.getElementById('vtPreviewVideo');
+      if (!vid) return;
+      vtMuted = !vtMuted;
+      vid.muted = vtMuted;
+      updateVtMuteIcon();
+    }
+
+    function closeVideoTrimmer() {
+      const modal = document.getElementById('videoTrimmerModal');
+      const vid = document.getElementById('vtPreviewVideo');
+      if (vid) {
+        vid.pause();
+        vid.ontimeupdate = null;
+        vid.onloadedmetadata = null;
+        vid.onerror = null;
+        vid.removeAttribute('src');
+        vid.load();
+      }
+      if (vtObjectUrl) {
+        URL.revokeObjectURL(vtObjectUrl);
+        vtObjectUrl = null;
+      }
+      vtFile = null;
+      vtDuration = 0;
+      vtProcessing = false;
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function scoreVideoCanvasSharpness(canvas) {
+      try {
+        const w = 160;
+        const h = Math.max(90, Math.round(canvas.height * (w / canvas.width)));
+        const s = document.createElement('canvas');
+        s.width = w; s.height = h;
+        const sctx = s.getContext('2d');
+        sctx.drawImage(canvas, 0, 0, w, h);
+        const data = sctx.getImageData(0, 0, w, h).data;
+        let sum = 0, sumSq = 0, n = 0;
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const idx = (y * w + x) * 4;
+            const c = 0.299 * data[idx] + 0.587 * data[idx+1] + 0.114 * data[idx+2];
+            const l = 0.299 * data[idx-4] + 0.587 * data[idx-3] + 0.114 * data[idx-2];
+            const r = 0.299 * data[idx+4] + 0.587 * data[idx+5] + 0.114 * data[idx+6];
+            const u = 0.299 * data[idx-w*4] + 0.587 * data[idx-w*4+1] + 0.114 * data[idx-w*4+2];
+            const d = 0.299 * data[idx+w*4] + 0.587 * data[idx+w*4+1] + 0.114 * data[idx+w*4+2];
+            const lap = l + r + u + d - 4 * c;
+            sum += lap; sumSq += lap * lap; n++;
+          }
+        }
+        const mean = sum / n;
+        return (sumSq / n) - mean * mean;
+      } catch (e) { return 0; }
+    }
+
+    async function pickSharpestFrameInRange(videoUrl, startSec, endSec) {
+      const v = document.createElement('video');
+      v.muted = true;
+      v.playsInline = true;
+      v.src = videoUrl;
+      await new Promise(res => { v.onloadedmetadata = res; v.onerror = res; setTimeout(res, 1500); });
+      const vw = v.videoWidth || 720;
+      const vh = v.videoHeight || 960;
+      const c = document.createElement('canvas');
+      c.width = Math.min(vw, 1024);
+      c.height = Math.round(vh * (c.width / vw));
+      const ctx = c.getContext('2d');
+      let bestScore = -1;
+      let bestUrl = '';
+      const span = Math.max(0.1, endSec - startSec);
+      const samples = 5;
+      for (let i = 0; i < samples; i++) {
+        const t = startSec + (i / (samples - 1)) * span;
+        await new Promise(res => {
+          const done = () => { v.removeEventListener('seeked', done); res(); };
+          v.addEventListener('seeked', done);
+          try { v.currentTime = t; } catch (e) { res(); }
+          setTimeout(done, 500);
+        });
+        ctx.drawImage(v, 0, 0, c.width, c.height);
+        const score = scoreVideoCanvasSharpness(c);
+        if (score >= bestScore) {
+          bestScore = score;
+          bestUrl = c.toDataURL('image/jpeg', 0.80);
+        }
+      }
+      v.src = '';
+      return bestUrl;
+    }
+
+    async function confirmVideoTrim() {
+      if (vtProcessing || !vtFile || !vtObjectUrl) return;
+      const lenSec = Math.min(VT_MAX_SEC, Math.max(0.2, vtEnd - vtStart));
+      const isUntrimmed = vtDuration <= VT_MAX_SEC + 0.05 && vtStart <= 0.05 && vtEnd >= vtDuration - 0.05;
+      const fileRef = vtFile;
+      const urlRef = vtObjectUrl;
+      const dateStr = fileRef.lastModified ? new Date(fileRef.lastModified).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+
+      vtProcessing = true;
+      const proc = document.getElementById('vtProcessingOverlay');
+      const procText = document.getElementById('vtProcessingText');
+      const useBtn = document.getElementById('vtUseBtn');
+      const vid = document.getElementById('vtPreviewVideo');
+      if (proc) proc.classList.remove('hidden');
+      if (useBtn) useBtn.disabled = true;
+      if (vid) vid.pause();
+
+      try {
+        let finalBlob = null;
+        let bestPoster = '';
+
+        if (isUntrimmed) {
+          if (procText) procText.textContent = 'Picking sharpest frame…';
+          bestPoster = await pickSharpestFrameInRange(urlRef, 0, Math.min(vtDuration, VT_MAX_SEC));
+          finalBlob = fileRef;
+        } else {
+          if (procText) procText.textContent = `Trimming ${formatVtSec(lenSec)} Live Photo…`;
+          const recVid = document.createElement('video');
+          recVid.playsInline = true;
+          recVid.src = urlRef;
+          await new Promise(res => { recVid.onloadedmetadata = res; recVid.onerror = res; setTimeout(res, 1500); });
+          const vw = recVid.videoWidth || 720;
+          const vh = recVid.videoHeight || 960;
+          const outW = Math.min(vw, 720);
+          const outH = Math.round(vh * (outW / vw));
+          const canvas = document.createElement('canvas');
+          canvas.width = outW;
+          canvas.height = outH;
+          const ctx = canvas.getContext('2d');
+
+          const canvasStream = canvas.captureStream ? canvas.captureStream(30) : null;
+          if (!canvasStream || typeof MediaRecorder === 'undefined') {
+            throw new Error('Video trimming is not supported in this browser.');
+          }
+          // Try to preserve audio track if browser allows captureStream on <video>
+          let audioTracks = [];
+          try {
+            const vs = recVid.captureStream ? recVid.captureStream() : (recVid.mozCaptureStream ? recVid.mozCaptureStream() : null);
+            if (vs && vs.getAudioTracks) audioTracks = vs.getAudioTracks();
+          } catch (e) {}
+          const combined = new MediaStream([...canvasStream.getVideoTracks(), ...audioTracks]);
+
+          const mimeTypes = [
+            'video/webm;codecs=vp9,opus',
+            'video/webm;codecs=vp8,opus',
+            'video/webm',
+            'video/mp4'
+          ];
+          const chosenMime = mimeTypes.find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+          const recorder = chosenMime
+            ? new MediaRecorder(combined, { mimeType: chosenMime, videoBitsPerSecond: 1400000 })
+            : new MediaRecorder(combined);
+          const chunks = [];
+          recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+
+          await new Promise(res => {
+            const onSeek = () => { recVid.removeEventListener('seeked', onSeek); res(); };
+            recVid.addEventListener('seeked', onSeek);
+            try { recVid.currentTime = vtStart; } catch (e) { res(); }
+            setTimeout(onSeek, 600);
+          });
+
+          let bestScore = -1;
+          let frameCount = 0;
+          let rafId = null;
+          let stopped = false;
+
+          const drawLoop = () => {
+            if (stopped) return;
+            ctx.drawImage(recVid, 0, 0, outW, outH);
+            frameCount++;
+            if (frameCount % 6 === 1) {
+              const sc = scoreVideoCanvasSharpness(canvas);
+              if (sc >= bestScore) {
+                bestScore = sc;
+                bestPoster = canvas.toDataURL('image/jpeg', 0.80);
+              }
+            }
+            if (recVid.currentTime >= vtEnd - 0.03 || recVid.ended) {
+              stopNow();
+              return;
+            }
+            rafId = requestAnimationFrame(drawLoop);
+          };
+
+          const stopDone = new Promise(resolve => {
+            recorder.onstop = resolve;
+          });
+
+          let hardStopTimer = null;
+          const stopNow = () => {
+            if (stopped) return;
+            stopped = true;
+            if (rafId) cancelAnimationFrame(rafId);
+            clearTimeout(hardStopTimer);
+            try { recVid.pause(); } catch (e) {}
+            if (recorder.state !== 'inactive') {
+              try { recorder.stop(); } catch (e) {}
+            }
+          };
+
+          recorder.start(200);
+          recVid.muted = false;
+          try { await recVid.play(); } catch (e) {
+            recVid.muted = true;
+            try { await recVid.play(); } catch (e2) {}
+          }
+          drawLoop();
+          hardStopTimer = setTimeout(stopNow, Math.round(lenSec * 1000) + 250);
+          await stopDone;
+          recVid.src = '';
+          finalBlob = new Blob(chunks, { type: recorder.mimeType || chosenMime || 'video/webm' });
+        }
+
+        if (!bestPoster) {
+          bestPoster = await pickSharpestFrameInRange(urlRef, vtStart, vtEnd);
+        }
+        if (!bestPoster) throw new Error('Could not extract a frame from this video.');
+
+        const opts = vtOptions || { mode: 'spot', targetUid: null };
+        if (opts.mode === 'addToCar' && opts.targetUid) {
+          const car = state.garage.find(c => c.uid === opts.targetUid);
+          if (!car) throw new Error('Car not found in garage.');
+          if (procText) procText.textContent = 'Verifying Live Photo matches this car…';
+          const res = await fetch('/api/verify-car-photo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              imageBase64: bestPoster,
+              mimeType: 'image/jpeg',
+              currentCar: { name: car.name, year: car.year, trim: car.trim }
+            })
+          });
+          const payload = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(payload.error || 'Could not verify Live Photo.');
+          if (!payload.match) {
+            closeVideoTrimmer();
+            showToast(payload.reason || 'That video does not appear to be this car.', 'bg-rose-400');
+            return;
+          }
+          const compactPoster = await compressDataUrl(bestPoster, 960, 0.78);
+          let newLpId = null;
+          if (finalBlob && finalBlob.size > 0) {
+            newLpId = 'lp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+            await saveLiveBlob(newLpId, finalBlob);
+          }
+          if (!Array.isArray(car.extraImages)) car.extraImages = [];
+          if (!Array.isArray(car.extraLivePhotoIds)) car.extraLivePhotoIds = new Array(car.extraImages.length).fill(null);
+          car.extraImages.push(compactPoster);
+          car.extraLivePhotoIds.push(newLpId);
+          if (newLpId) car.isLivePhoto = true;
+          if (!Array.isArray(car.photoDates)) car.photoDates = [car.spottedAt ? new Date(car.spottedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : null];
+          car.photoDates.push(dateStr || new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }));
+          saveState();
+          renderGarage();
+          closeVideoTrimmer();
+          setupModalPhotosAndMenu(car, 'view');
+          showModalPhotoAt(currentModalPhotos.length - 1);
+          const epModal = document.getElementById('editPhotosModal');
+          if (epModal && !epModal.classList.contains('hidden')) renderEditPhotosGrid();
+          showToast('Live Photo added!', 'bg-emerald-400');
+          return;
+        }
+        pendingLiveBlob = finalBlob && finalBlob.size > 0 ? finalBlob : null;
+        window._pendingUploadExifDate = dateStr;
+        closeVideoTrimmer();
+        analyzeImageWithAI(bestPoster);
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || 'Could not trim video. Try a shorter clip.', 'bg-amber-400');
+        vtProcessing = false;
+        if (proc) proc.classList.add('hidden');
+        if (useBtn) useBtn.disabled = false;
+      }
     }
 
     function triggerShutter() {
