@@ -760,12 +760,14 @@
     .sc-deck {
       position: relative;
       width: 100%;
-      max-width: 390px;
+      max-width: 420px;
       height: 356px;
+      overflow: visible;
       display: flex;
       align-items: center;
       justify-content: center;
-      touch-action: pan-y;
+      perspective: 1000px;
+      touch-action: none;
       user-select: none;
       -webkit-user-select: none;
     }
@@ -2403,18 +2405,8 @@
         <button onclick="setTop5Sort('accel')" id="t5-accel" class="glass-pill px-3 py-1 rounded-full text-[11px] font-semibold cursor-pointer">0–100</button>
       </div>
 
-      <div class="rounded-2xl p-4 bg-gradient-to-br from-[#0e0a1a] via-[#050814] to-[#040d14] border border-white/15 mb-4">
-        <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-white/10">
-          <div>
-            <div class="text-xs font-black tracking-wide bg-gradient-to-r from-pink-300 to-cyan-300 bg-clip-text text-transparent">WAiNK · TOP 5 GARAGE</div>
-            <div id="shareCardOwner" class="text-[11px] text-slate-400">Garage</div>
-          </div>
-          <div class="text-right">
-            <div class="text-[10px] uppercase tracking-wider text-slate-500">Combined</div>
-            <div id="shareCardTotal" class="text-sm font-extrabold tabular text-white">SAR 0</div>
-          </div>
-        </div>
-        <div id="shareTop5List" class="space-y-2"></div>
+      <div id="sharePosterCard" class="rounded-3xl p-3.5 mb-4 relative overflow-hidden border border-white/15" style="background: radial-gradient(circle at 18% 12%, rgba(232,165,152,0.16), transparent 45%), radial-gradient(circle at 86% 84%, rgba(56,189,248,0.12), transparent 48%), #0d1017;">
+        <div id="shareTop5List"></div>
       </div>
 
       <div class="grid grid-cols-3 gap-2">
@@ -3148,7 +3140,7 @@
       };
 
       const isBlockedTarget = (el) =>
-        Boolean(el && (el.closest('button') || el.closest('a') || el.closest('input') || el.closest('#carMenuDropdown') || el.closest('#modalVerticalDots') || (currentModalStack.length > 1 && el.closest('#modalImgStage'))));
+        Boolean(el && (el.closest('button') || el.closest('a') || el.closest('input') || el.closest('#carMenuDropdown') || el.closest('#modalVerticalDots')));
 
       // Pointer events (desktop mouse + stylus + primary touch)
       card.addEventListener('pointerdown', (e) => {
@@ -3799,6 +3791,9 @@
 
     let openedFromStackCarousel = false;
 
+    let scCardEls = [];
+    let scActivePointer = null;
+
     function openStackCarousel(car) {
       currentModalStack = getStackForCar(car);
       currentModalStackKey = getCarGroupKey(car);
@@ -3807,7 +3802,8 @@
       const subEl = document.getElementById('scSubtitle');
       if (titleEl) titleEl.textContent = car.name || 'Stacked Cars';
       if (subEl) subEl.textContent = `${currentModalStack.length} Cards • Same Group`;
-      renderSmallStackCarousel(0);
+      buildSmallStackCarousel();
+      applySmallStackTransforms(0, false);
       bindSmallStackSwipe();
       const modal = document.getElementById('stackCarouselModal');
       if (modal) modal.classList.add('open');
@@ -3820,44 +3816,23 @@
       openedFromStackCarousel = false;
     }
 
-    function renderSmallStackCarousel(dragOffsetPx = 0) {
+    function buildSmallStackCarousel() {
       const deck = document.getElementById('scDeck');
       const dots = document.getElementById('scDots');
       if (!deck || !dots) return;
       const n = currentModalStack.length;
-      if (!n) { deck.innerHTML = ''; dots.innerHTML = ''; return; }
+      if (!n) { deck.innerHTML = ''; dots.innerHTML = ''; scCardEls = []; return; }
 
-      const isDragging = Math.abs(dragOffsetPx) > 0.5;
-      const shiftRatio = dragOffsetPx / 120; // smooth continuous interpolation
-
-      const cardsHtml = currentModalStack.map((c, i) => {
-        // Compute shortest circular signed offset from active index
-        let rel = i - currentModalStackIdx;
-        if (n > 2) {
-          if (rel > n / 2) rel -= n;
-          if (rel < -n / 2) rel += n;
-        }
-        const effRel = rel + shiftRatio;
-        const absRel = Math.abs(effRel);
-        const hidden = absRel > 2.6;
-        const tx = effRel * 58;
-        const scale = Math.max(0.68, 1 - absRel * 0.13);
-        const opacity = hidden ? 0 : Math.max(0.28, 1 - absRel * 0.28);
-        const z = Math.round(10 - absRel * 3);
+      deck.innerHTML = currentModalStack.map((c, i) => {
         const r = RARITIES[c.rarity] || RARITIES.common;
-        const isCenter = i === currentModalStackIdx;
-
         return `
-        <div class="sc-card ${r.cardClass} ${isCenter ? 'is-center' : ''} ${isDragging ? 'is-dragging' : ''}"
-             data-sc-idx="${i}"
-             onclick="onSmallStackCardTap(${i})"
-             style="z-index:${z};opacity:${opacity.toFixed(3)};transform:translate3d(${tx.toFixed(1)}px,0,0) scale(${scale.toFixed(3)});${hidden ? 'pointer-events:none;' : ''}">
-          <img src="${c.image}" alt="${c.name}" />
+        <div class="sc-card ${r.cardClass}" data-sc-idx="${i}" onclick="onSmallStackCardTap(${i})">
+          <img src="${c.image}" alt="${c.name}" draggable="false" />
           <div class="sc-card-scrim"></div>
-          <div class="absolute top-3 left-3 right-3 flex flex-wrap items-center gap-1">
+          <div class="absolute top-3 left-3 right-3 flex flex-wrap items-center gap-1 pointer-events-none">
             ${rarityBadgeHTML(c.rarity, true)}
           </div>
-          <div class="absolute bottom-3.5 left-3.5 right-3.5">
+          <div class="absolute bottom-3.5 left-3.5 right-3.5 pointer-events-none">
             <p class="text-[10px] font-bold uppercase tracking-widest text-cyan-300/95 truncate">${c.year || ''} · ${c.trim || r.label}</p>
             <h4 class="text-base font-black text-white leading-tight truncate mt-0.5">${c.name}</h4>
             <div class="flex items-center justify-between text-[11px] font-extrabold text-white/90 mt-2 pt-2 border-t border-white/15">
@@ -3867,11 +3842,51 @@
           </div>
         </div>`;
       }).join('');
+      scCardEls = Array.from(deck.querySelectorAll('.sc-card'));
 
-      deck.innerHTML = cardsHtml;
       dots.innerHTML = currentModalStack.map((_, i) =>
         `<button type="button" class="modal-stack-dot ${i === currentModalStackIdx ? 'active' : ''}" onclick="event.stopPropagation(); selectSmallStackIndex(${i});" aria-label="Card ${i + 1}"></button>`
       ).join('');
+    }
+
+    function applySmallStackTransforms(dragOffsetPx = 0, isDragging = false) {
+      const n = scCardEls.length;
+      if (!n) return;
+      const shiftRatio = dragOffsetPx / 150;
+      for (let i = 0; i < n; i++) {
+        const el = scCardEls[i];
+        let rel = i - currentModalStackIdx;
+        if (n > 2) {
+          if (rel > n / 2) rel -= n;
+          if (rel < -n / 2) rel += n;
+        }
+        const effRel = rel + shiftRatio;
+        const absRel = Math.abs(effRel);
+        const hidden = absRel > 2.4;
+        const tx = effRel * 74;
+        const rotY = Math.max(-20, Math.min(20, effRel * -11));
+        const scale = Math.max(0.68, 1 - absRel * 0.14);
+        const opacity = hidden ? 0 : Math.max(0.28, 1 - absRel * 0.30);
+        const z = Math.round(20 - absRel * 5);
+
+        el.classList.toggle('is-dragging', isDragging);
+        el.classList.toggle('is-center', !isDragging && i === currentModalStackIdx);
+        el.style.zIndex = String(z);
+        el.style.opacity = opacity.toFixed(3);
+        el.style.pointerEvents = hidden ? 'none' : 'auto';
+        el.style.transform = `translate3d(${tx.toFixed(1)}px, 0, 0) scale(${scale.toFixed(3)}) rotateY(${rotY.toFixed(2)}deg)`;
+      }
+      if (!isDragging) {
+        const dotEls = document.querySelectorAll('#scDots .modal-stack-dot');
+        dotEls.forEach((d, idx) => d.classList.toggle('active', idx === currentModalStackIdx));
+      }
+    }
+
+    function renderSmallStackCarousel(dragOffsetPx = 0) {
+      if (scCardEls.length !== currentModalStack.length) {
+        buildSmallStackCarousel();
+      }
+      applySmallStackTransforms(dragOffsetPx, Math.abs(dragOffsetPx) > 0.5);
     }
 
     function selectSmallStackIndex(nextIdx) {
@@ -3886,7 +3901,7 @@
         saveState();
         renderGarage();
       }
-      renderSmallStackCarousel(0);
+      applySmallStackTransforms(0, false);
     }
 
     function onSmallStackCardTap(idx) {
@@ -3897,12 +3912,10 @@
       }
       const car = currentModalStack[idx];
       if (!car) return;
-      // Enlarge selected mini-card into the full-size modal!
       openedFromStackCarousel = true;
       const sc = document.getElementById('stackCarouselModal');
       if (sc) sc.classList.remove('open');
       populateCarModal(car, 'view');
-      // Hide duplicate side ghosts inside the full modal (since user already picked from the small carousel)
       const back = document.getElementById('modalStackDeckBack');
       const mDots = document.getElementById('modalStackDots');
       if (back) back.innerHTML = '';
@@ -3915,6 +3928,7 @@
       if (!deck || deck.dataset.scBound === '1') return;
       deck.dataset.scBound = '1';
       let startX = null;
+      let startTime = 0;
       let lastDx = 0;
       let rafId = null;
 
@@ -3922,30 +3936,36 @@
         if (currentModalStack.length <= 1) return;
         const pt = e.touches ? e.touches[0] : e;
         startX = pt.clientX;
+        startTime = Date.now();
         lastDx = 0;
         window._scDidDrag = false;
+        scActivePointer = e.pointerId !== undefined ? e.pointerId : null;
       };
       const onMove = (e) => {
         if (startX === null) return;
+        if (e.pointerId !== undefined && scActivePointer !== null && e.pointerId !== scActivePointer) return;
         const pt = e.touches ? e.touches[0] : e;
         const dx = pt.clientX - startX;
-        if (Math.abs(dx) > 8) window._scDidDrag = true;
-        lastDx = Math.max(-160, Math.min(160, dx));
+        if (Math.abs(dx) > 6) window._scDidDrag = true;
+        lastDx = Math.max(-180, Math.min(180, dx));
         if (!rafId) {
           rafId = requestAnimationFrame(() => {
             rafId = null;
-            renderSmallStackCarousel(lastDx);
+            applySmallStackTransforms(lastDx, true);
           });
         }
       };
       const onUp = () => {
         if (startX === null) return;
+        const elapsed = Math.max(1, Date.now() - startTime);
+        const velocity = Math.abs(lastDx) / elapsed;
         startX = null;
+        scActivePointer = null;
         if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-        if (Math.abs(lastDx) >= 44) {
+        if (Math.abs(lastDx) >= 36 || (velocity > 0.35 && Math.abs(lastDx) >= 18)) {
           selectSmallStackIndex(currentModalStackIdx + (lastDx < 0 ? 1 : -1));
         } else {
-          renderSmallStackCarousel(0);
+          applySmallStackTransforms(0, false);
         }
         lastDx = 0;
       };
@@ -6355,6 +6375,31 @@
     }
     function setTop5Sort(key) { state.top5Sort = key; renderShareTop5(); }
     function openShareTop5() { renderShareTop5(); openModal('modal-share'); }
+    function getTop5OwnerDisplay() {
+      if (!state.user || state.user.isGuest) return 'My';
+      const first = String(state.user.name || 'My').trim().split(/\s+/)[0];
+      return first ? `${first}'s` : 'My';
+    }
+
+    function top5MiniCardHTML(car, rank) {
+      if (!car) return '';
+      const r = RARITIES[car.rarity] || RARITIES.common;
+      return `
+      <div class="relative aspect-[3/4.2] w-full rounded-2xl overflow-hidden bg-[#0e121c] border ${r.cardClass}" style="box-shadow:0 12px 28px rgba(0,0,0,0.55);">
+        <img src="${car.image}" alt="${car.name}" class="w-full h-full object-cover" />
+        <div class="absolute inset-0" style="background:linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.04) 44%, rgba(0,0,0,0.90) 100%);"></div>
+        <div class="absolute top-2 left-2 right-2 flex items-center justify-between gap-1">
+          <span class="px-1.5 py-0.5 rounded-full text-[9px] font-black tracking-wide ${rank === 1 ? 'bg-amber-300 text-black' : 'bg-black/65 text-white border border-white/25'}">#${rank}</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[8px] font-extrabold uppercase tracking-wider bg-black/55 border border-white/20 text-white/95 truncate">${r.label}</span>
+        </div>
+        <div class="absolute bottom-2 left-2.5 right-2.5">
+          <div class="text-[8px] font-bold uppercase tracking-widest text-cyan-300/95 truncate">${car.year || ''} · ${car.hp} HP</div>
+          <div class="text-[11px] font-black text-white leading-tight truncate mt-0.5">${car.name}</div>
+          <div class="text-[9px] font-extrabold text-white/85 tabular mt-0.5">${formatPrice(car)}</div>
+        </div>
+      </div>`;
+    }
+
     function renderShareTop5() {
       ['rarity', 'price', 'hp', 'accel'].forEach(k => {
         document.getElementById(`t5-${k}`).className = state.top5Sort === k
@@ -6362,25 +6407,36 @@
           : 'glass-pill px-3 py-1 rounded-full text-[11px] font-semibold text-slate-300 cursor-pointer';
       });
       const top5 = getTop5Cars();
-      document.getElementById('shareCardOwner').textContent = state.user ? (state.user.isGuest ? 'Guest Garage' : `${state.user.name}'s Garage`) : 'My Garage';
-      document.getElementById('shareCardTotal').textContent = formatValue(top5.reduce((a, c) => a + c.priceSAR, 0));
-      document.getElementById('shareTop5List').innerHTML = top5.length ? top5.map((car, i) => {
-        const r = RARITIES[car.rarity];
-        return `<div class="flex items-center gap-3 p-2 rounded-xl bg-white/5 border border-white/10">
-          <div class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${i===0?'bg-amber-400 text-black':'bg-white/10 text-white'}">#${i+1}</div>
-          <img src="${car.image}" alt="${car.name}" class="w-12 h-9 rounded-lg object-cover shrink-0" />
-          <div class="min-w-0 flex-1">
-            <div class="text-xs font-bold truncate">${car.name}</div>
-            <div class="text-[10px] text-slate-400"><span class="font-bold uppercase" style="color:${car.rarity==='collectors'?'#f3e0be':car.rarity==='legendary'?'#fbbf24':r.barColor}">${r.label}</span> · ${car.hp} HP</div>
+      const wrap = document.getElementById('shareTop5List');
+      if (!top5.length) {
+        wrap.innerHTML = `<p class="text-xs text-slate-500 text-center py-8">Spot cars to build your Top 5 poster.</p>`;
+        return;
+      }
+      const ownerPos = getTop5OwnerDisplay();
+      const totalVal = formatValue(top5.reduce((a, c) => a + c.priceSAR, 0));
+      wrap.innerHTML = `
+      <div class="grid grid-cols-2 gap-3 items-stretch">
+        ${top5MiniCardHTML(top5[0], 1)}
+        <div class="flex flex-col items-center justify-center text-center px-2 py-3 rounded-2xl border border-white/10" style="background:rgba(255,255,255,0.03);backdrop-filter:blur(10px);">
+          <div class="text-2xl font-black tracking-tight text-white leading-none">WAiNK</div>
+          <div class="mt-2 h-[2px] w-10 rounded-full" style="background:linear-gradient(90deg, #e8a598, #f3e0be);"></div>
+          <div class="mt-2.5 text-sm font-extrabold text-white/95 leading-snug">${ownerPos}<br/>Top 5</div>
+          <div class="mt-3 px-2.5 py-1 rounded-full bg-white/8 border border-white/15">
+            <div class="text-[7px] uppercase tracking-[0.14em] text-slate-400 font-bold">Total Value</div>
+            <div class="text-[11px] font-black text-white tabular">${totalVal}</div>
           </div>
-          <div class="text-right shrink-0 text-[11px] font-extrabold tabular">${formatPrice(car)}</div>
-        </div>`;
-      }).join('') : `<p class="text-xs text-slate-500 text-center py-4">Spot cars to build your Top 5 list.</p>`;
+        </div>
+        ${top5[1] ? top5MiniCardHTML(top5[1], 2) : ''}
+        ${top5[2] ? top5MiniCardHTML(top5[2], 3) : ''}
+        ${top5[3] ? top5MiniCardHTML(top5[3], 4) : ''}
+        ${top5[4] ? top5MiniCardHTML(top5[4], 5) : ''}
+      </div>`;
     }
 
     function buildTop5Text() {
       const top5 = getTop5Cars();
-      const lines = [`WAiNK Top 5 Garage:`];
+      const ownerPos = getTop5OwnerDisplay();
+      const lines = [`WAiNK — ${ownerPos} Top 5:`];
       top5.forEach((c, i) => lines.push(`${i+1}. ${c.name} (${RARITIES[c.rarity].label}) — ${formatPrice(c)} · ${c.hp} HP · ${c.accel.toFixed(1)}s`));
       return lines.join('\n');
     }
@@ -6391,31 +6447,169 @@
     }
     async function nativeShareTop5() {
       const text = buildTop5Text();
-      if (navigator.share) { try { await navigator.share({ title: 'My WAiNK Top 5 Garage', text }); return; } catch (e) {} }
+      if (navigator.share) { try { await navigator.share({ title: `WAiNK — ${getTop5OwnerDisplay()} Top 5`, text }); return; } catch (e) {} }
       copyTop5Text();
     }
-    function downloadTop5Image() {
-      const top5 = getTop5Cars();
-      const canvas = document.createElement('canvas');
-      canvas.width = 900; canvas.height = 640;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, 900, 640);
-      ctx.fillStyle = '#f472b6'; ctx.font = '800 22px Inter, sans-serif'; ctx.fillText('WAiNK · TOP 5 GARAGE', 48, 66);
-      let y = 120;
-      top5.forEach((car, i) => {
-        ctx.fillStyle = 'rgba(255,255,255,0.06)';
-        ctx.beginPath(); ctx.roundRect(48, y, 804, 78, 16); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.font = '800 21px Inter, sans-serif';
-        ctx.fillText(`#${i+1}  ${car.name}`, 72, y + 36);
-        ctx.fillStyle = '#94a3b8'; ctx.font = '600 14px Inter, sans-serif';
-        ctx.fillText(`${RARITIES[car.rarity].label.toUpperCase()} · ${car.hp} HP · ${car.accel.toFixed(1)}s`, 72, y + 58);
-        ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.font = '800 20px Inter, sans-serif';
-        ctx.fillText(formatPrice(car), 828, y + 46); ctx.textAlign = 'left';
-        y += 96;
+
+    function loadImgForCanvas(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
       });
+    }
+
+    function rarityStrokeStyle(ctx, rarity, x, y, w, h) {
+      if (rarity === 'collectors') {
+        const g = ctx.createLinearGradient(x, y, x + w, y + h);
+        g.addColorStop(0, '#e8a598');
+        g.addColorStop(0.5, '#f3e0be');
+        g.addColorStop(1, '#c9887c');
+        return g;
+      }
+      if (rarity === 'legendary') return '#fbbf24';
+      if (rarity === 'epic') return '#c084fc';
+      if (rarity === 'rare') return '#60a5fa';
+      if (rarity === 'uncommon') return '#34d399';
+      return 'rgba(255,255,255,0.28)';
+    }
+
+    async function downloadTop5Image() {
+      const top5 = getTop5Cars();
+      if (!top5.length) { showToast('Spot cars first to export your Top 5.', 'bg-amber-400'); return; }
+      showToast('Rendering Top 5 poster…', 'bg-cyan-400');
+
+      const W = 1080, H = 1860;
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // Base dark charcoal-slate theme + ambient glows
+      ctx.fillStyle = '#0d1017';
+      ctx.fillRect(0, 0, W, H);
+      const glow1 = ctx.createRadialGradient(200, 220, 40, 200, 220, 560);
+      glow1.addColorStop(0, 'rgba(232,165,152,0.20)');
+      glow1.addColorStop(1, 'rgba(13,16,23,0)');
+      ctx.fillStyle = glow1; ctx.fillRect(0, 0, W, H);
+      const glow2 = ctx.createRadialGradient(880, 1520, 40, 880, 1520, 580);
+      glow2.addColorStop(0, 'rgba(56,189,248,0.16)');
+      glow2.addColorStop(1, 'rgba(13,16,23,0)');
+      ctx.fillStyle = glow2; ctx.fillRect(0, 0, W, H);
+
+      const pad = 64, gap = 36;
+      const cardW = (W - pad * 2 - gap) / 2;
+      const cardH = Math.round(cardW * 1.24);
+      const slots = [
+        { x: pad, y: pad },
+        // Top-right reserved for WAiNK + (User)'s Top 5 branding!
+        { x: pad, y: pad + cardH + gap },
+        { x: pad + cardW + gap, y: pad + cardH + gap },
+        { x: pad, y: pad + (cardH + gap) * 2 },
+        { x: pad + cardW + gap, y: pad + (cardH + gap) * 2 }
+      ];
+
+      // Draw Top-Right Brand & User Title Panel
+      const bx = pad + cardW + gap, by = pad;
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(bx, by, cardW, cardH, 34);
+      ctx.fillStyle = 'rgba(255,255,255,0.035)'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 76px Inter, system-ui, sans-serif';
+      ctx.fillText('WAiNK', bx + cardW / 2, by + cardH * 0.36);
+
+      const acc = ctx.createLinearGradient(bx + 120, 0, bx + cardW - 120, 0);
+      acc.addColorStop(0, '#e8a598'); acc.addColorStop(1, '#f3e0be');
+      ctx.fillStyle = acc;
+      ctx.beginPath(); ctx.roundRect(bx + cardW / 2 - 64, by + cardH * 0.41, 128, 6, 3); ctx.fill();
+
+      const ownerPos = getTop5OwnerDisplay();
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.font = '800 44px Inter, system-ui, sans-serif';
+      ctx.fillText(ownerPos, bx + cardW / 2, by + cardH * 0.54);
+      ctx.fillText('Top 5', bx + cardW / 2, by + cardH * 0.625);
+
+      const totalVal = formatValue(top5.reduce((a, c) => a + c.priceSAR, 0));
+      ctx.beginPath(); ctx.roundRect(bx + 68, by + cardH * 0.70, cardW - 136, 98, 28);
+      ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.stroke();
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 18px Inter, system-ui, sans-serif';
+      ctx.fillText('TOTAL VALUE', bx + cardW / 2, by + cardH * 0.70 + 36);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 30px Inter, system-ui, sans-serif';
+      ctx.fillText(totalVal, bx + cardW / 2, by + cardH * 0.70 + 74);
+      ctx.restore();
+
+      // Load all 5 images in parallel
+      const imgs = await Promise.all(top5.map(c => loadImgForCanvas(c.image)));
+      for (let i = 0; i < Math.min(5, top5.length); i++) {
+        const car = top5[i], s = slots[i], img = imgs[i];
+        const r = RARITIES[car.rarity] || RARITIES.common;
+        ctx.save();
+        ctx.beginPath(); ctx.roundRect(s.x, s.y, cardW, cardH, 34); ctx.clip();
+        ctx.fillStyle = '#111520'; ctx.fillRect(s.x, s.y, cardW, cardH);
+
+        // Object-fit: cover
+        if (img && img.width && img.height) {
+          const ir = img.width / img.height, cr = cardW / cardH;
+          let dw, dh, dx, dy;
+          if (ir > cr) { dh = cardH; dw = dh * ir; dx = s.x - (dw - cardW) / 2; dy = s.y; }
+          else { dw = cardW; dh = dw / ir; dx = s.x; dy = s.y - (dh - cardH) / 2; }
+          ctx.drawImage(img, dx, dy, dw, dh);
+        }
+
+        // Bottom dark scrim
+        const scrim = ctx.createLinearGradient(0, s.y, 0, s.y + cardH);
+        scrim.addColorStop(0, 'rgba(0,0,0,0.24)');
+        scrim.addColorStop(0.45, 'rgba(0,0,0,0.04)');
+        scrim.addColorStop(1, 'rgba(0,0,0,0.92)');
+        ctx.fillStyle = scrim; ctx.fillRect(s.x, s.y, cardW, cardH);
+
+        // Rank pill
+        ctx.beginPath(); ctx.roundRect(s.x + 22, s.y + 22, 62, 38, 19);
+        ctx.fillStyle = i === 0 ? '#fcd34d' : 'rgba(0,0,0,0.68)'; ctx.fill();
+        ctx.fillStyle = i === 0 ? '#000000' : '#ffffff';
+        ctx.font = '900 22px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`#${i + 1}`, s.x + 53, s.y + 49);
+
+        // Rarity badge
+        ctx.textAlign = 'right';
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.font = '800 18px Inter, system-ui, sans-serif';
+        ctx.fillText(r.label.toUpperCase(), s.x + cardW - 24, s.y + 48);
+
+        // Bottom text
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#67e8f9';
+        ctx.font = '700 19px Inter, system-ui, sans-serif';
+        ctx.fillText(`${car.year || ''} · ${car.hp} HP`, s.x + 26, s.y + cardH - 96);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 32px Inter, system-ui, sans-serif';
+        const displayName = car.name.length > 21 ? car.name.slice(0, 20) + '…' : car.name;
+        ctx.fillText(displayName, s.x + 26, s.y + cardH - 58);
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        ctx.font = '800 24px Inter, system-ui, sans-serif';
+        ctx.fillText(formatPrice(car), s.x + 26, s.y + cardH - 26);
+        ctx.restore();
+
+        // Card rarity border
+        ctx.beginPath(); ctx.roundRect(s.x, s.y, cardW, cardH, 34);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = rarityStrokeStyle(ctx, car.rarity, s.x, s.y, cardW, cardH);
+        ctx.stroke();
+      }
+
       const a = document.createElement('a');
-      a.href = canvas.toDataURL('image/png'); a.download = 'waink-top5.png';
+      a.href = canvas.toDataURL('image/png');
+      a.download = 'waink-top5.png';
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      showToast('Top 5 poster saved!', 'bg-emerald-400');
     }
 
     /* INIT — Ask for camera access from the get-go */
