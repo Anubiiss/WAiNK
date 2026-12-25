@@ -3377,31 +3377,85 @@
       return null;
     }
 
+    function readMp4CreationDateFromBuffer(arrayBuffer) {
+      try {
+        const view = new DataView(arrayBuffer);
+        const len = view.byteLength;
+        const MP4_EPOCH_OFFSET = 2082844800; // seconds between 1904-01-01 and 1970-01-01
+        // Scan for 'mvhd' box signature (0x6D766864)
+        for (let i = 0; i <= len - 24; i++) {
+          if (view.getUint32(i, false) === 0x6D766864) {
+            const version = view.getUint8(i + 4);
+            let secsSince1904 = 0;
+            if (version === 0 && i + 12 <= len) {
+              secsSince1904 = view.getUint32(i + 8, false);
+            } else if (version === 1 && i + 16 <= len) {
+              const high = view.getUint32(i + 8, false);
+              const low = view.getUint32(i + 12, false);
+              secsSince1904 = high * 4294967296 + low;
+            }
+            const unixMs = (secsSince1904 - MP4_EPOCH_OFFSET) * 1000;
+            // Sanity check: year between 2000 and 2035
+            if (unixMs > 946684800000 && unixMs < 2051222400000) {
+              return { label: formatCaptureDateLabel(unixMs), timestamp: unixMs };
+            }
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function readVideoCaptureDateFromFile(file) {
+      return new Promise((resolve) => {
+        if (!file) return resolve(null);
+        const fallback = () => {
+          if (file.lastModified && file.lastModified > 946684800000) {
+            return { label: formatCaptureDateLabel(file.lastModified), timestamp: file.lastModified };
+          }
+          return null;
+        };
+        const r = new FileReader();
+        r.onload = (ev) => {
+          const parsed = readMp4CreationDateFromBuffer(ev.target.result);
+          if (parsed) return resolve(parsed);
+          return resolve(fallback());
+        };
+        r.onerror = () => resolve(fallback());
+        // Read first 512 KB (moov/mvhd header on fast-start videos)
+        r.readAsArrayBuffer(file.slice(0, 524288));
+      });
+    }
+
     function readExifDateFromFile(file) {
       return new Promise((resolve) => {
         if (!file) return resolve(null);
+        const fallback = () => {
+          if (file.lastModified && file.lastModified > 946684800000) {
+            return { label: formatCaptureDateLabel(file.lastModified), timestamp: file.lastModified };
+          }
+          return null;
+        };
         const r = new FileReader();
         r.onload = (ev) => {
           const parsed = readExifDateFromBuffer(ev.target.result);
           if (parsed) return resolve(parsed);
-          // Only fall back to file.lastModified if it looks like an actual older capture timestamp
-          if (file.lastModified && file.lastModified > 946684800000 && Math.abs(Date.now() - file.lastModified) > 60000) {
-            return resolve({ label: formatCaptureDateLabel(file.lastModified), timestamp: file.lastModified });
-          }
-          return resolve(null);
+          return resolve(fallback());
         };
-        r.onerror = () => resolve(null);
+        r.onerror = () => resolve(fallback());
         // Read first 1 MB to reliably capture EXIF/XMP even on large modern phone photos
         r.readAsArrayBuffer(file.slice(0, 1048576));
       });
     }
 
     function getPhotoDateLabel(car, idx) {
-      if (car && Array.isArray(car.photoDates) && car.photoDates[idx]) {
+      if (car && Array.isArray(car.photoDates) && car.photoDates[idx] && car.photoDates[idx] !== 'Date unavailable') {
         return car.photoDates[idx];
       }
-      if (idx === 0 && car && car.capturedAt) {
-        return formatCaptureDateLabel(car.capturedAt);
+      if (idx === 0 && car && (car.capturedAt || car.spottedAt)) {
+        return formatCaptureDateLabel(car.capturedAt || car.spottedAt);
+      }
+      if (car && Array.isArray(car.photoDates) && car.photoDates[idx]) {
+        return car.photoDates[idx];
       }
       return 'Date unavailable';
     }
@@ -4115,6 +4169,7 @@
         const blob = new Blob(lpChunks, { type: mime });
         const poster = lpPosterDataUrl || capturePosterFromVideo(v);
         closeLivePhotoRecorder();
+        window._pendingUploadExifDate = { label: formatCaptureDateLabel(Date.now()), timestamp: Date.now() };
         if (blob.size > 0) {
           pendingLiveBlob = blob;
           analyzeImageWithAI(poster);
@@ -4813,7 +4868,7 @@
       const isUntrimmed = vtDuration <= VT_MAX_SEC + 0.05 && vtStart <= 0.05 && vtEnd >= vtDuration - 0.05;
       const fileRef = vtFile;
       const urlRef = vtObjectUrl;
-      const capObj = (fileRef.lastModified && fileRef.lastModified > 946684800000 && Math.abs(Date.now() - fileRef.lastModified) > 60000) ? { label: formatCaptureDateLabel(fileRef.lastModified), timestamp: fileRef.lastModified } : null;
+      const capObj = await readVideoCaptureDateFromFile(fileRef);
 
       vtProcessing = true;
       const proc = document.getElementById('vtProcessingOverlay');
@@ -5006,6 +5061,7 @@
       const scale = canvas.width / (video.videoWidth || 1280);
       canvas.height = Math.round((video.videoHeight || 720) * scale);
       canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      window._pendingUploadExifDate = { label: formatCaptureDateLabel(Date.now()), timestamp: Date.now() };
       const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
       analyzeImageWithAI(dataUrl);
     }
