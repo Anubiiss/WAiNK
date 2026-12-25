@@ -402,12 +402,7 @@
     #garageGrid .car-card:active {
       transform: scale(0.972);
     }
-    #garageGrid .rarity-legendary::after,
-    #garageGrid .rarity-collectors::after {
-      content: none !important;
-      display: none !important;
-      animation: none !important;
-    }
+    /* Garage sheen re-enabled (v22.14) — keeping content-visibility: auto for scroll perf */
 
     /* Popup menus & overlays smooth open animations */
     .car-menu-dropdown:not(.hidden) {
@@ -462,58 +457,59 @@
       z-index: 16;
       border-radius: inherit;
       opacity: var(--sheen-alpha, 0);
-      transition: opacity 0.32s ease;
+      transition: opacity 0.36s ease;
       mix-blend-mode: screen;
       background:
         radial-gradient(
-          circle at var(--sheen-x, 50%) var(--sheen-y, 35%),
+          115% 115% at var(--sheen-x, 50%) var(--sheen-y, 35%),
           rgba(255, 255, 255, 0.30) 0%,
-          rgba(255, 255, 255, 0.08) 28%,
-          rgba(255, 255, 255, 0) 62%
+          rgba(255, 255, 255, 0.14) 44%,
+          rgba(255, 255, 255, 0) 88%
         ),
         linear-gradient(
           125deg,
-          rgba(255, 255, 255, 0) 20%,
-          rgba(255, 255, 255, 0.16) 46%,
-          rgba(255, 255, 255, 0) 70%
+          rgba(255, 255, 255, 0) 6%,
+          rgba(255, 255, 255, 0.18) 48%,
+          rgba(255, 255, 255, 0) 92%
         );
     }
     #modal-car-card.rarity-legendary .tilt-sheen-layer {
       background:
         radial-gradient(
-          circle at var(--sheen-x, 50%) var(--sheen-y, 35%),
+          120% 120% at var(--sheen-x, 50%) var(--sheen-y, 35%),
           rgba(254, 240, 138, 0.42) 0%,
-          rgba(251, 191, 36, 0.16) 32%,
-          rgba(251, 191, 36, 0) 66%
+          rgba(251, 191, 36, 0.22) 46%,
+          rgba(251, 191, 36, 0) 92%
         ),
         linear-gradient(
           125deg,
-          rgba(254, 240, 138, 0) 18%,
-          rgba(254, 240, 138, 0.24) 48%,
-          rgba(251, 191, 36, 0) 74%
+          rgba(254, 240, 138, 0) 4%,
+          rgba(254, 240, 138, 0.26) 48%,
+          rgba(251, 191, 36, 0) 94%
         );
     }
     #modal-car-card.rarity-collectors .tilt-sheen-layer {
       background:
         radial-gradient(
-          circle at var(--sheen-x, 50%) var(--sheen-y, 35%),
+          125% 125% at var(--sheen-x, 50%) var(--sheen-y, 35%),
           rgba(243, 224, 190, 0.48) 0%,
-          rgba(232, 165, 152, 0.22) 34%,
-          rgba(201, 136, 124, 0) 68%
+          rgba(232, 165, 152, 0.26) 48%,
+          rgba(201, 136, 124, 0) 94%
         ),
         linear-gradient(
           125deg,
-          rgba(232, 165, 152, 0) 18%,
-          rgba(243, 224, 190, 0.28) 46%,
-          rgba(201, 136, 124, 0.14) 60%,
-          rgba(201, 136, 124, 0) 78%
+          rgba(232, 165, 152, 0) 4%,
+          rgba(243, 224, 190, 0.30) 46%,
+          rgba(201, 136, 124, 0.16) 66%,
+          rgba(201, 136, 124, 0) 96%
         );
     }
-    /* Pause auto-sheen while the user is actively tilting so the reactive sheen feels seamless */
+    /* Smoothly fade out auto-sheen ONLY while actively dragging; automatically resumes when finger lifts */
+    #modal-car-card::after {
+      transition: opacity 0.35s ease;
+    }
     #modal-car-card.tilt-active::after {
       opacity: 0 !important;
-      animation-play-state: paused !important;
-      transition: opacity 0.22s ease;
     }
 
     /* Modal Backdrop (smooth open AND close) */
@@ -2757,21 +2753,24 @@
       }
     }
 
-    /* Interactive Diagonal 3D Tilt + Reactive Sheen (opened car card only) */
+    /* Interactive Diagonal 3D Tilt + Reactive Sheen (opened car card only, v22.14) */
     function initModalCardTilt() {
       const card = document.getElementById('modal-car-card');
       if (!card || card.dataset.tiltBound === '1') return;
       card.dataset.tiltBound = '1';
 
       let isDragging = false;
+      let activePointerId = null;
       let startX = 0;
       let startY = 0;
       let moved = false;
-      let rafPending = false;
+      let rafId = null;
+      let settleTimer = null;
       let targetRX = 0, targetRY = 0, targetSX = 50, targetSY = 35;
 
       const applyTilt = () => {
-        rafPending = false;
+        rafId = null;
+        if (!isDragging) return;
         card.style.setProperty('--tilt-x', targetRX.toFixed(2) + 'deg');
         card.style.setProperty('--tilt-y', targetRY.toFixed(2) + 'deg');
         card.style.setProperty('--sheen-x', targetSX.toFixed(1) + '%');
@@ -2779,56 +2778,98 @@
         card.style.setProperty('--sheen-alpha', '1');
       };
 
-      const onDown = (e) => {
-        if (e.target.closest('button') || e.target.closest('a') || e.target.closest('input') || e.target.closest('#carMenuDropdown') || e.target.closest('#modalVerticalDots')) return;
-        const pt = e.touches ? e.touches[0] : e;
-        isDragging = true;
+      const resetTilt = () => {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        const wasMoved = moved;
+        isDragging = false;
+        activePointerId = null;
         moved = false;
-        startX = pt.clientX;
-        startY = pt.clientY;
-        card.classList.remove('tilt-entering', 'tilt-settling');
+        card.classList.remove('tilt-active');
+        card.style.setProperty('--sheen-alpha', '0');
+        card.style.setProperty('--tilt-x', '0deg');
+        card.style.setProperty('--tilt-y', '0deg');
+        if (wasMoved) {
+          card.classList.add('tilt-settling');
+          clearTimeout(settleTimer);
+          settleTimer = setTimeout(() => card.classList.remove('tilt-settling'), 560);
+        } else {
+          card.classList.remove('tilt-settling');
+        }
       };
 
-      const onMove = (e) => {
-        if (!isDragging) return;
-        const pt = e.touches ? e.touches[0] : e;
-        const dx = pt.clientX - startX;
-        const dy = pt.clientY - startY;
+      const updateAtPoint = (clientX, clientY) => {
+        const dx = clientX - startX;
+        const dy = clientY - startY;
         if (!moved && Math.hypot(dx, dy) < 6) return;
         moved = true;
+        clearTimeout(settleTimer);
+        card.classList.remove('tilt-entering', 'tilt-settling');
         card.classList.add('tilt-active');
 
         const rect = card.getBoundingClientRect();
-        const nx = Math.max(-1, Math.min(1, ((pt.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1));
-        const ny = Math.max(-1, Math.min(1, ((pt.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1));
-        // Diagonal 3D tilt (gentle, tactile, never dizzying)
+        const nx = Math.max(-1, Math.min(1, ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1));
+        const ny = Math.max(-1, Math.min(1, ((clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1));
         targetRY = nx * 11;
         targetRX = -ny * 9;
-        targetSX = 50 + nx * 38;
-        targetSY = 45 + ny * 35;
-        if (!rafPending) {
-          rafPending = true;
-          requestAnimationFrame(applyTilt);
-        }
+        targetSX = 50 + nx * 42;
+        targetSY = 45 + ny * 38;
+        if (!rafId) rafId = requestAnimationFrame(applyTilt);
       };
 
-      const onUp = () => {
-        if (!isDragging) return;
-        isDragging = false;
-        if (moved) {
-          card.classList.remove('tilt-active');
-          card.classList.add('tilt-settling');
-          card.style.setProperty('--tilt-x', '0deg');
-          card.style.setProperty('--tilt-y', '0deg');
-          card.style.setProperty('--sheen-alpha', '0');
-          setTimeout(() => card.classList.remove('tilt-settling'), 560);
-        }
-      };
+      const isBlockedTarget = (el) =>
+        Boolean(el && (el.closest('button') || el.closest('a') || el.closest('input') || el.closest('#carMenuDropdown') || el.closest('#modalVerticalDots')));
 
-      card.addEventListener('pointerdown', onDown, { passive: true });
-      window.addEventListener('pointermove', onMove, { passive: true });
-      window.addEventListener('pointerup', onUp, { passive: true });
-      window.addEventListener('pointercancel', onUp, { passive: true });
+      // Pointer events (desktop mouse + stylus + primary touch)
+      card.addEventListener('pointerdown', (e) => {
+        if (isBlockedTarget(e.target)) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        isDragging = true;
+        activePointerId = e.pointerId;
+        moved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        clearTimeout(settleTimer);
+        card.classList.remove('tilt-entering', 'tilt-settling');
+      }, { passive: true });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+        if (e.pointerType === 'mouse' && e.buttons === 0) { resetTilt(); return; }
+        updateAtPoint(e.clientX, e.clientY);
+      }, { passive: true });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!isDragging || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+        resetTilt();
+      }, { passive: true });
+
+      window.addEventListener('pointercancel', resetTilt, { passive: true });
+      card.addEventListener('lostpointercapture', resetTilt, { passive: true });
+      card.addEventListener('mouseleave', () => { if (isDragging && activePointerId !== null) resetTilt(); }, { passive: true });
+
+      // Dedicated touch fallback (ensures mobile always resets cleanly & auto-sheen resumes)
+      card.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1 || isBlockedTarget(e.target)) return;
+        if (!isDragging) {
+          isDragging = true;
+          activePointerId = null;
+          moved = false;
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          clearTimeout(settleTimer);
+          card.classList.remove('tilt-entering', 'tilt-settling');
+        }
+      }, { passive: true });
+
+      card.addEventListener('touchmove', (e) => {
+        if (!isDragging || e.touches.length !== 1) return;
+        updateAtPoint(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+
+      window.addEventListener('touchend', resetTilt, { passive: true });
+      window.addEventListener('touchcancel', resetTilt, { passive: true });
+      window.addEventListener('blur', resetTilt, { passive: true });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) resetTilt(); });
     }
 
     /* NAVIGATION */
