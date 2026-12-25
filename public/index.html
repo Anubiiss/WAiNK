@@ -3121,7 +3121,11 @@
         openGoogleSignIn();
         return;
       }
-      const entry = { ...pendingSpotCar, uid: 'spot-' + Date.now(), spottedAt: Date.now(), photoDates: [window._pendingUploadExifDate || new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })] }; window._pendingUploadExifDate = null;
+      const capInfo = window._pendingUploadExifDate;
+      window._pendingUploadExifDate = null;
+      const capLabel = capInfo && typeof capInfo === 'object' ? capInfo.label : (typeof capInfo === 'string' && capInfo ? capInfo : 'Date unavailable');
+      const capTs = capInfo && typeof capInfo === 'object' && capInfo.timestamp ? capInfo.timestamp : Date.now();
+      const entry = { ...pendingSpotCar, uid: 'spot-' + Date.now(), spottedAt: capTs, capturedAt: (capInfo && typeof capInfo === 'object' && capInfo.timestamp) ? capInfo.timestamp : null, photoDates: [capLabel] };
       if (pendingLiveBlob) {
         const lpId = 'lp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
         entry.isLivePhoto = true;
@@ -3249,73 +3253,126 @@
       }
     }
 
-    /* LIGHTWEIGHT ZERO-DEPENDENCY JPEG EXIF DATE PARSER */
-    function formatExifDateString(raw) {
-      if (!raw) return '';
-      // EXIF format: "YYYY:MM:DD HH:MM:SS"
-      const m = /^(\d{4}):(\d{2}):(\d{2})\s+(\d{2}):(\d{2})(?::(\d{2}))?/.exec(String(raw).trim());
-      if (!m) return String(raw);
-      const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] || 0));
-      if (Number.isNaN(dt.getTime())) return String(raw);
+    /* ROBUST EXIF + XMP CAPTURE DATE PARSER (v22.15)
+       Reads actual photo capture date (never substitutes today's upload date!) */
+    function formatCaptureDateLabel(tsOrDate) {
+      const dt = tsOrDate instanceof Date ? tsOrDate : new Date(tsOrDate);
+      if (Number.isNaN(dt.getTime())) return '';
       return dt.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    }
+
+    function parseExifDateString(raw) {
+      if (!raw) return null;
+      const s = String(raw).trim();
+      // EXIF format: "YYYY:MM:DD HH:MM:SS"
+      let m = /^(\d{4}):(\d{2}):(\d{2})\s+(\d{2}):(\d{2})(?::(\d{2}))?/.exec(s);
+      if (m) {
+        const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] || 0));
+        if (!Number.isNaN(dt.getTime()) && Number(m[1]) >= 1995) return { label: formatCaptureDateLabel(dt), timestamp: dt.getTime() };
+      }
+      // ISO / XMP format: "2024-08-15T18:32:10..."
+      m = /^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2})(?::(\d{2}))?/.exec(s);
+      if (m) {
+        const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] || 0));
+        if (!Number.isNaN(dt.getTime()) && Number(m[1]) >= 1995) return { label: formatCaptureDateLabel(dt), timestamp: dt.getTime() };
+      }
+      return null;
+    }
+
+    function readXmpDateFromBuffer(arrayBuffer) {
+      try {
+        const text = new TextDecoder('latin1').decode(new Uint8Array(arrayBuffer));
+        const patterns = [
+          /exif:DateTimeOriginal=["']([^"']+)["']/i,
+          /<exif:DateTimeOriginal>([^<]+)<\/exif:DateTimeOriginal>/i,
+          /xmp:CreateDate=["']([^"']+)["']/i,
+          /<xmp:CreateDate>([^<]+)<\/xmp:CreateDate>/i,
+          /photoshop:DateCreated=["']([^"']+)["']/i,
+          /<photoshop:DateCreated>([^<]+)<\/photoshop:DateCreated>/i
+        ];
+        for (const re of patterns) {
+          const match = re.exec(text);
+          if (match && match[1]) {
+            const parsed = parseExifDateString(match[1]);
+            if (parsed) return parsed;
+          }
+        }
+      } catch (e) {}
+      return null;
     }
 
     function readExifDateFromBuffer(arrayBuffer) {
       try {
         const view = new DataView(arrayBuffer);
-        if (view.byteLength < 4 || view.getUint16(0, false) !== 0xFFD8) return null;
-        let offset = 2;
-        while (offset < view.byteLength - 4) {
-          const marker = view.getUint16(offset, false);
-          offset += 2;
-          if (marker === 0xFFE1) { // APP1 / EXIF
-            const len = view.getUint16(offset, false);
-            if (view.getUint32(offset + 2, false) !== 0x45786966) { offset += len; continue; } // "Exif"
-            const tiff = offset + 8;
-            const little = view.getUint16(tiff, false) === 0x4949;
-            const getU16 = (o) => view.getUint16(o, little);
-            const getU32 = (o) => view.getUint32(o, little);
-            const ifd0 = tiff + getU32(tiff + 4);
-            const readStr = (pos, count) => {
-              let s = '';
-              for (let i = 0; i < count - 1 && pos + i < view.byteLength; i++) {
-                s += String.fromCharCode(view.getUint8(pos + i));
-              }
-              return s;
-            };
-            const scanIFD = (ifdOffset) => {
-              if (ifdOffset + 2 > view.byteLength) return { date: null, exifOffset: null };
-              const entries = getU16(ifdOffset);
-              let date = null, exifOffset = null;
-              for (let i = 0; i < entries; i++) {
-                const entry = ifdOffset + 2 + i * 12;
-                if (entry + 12 > view.byteLength) break;
-                const tag = getU16(entry);
-                const count = getU32(entry + 4);
-                const valOff = entry + 8;
-                if (tag === 0x9003 || tag === 0x0132) { // DateTimeOriginal or DateTime
-                  const strPos = count > 4 ? tiff + getU32(valOff) : valOff;
-                  const s = readStr(strPos, count);
-                  if (s && (!date || tag === 0x9003)) date = s;
-                } else if (tag === 0x8769) {
-                  exifOffset = tiff + getU32(valOff);
+        // 1. Standard JPEG APP1 / EXIF segment scan
+        if (view.byteLength >= 4 && view.getUint16(0, false) === 0xFFD8) {
+          let offset = 2;
+          while (offset < view.byteLength - 4) {
+            const marker = view.getUint16(offset, false);
+            offset += 2;
+            if (marker === 0xDA || marker === 0xFFDA) break; // Start of Scan
+            if (marker === 0xFFE1) { // APP1 / EXIF
+              const len = view.getUint16(offset, false);
+              if (offset + 6 < view.byteLength && view.getUint32(offset + 2, false) === 0x45786966) {
+                const tiff = offset + 8;
+                if (tiff + 8 < view.byteLength) {
+                  const little = view.getUint16(tiff, false) === 0x4949;
+                  const getU16 = (o) => view.getUint16(o, little);
+                  const getU32 = (o) => view.getUint32(o, little);
+                  const ifd0 = tiff + getU32(tiff + 4);
+                  const readStr = (pos, count) => {
+                    let s = '';
+                    for (let i = 0; i < count && pos + i < view.byteLength; i++) {
+                      const ch = view.getUint8(pos + i);
+                      if (ch === 0) break;
+                      s += String.fromCharCode(ch);
+                    }
+                    return s;
+                  };
+                  const scanIFD = (ifdOffset) => {
+                    if (ifdOffset + 2 > view.byteLength) return { dateOrig: null, dateDig: null, dateMod: null, exifOffset: null };
+                    const entries = getU16(ifdOffset);
+                    let dateOrig = null, dateDig = null, dateMod = null, exifOffset = null;
+                    for (let i = 0; i < entries; i++) {
+                      const entry = ifdOffset + 2 + i * 12;
+                      if (entry + 12 > view.byteLength) break;
+                      const tag = getU16(entry);
+                      const count = getU32(entry + 4);
+                      const valOff = entry + 8;
+                      if (tag === 0x9003 || tag === 0x9004 || tag === 0x0132) {
+                        const strPos = count > 4 ? tiff + getU32(valOff) : valOff;
+                        const s = readStr(strPos, count);
+                        if (s) {
+                          if (tag === 0x9003) dateOrig = s;
+                          else if (tag === 0x9004) dateDig = s;
+                          else if (tag === 0x0132) dateMod = s;
+                        }
+                      } else if (tag === 0x8769) {
+                        exifOffset = tiff + getU32(valOff);
+                      }
+                    }
+                    return { dateOrig, dateDig, dateMod, exifOffset };
+                  };
+                  const res0 = scanIFD(ifd0);
+                  const resE = res0.exifOffset ? scanIFD(res0.exifOffset) : { dateOrig: null, dateDig: null, dateMod: null };
+                  const best = resE.dateOrig || resE.dateDig || res0.dateOrig || res0.dateDig || resE.dateMod || res0.dateMod;
+                  if (best) {
+                    const parsed = parseExifDateString(best);
+                    if (parsed) return parsed;
+                  }
                 }
               }
-              return { date, exifOffset };
-            };
-            const res0 = scanIFD(ifd0);
-            if (res0.exifOffset) {
-              const resE = scanIFD(res0.exifOffset);
-              if (resE.date) return formatExifDateString(resE.date);
+              offset += len;
+            } else if ((marker & 0xFF00) !== 0xFF00) {
+              break;
+            } else {
+              offset += view.getUint16(offset, false);
             }
-            if (res0.date) return formatExifDateString(res0.date);
-            return null;
-          } else if ((marker & 0xFF00) !== 0xFF00) {
-            break;
-          } else {
-            offset += view.getUint16(offset, false);
           }
         }
+        // 2. Fallback: scan XMP metadata (handles PNG, WebP, edited JPEGs, Google Photos exports)
+        const xmp = readXmpDateFromBuffer(arrayBuffer);
+        if (xmp) return xmp;
       } catch (e) {}
       return null;
     }
@@ -3324,9 +3381,18 @@
       return new Promise((resolve) => {
         if (!file) return resolve(null);
         const r = new FileReader();
-        r.onload = (ev) => resolve(readExifDateFromBuffer(ev.target.result));
+        r.onload = (ev) => {
+          const parsed = readExifDateFromBuffer(ev.target.result);
+          if (parsed) return resolve(parsed);
+          // Only fall back to file.lastModified if it looks like an actual older capture timestamp
+          if (file.lastModified && file.lastModified > 946684800000 && Math.abs(Date.now() - file.lastModified) > 60000) {
+            return resolve({ label: formatCaptureDateLabel(file.lastModified), timestamp: file.lastModified });
+          }
+          return resolve(null);
+        };
         r.onerror = () => resolve(null);
-        r.readAsArrayBuffer(file.slice(0, 131072)); // First 128 KB holds EXIF header
+        // Read first 1 MB to reliably capture EXIF/XMP even on large modern phone photos
+        r.readAsArrayBuffer(file.slice(0, 1048576));
       });
     }
 
@@ -3334,8 +3400,8 @@
       if (car && Array.isArray(car.photoDates) && car.photoDates[idx]) {
         return car.photoDates[idx];
       }
-      if (idx === 0 && car && car.spottedAt) {
-        return new Date(car.spottedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+      if (idx === 0 && car && car.capturedAt) {
+        return formatCaptureDateLabel(car.capturedAt);
       }
       return 'Date unavailable';
     }
@@ -3599,11 +3665,11 @@
             return;
           }
           if (!Array.isArray(car.extraImages)) car.extraImages = [];
-          const exifDate = await readExifDateFromFile(file);
+          const exifInfo = await readExifDateFromFile(file);
           const compactExtra = await compressDataUrl(dataUrl, 960, 0.78);
           car.extraImages.push(compactExtra);
-          if (!Array.isArray(car.photoDates)) car.photoDates = [car.spottedAt ? new Date(car.spottedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : null];
-          car.photoDates.push(exifDate || new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }));
+          if (!Array.isArray(car.photoDates)) car.photoDates = [car.capturedAt ? formatCaptureDateLabel(car.capturedAt) : null];
+          car.photoDates.push(exifInfo ? exifInfo.label : 'Date unavailable');
           saveState();
           setupModalPhotosAndMenu(car, 'view');
           showModalPhotoAt(currentModalPhotos.length - 1);
@@ -4179,6 +4245,7 @@
       }
       // Capture directly from raw video stream (blur CSS never affects the captured image!)
       pendingLiveBlob = null;
+      window._pendingUploadExifDate = { label: formatCaptureDateLabel(Date.now()), timestamp: Date.now() };
       const poster = capturePosterFromVideo(video);
       analyzeImageWithAI(poster);
     }
@@ -4271,6 +4338,7 @@
         const poster = lpPosterDataUrl || capturePosterFromVideo(v);
         resetSpotViewfinder();
         pendingLiveBlob = blob.size > 0 ? blob : null;
+        window._pendingUploadExifDate = { label: formatCaptureDateLabel(Date.now()), timestamp: Date.now() };
         analyzeImageWithAI(poster);
       };
 
@@ -4745,7 +4813,7 @@
       const isUntrimmed = vtDuration <= VT_MAX_SEC + 0.05 && vtStart <= 0.05 && vtEnd >= vtDuration - 0.05;
       const fileRef = vtFile;
       const urlRef = vtObjectUrl;
-      const dateStr = fileRef.lastModified ? new Date(fileRef.lastModified).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+      const capObj = (fileRef.lastModified && fileRef.lastModified > 946684800000 && Math.abs(Date.now() - fileRef.lastModified) > 60000) ? { label: formatCaptureDateLabel(fileRef.lastModified), timestamp: fileRef.lastModified } : null;
 
       vtProcessing = true;
       const proc = document.getElementById('vtProcessingOverlay');
@@ -4900,8 +4968,8 @@
           car.extraImages.push(compactPoster);
           car.extraLivePhotoIds.push(newLpId);
           if (newLpId) car.isLivePhoto = true;
-          if (!Array.isArray(car.photoDates)) car.photoDates = [car.spottedAt ? new Date(car.spottedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : null];
-          car.photoDates.push(dateStr || new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }));
+          if (!Array.isArray(car.photoDates)) car.photoDates = [car.capturedAt ? formatCaptureDateLabel(car.capturedAt) : null];
+          car.photoDates.push(capObj ? capObj.label : 'Date unavailable');
           saveState();
           renderGarage();
           closeVideoTrimmer();
@@ -4913,7 +4981,7 @@
           return;
         }
         pendingLiveBlob = finalBlob && finalBlob.size > 0 ? finalBlob : null;
-        window._pendingUploadExifDate = dateStr;
+        window._pendingUploadExifDate = capObj;
         closeVideoTrimmer();
         analyzeImageWithAI(bestPoster);
       } catch (err) {
