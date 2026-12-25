@@ -666,6 +666,72 @@
       background: #ffffff;
     }
 
+    /* Manual Group Cards Modal & Interactive Card Swipe (v22.20) */
+    .group-tile {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+    }
+    .group-tile:active { transform: scale(0.95); }
+    .group-tile.selected {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.28);
+    }
+    .group-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .group-tile-check {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 12, 18, 0.65);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      color: transparent;
+      transition: all 0.2s ease;
+    }
+    .group-tile.selected .group-tile-check {
+      background: #38bdf8;
+      border-color: #38bdf8;
+      color: #020617;
+    }
+    .group-tile-plus {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border: 2px dashed rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.04);
+      color: rgba(255, 255, 255, 0.85);
+    }
+    .group-tile-plus:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+    #modal-car-card.stack-dragging {
+      transition: none !important;
+      animation: none !important;
+    }
+    #modal-car-card.stack-spring-back {
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+    .modal-stack-ghost.is-dragging {
+      transition: none !important;
+    }
+
     /* Modal Backdrop (smooth open AND close) */
     .modal-backdrop {
       position: fixed;
@@ -2053,6 +2119,23 @@
     </div>
   </div>
 
+  <!-- FLOATING GROUP CARDS MODAL (v22.20) -->
+  <div id="groupCardsModal" class="edit-photos-backdrop hidden" onclick="if(event.target===this) closeGroupCardsModal()">
+    <div class="w-full max-w-sm glass-strong rounded-3xl p-5 border border-white/15 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">Group Cards</h3>
+          <p id="groupModalSub" class="text-[11px] text-slate-400 mt-0.5">Tap cards to group with this car</p>
+        </div>
+        <button type="button" onclick="closeGroupCardsModal()" aria-label="Close" class="w-8 h-8 rounded-full glass-pill flex items-center justify-center text-white hover:bg-white/15 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="groupCardsGrid" class="edit-photos-grid max-h-[52dvh] overflow-y-auto pr-0.5"></div>
+      <button type="button" onclick="closeGroupCardsModal()" class="mt-4 w-full glass-pill hover:bg-white/10 py-2.5 rounded-2xl text-xs font-bold text-white cursor-pointer">Done</button>
+    </div>
+  </div>
+
   <!-- IN-BUILT 5-SECOND VIDEO TRIMMER MODAL (LIVE PHOTO UPLOAD) -->
   <div id="videoTrimmerModal" class="vt-backdrop hidden" onclick="if(event.target===this) closeVideoTrimmer()">
     <div class="w-full max-w-sm glass-strong rounded-3xl p-4 border border-white/15 shadow-2xl flex flex-col gap-3">
@@ -2204,6 +2287,9 @@
           <button id="menuAddPhotoBtn" type="button" class="car-menu-item" onclick="onMenuPhotosAction()">
             <span class="flex items-center gap-2"><i data-lucide="image-plus" class="w-3.5 h-3.5 text-pink-300"></i><span id="menuPhotosLabel">Add photos</span></span>
             <span id="menuPhotoCount" class="text-[10px] text-slate-400 font-semibold">1/5</span>
+          </button>
+          <button type="button" class="car-menu-item" onclick="openGroupCardsModal()">
+            <span class="flex items-center gap-2"><i data-lucide="layers" class="w-3.5 h-3.5 text-sky-300"></i>Group</span>
           </button>
           <button type="button" class="car-menu-item danger" onclick="removeCurrentModalCar()">
             <span class="flex items-center gap-2"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i>Remove</span>
@@ -2973,7 +3059,7 @@
       };
 
       const isBlockedTarget = (el) =>
-        Boolean(el && (el.closest('button') || el.closest('a') || el.closest('input') || el.closest('#carMenuDropdown') || el.closest('#modalVerticalDots')));
+        Boolean(el && (el.closest('button') || el.closest('a') || el.closest('input') || el.closest('#carMenuDropdown') || el.closest('#modalVerticalDots') || (currentModalStack.length > 1 && el.closest('#modalImgStage'))));
 
       // Pointer events (desktop mouse + stylus + primary touch)
       card.addEventListener('pointerdown', (e) => {
@@ -3314,7 +3400,133 @@
     let hSwipeStartY = null;
 
     function getCarGroupKey(car) {
-      return (car && car.name ? car.name : '').trim().toLowerCase().replace(/\s+/g, ' ');
+      if (!car) return 'unknown';
+      if (car.customGroupId) return `manual::${car.customGroupId}`;
+      if (car.customUngrouped) return `solo::${car.uid}`;
+      const nameNorm = (car.name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const aiGen = car.generation
+        ? String(car.generation).trim().toLowerCase().replace(/[^a-z0-9\-_]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
+        : '';
+      const genKey = aiGen || (car.year ? 'y' + String(car.year) : 'unknown');
+      return `${nameNorm}::${genKey}`;
+    }
+
+    /* MANUAL GROUP CARDS MODAL (v22.20) */
+    let groupModalTargetUid = null;
+    let groupModalShowAll = false;
+
+    function openGroupCardsModal() {
+      hideCarMenuDropdown();
+      const uid = document.getElementById('modal-car')?.dataset?.uid;
+      if (!uid || uid === '__pending__') return;
+      groupModalTargetUid = uid;
+      groupModalShowAll = false;
+      renderGroupCardsGrid();
+      const modal = document.getElementById('groupCardsModal');
+      if (modal) modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeGroupCardsModal() {
+      const modal = document.getElementById('groupCardsModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function getSuggestedGroupCandidates(targetCar) {
+      const tName = (targetCar.name || '').trim().toLowerCase();
+      const tWords = tName.split(/\s+/).filter(Boolean);
+      const tMake = tWords[0] || '';
+      const tKey = getCarGroupKey(targetCar);
+      return state.garage.filter(c => {
+        if (c.uid === targetCar.uid) return false;
+        if (getCarGroupKey(c) === tKey) return true;
+        const cName = (c.name || '').trim().toLowerCase();
+        if (cName === tName) return true;
+        if (tMake && tMake.length >= 3 && cName.startsWith(tMake + ' ')) return true;
+        return false;
+      });
+    }
+
+    function renderGroupCardsGrid() {
+      const grid = document.getElementById('groupCardsGrid');
+      const sub = document.getElementById('groupModalSub');
+      const targetCar = state.garage.find(c => c.uid === groupModalTargetUid);
+      if (!grid || !targetCar) return;
+      const tKey = getCarGroupKey(targetCar);
+      const suggested = getSuggestedGroupCandidates(targetCar);
+      const suggestedIds = new Set(suggested.map(c => c.uid));
+      const allOthers = state.garage.filter(c => c.uid !== targetCar.uid);
+      const list = groupModalShowAll ? allOthers : suggested;
+      const hasMore = !groupModalShowAll && allOthers.length > suggested.length;
+
+      if (sub) {
+        sub.textContent = groupModalShowAll
+          ? `All garage cars • Tap to group with ${targetCar.name}`
+          : (list.length ? `Suggested matches • Tap to group` : `No suggestions — tap + to browse garage`);
+      }
+
+      let tiles = list.map(c => {
+        const inGroup = getCarGroupKey(c) === tKey;
+        return `
+        <button type="button" onclick="toggleCardInGroup('${c.uid}')" class="group-tile ${inGroup ? 'selected' : ''}" title="${c.year || ''} ${c.name}">
+          <img src="${c.image}" alt="${c.name}" />
+          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent p-1.5 text-left">
+            <div class="text-[9px] font-bold text-cyan-300 leading-tight">${c.year || ''}</div>
+            <div class="text-[10px] font-extrabold text-white leading-tight truncate">${c.name}</div>
+          </div>
+          <span class="group-tile-check"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
+        </button>`;
+      }).join('');
+
+      if (hasMore || (!groupModalShowAll && allOthers.length > 0)) {
+        tiles += `
+        <button type="button" onclick="groupModalShowAll=true;renderGroupCardsGrid();" class="group-tile group-tile-plus" aria-label="Browse rest of garage">
+          <i data-lucide="plus" class="w-6 h-6"></i>
+          <span class="text-[9px] font-bold uppercase tracking-wider">More</span>
+        </button>`;
+      }
+
+      grid.innerHTML = tiles || `<div class="col-span-3 text-center py-6 text-xs text-slate-400">No other cars in your garage yet.</div>`;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleCardInGroup(otherUid) {
+      const target = state.garage.find(c => c.uid === groupModalTargetUid);
+      const other = state.garage.find(c => c.uid === otherUid);
+      if (!target || !other) return;
+
+      const tKey = getCarGroupKey(target);
+      const alreadyInGroup = getCarGroupKey(other) === tKey;
+
+      if (alreadyInGroup) {
+        // Remove 'other' from this group so it becomes standalone
+        other.customGroupId = null;
+        other.customUngrouped = true;
+        showToast(`Ungrouped ${other.year || ''} ${other.name}`, 'bg-slate-400');
+      } else {
+        // Ensure target has a persistent manual group ID, then join 'other' to it
+        let gid = target.customGroupId;
+        if (!gid) {
+          gid = 'grp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+          // Carry over existing group members of target so none get orphaned
+          const members = state.garage.filter(c => getCarGroupKey(c) === tKey);
+          for (const m of members) {
+            m.customGroupId = gid;
+            m.customUngrouped = false;
+          }
+        }
+        other.customGroupId = gid;
+        other.customUngrouped = false;
+        showToast(`Grouped with ${target.name}`, 'bg-sky-400');
+      }
+
+      saveState();
+      currentModalStack = getStackForCar(target);
+      currentModalStackKey = getCarGroupKey(target);
+      currentModalStackIdx = Math.max(0, currentModalStack.findIndex(c => c.uid === target.uid));
+      renderModalStackDeck();
+      renderGroupCardsGrid();
+      renderGarage();
     }
 
     function getStackForCar(car) {
@@ -3358,7 +3570,7 @@
         if (usedIdx.has(idx)) continue;
         usedIdx.add(idx);
         const gCar = currentModalStack[idx];
-        ghosts.push(`<div class="modal-stack-ghost" onclick="event.stopPropagation(); switchModalStackTo(${idx});" style="z-index:${cfg.z};opacity:${cfg.opacity};transform:translate3d(${cfg.tx}px,0,0) scale(${cfg.scale});"><img src="${gCar.image}" alt="" /></div>`);
+        ghosts.push(`<div class="modal-stack-ghost" data-base-tx="${cfg.tx}" data-base-scale="${cfg.scale}" onclick="event.stopPropagation(); switchModalStackTo(${idx});" style="z-index:${cfg.z};opacity:${cfg.opacity};transform:translate3d(${cfg.tx}px,0,0) scale(${cfg.scale});"><img src="${gCar.image}" alt="" /></div>`);
       }
       back.innerHTML = ghosts.join('');
       dots.classList.remove('hidden');
@@ -3399,22 +3611,100 @@
       const stage = document.getElementById('modalImgStage');
       if (!stage || stage.dataset.hswipeBound === '1') return;
       stage.dataset.hswipeBound = '1';
+
+      let dragActive = false;
+      let lockedAxis = null; // 'x' | 'y'
+      let startX = 0;
+      let startY = 0;
+      let lastDx = 0;
+      let rafId = null;
+
+      const updateDragVisuals = () => {
+        rafId = null;
+        if (!dragActive || lockedAxis !== 'x') return;
+        const card = document.getElementById('modal-car-card');
+        if (card) {
+          const rotZ = Math.max(-7, Math.min(7, lastDx * 0.025));
+          const rotY = Math.max(-9, Math.min(9, lastDx * 0.035));
+          card.style.transform = `perspective(1100px) translate3d(${lastDx.toFixed(1)}px, 0, 0) rotateZ(${rotZ.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
+        }
+        // Subtle parallax shift on peeking background cards
+        const progress = Math.min(1, Math.abs(lastDx) / 160);
+        const ghosts = document.querySelectorAll('#modalStackDeckBack .modal-stack-ghost');
+        ghosts.forEach(g => {
+          const baseTx = parseFloat(g.dataset.baseTx || '0');
+          const baseScale = parseFloat(g.dataset.baseScale || '0.9');
+          const shift = lastDx * 0.14;
+          const sc = Math.min(0.99, baseScale + progress * 0.045);
+          g.style.transform = `translate3d(${(baseTx + shift).toFixed(1)}px, 0, 0) scale(${sc.toFixed(3)})`;
+        });
+      };
+
+      const finishDrag = (commit) => {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        const card = document.getElementById('modal-car-card');
+        const ghosts = document.querySelectorAll('#modalStackDeckBack .modal-stack-ghost');
+        ghosts.forEach(g => g.classList.remove('is-dragging'));
+        if (card) {
+          card.classList.remove('stack-dragging');
+          card.style.transform = '';
+        }
+        if (commit && Math.abs(lastDx) >= 52 && currentModalStack.length > 1) {
+          const dir = lastDx < 0 ? 1 : -1;
+          switchModalStackTo(currentModalStackIdx + dir, dir);
+        } else if (lockedAxis === 'x' && card) {
+          card.classList.add('stack-spring-back');
+          setTimeout(() => card.classList.remove('stack-spring-back'), 380);
+          renderModalStackDeck();
+        }
+        dragActive = false;
+        lockedAxis = null;
+        lastDx = 0;
+      };
+
       stage.addEventListener('touchstart', (e) => {
         if (currentModalStack.length <= 1 || e.touches.length !== 1) return;
-        hSwipeStartX = e.touches[0].clientX;
-        hSwipeStartY = e.touches[0].clientY;
+        dragActive = true;
+        lockedAxis = null;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        lastDx = 0;
       }, { passive: true });
-      stage.addEventListener('touchend', (e) => {
-        if (hSwipeStartX === null || currentModalStack.length <= 1) return;
-        const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : hSwipeStartX;
-        const endY = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : hSwipeStartY;
-        const dx = hSwipeStartX - endX;
-        const dy = hSwipeStartY - endY;
-        hSwipeStartX = null;
-        hSwipeStartY = null;
-        if (Math.abs(dx) >= 38 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-          switchModalStackTo(currentModalStackIdx + (dx > 0 ? 1 : -1), dx > 0 ? 1 : -1);
+
+      stage.addEventListener('touchmove', (e) => {
+        if (!dragActive || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+        if (!lockedAxis && Math.hypot(dx, dy) >= 8) {
+          if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+            lockedAxis = 'x';
+            const card = document.getElementById('modal-car-card');
+            if (card) {
+              card.classList.remove('tilt-active', 'tilt-entering', 'tilt-settling', 'stack-swap-left', 'stack-swap-right', 'stack-spring-back');
+              card.classList.add('stack-dragging');
+            }
+            const ghosts = document.querySelectorAll('#modalStackDeckBack .modal-stack-ghost');
+            ghosts.forEach(g => g.classList.add('is-dragging'));
+          } else {
+            lockedAxis = 'y';
+            dragActive = false;
+            return;
+          }
         }
+        if (lockedAxis === 'x') {
+          lastDx = dx;
+          if (!rafId) rafId = requestAnimationFrame(updateDragVisuals);
+        }
+      }, { passive: true });
+
+      stage.addEventListener('touchend', () => {
+        if (!dragActive && lockedAxis !== 'x') return;
+        finishDrag(true);
+      }, { passive: true });
+
+      stage.addEventListener('touchcancel', () => {
+        if (!dragActive && lockedAxis !== 'x') return;
+        finishDrag(false);
       }, { passive: true });
     }
 
