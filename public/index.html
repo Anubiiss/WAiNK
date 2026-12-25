@@ -732,6 +732,75 @@
       transition: none !important;
     }
 
+    /* ============================================================
+       v22.21: SMALL-CARD STACK CAROUSEL OVERLAY (matching 566f939f.gif)
+    ============================================================ */
+    .sc-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(6, 8, 14, 0.80);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+    .sc-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .sc-deck {
+      position: relative;
+      width: 100%;
+      max-width: 390px;
+      height: 356px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .sc-card {
+      position: absolute;
+      width: 222px;
+      height: 332px;
+      border-radius: 26px;
+      overflow: hidden;
+      cursor: pointer;
+      background: #0e121c;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.68);
+      transform-origin: center center;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease, box-shadow 0.36s ease;
+      will-change: transform, opacity;
+    }
+    .sc-card.is-dragging {
+      transition: none !important;
+    }
+    .sc-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+    .sc-card-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.06) 45%, rgba(0,0,0,0.88) 100%);
+      pointer-events: none;
+    }
+    .sc-card.is-center {
+      box-shadow: 0 28px 68px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.16);
+    }
+
     /* Modal Backdrop (smooth open AND close) */
     .modal-backdrop {
       position: fixed;
@@ -2214,6 +2283,17 @@
     </button>
   </div>
 
+  <!-- SMALL-CARD STACK CAROUSEL OVERLAY (v22.21, matching 566f939f.gif) -->
+  <div id="stackCarouselModal" class="sc-backdrop" onclick="if(event.target===this) closeStackCarousel()">
+    <div class="text-center mb-5 pointer-events-none">
+      <p id="scSubtitle" class="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300">Card Stack</p>
+      <h3 id="scTitle" class="text-lg font-extrabold text-white mt-0.5">Select a Card</h3>
+    </div>
+    <div id="scDeck" class="sc-deck"></div>
+    <div id="scDots" class="modal-stack-dots mt-5"></div>
+    <p class="mt-4 text-[11px] font-semibold text-white/50 pointer-events-none">Swipe to browse • Tap card to open</p>
+  </div>
+
   <!-- MODAL: CAR RESULT / DETAIL -->
   <div id="modal-car" class="modal-backdrop" onclick="if(event.target===this || event.target.id==='modalStackStage') closeModal('modal-car')">
     <div id="modalStackStage">
@@ -2991,7 +3071,16 @@
           card.style.setProperty('--tilt-y', '0deg');
           card.style.setProperty('--sheen-alpha', '0');
         }
-        hideCarMenuDropdown(); stopEngineRev(); stopModalLiveVideo(); if (currentPage === 'spot') ensureSpotCameraAlive();
+        hideCarMenuDropdown(); stopEngineRev(); stopModalLiveVideo();
+        if (openedFromStackCarousel && currentModalStack.length >= 2) {
+          const sc = document.getElementById('stackCarouselModal');
+          if (sc) {
+            renderSmallStackCarousel(0);
+            sc.classList.add('open');
+          }
+          return;
+        }
+        if (currentPage === 'spot') ensureSpotCameraAlive();
       }
     }
 
@@ -3383,7 +3472,7 @@
             <i data-lucide="more-vertical" class="w-5 h-5"></i>
           </button>`;
       if (!skipOpenAnim) {
-        if (mode === 'register') { currentModalStack = []; renderModalStackDeck(); }
+        if (mode === 'register') { currentModalStack = []; openedFromStackCarousel = false; renderModalStackDeck(); }
         openModal('modal-car');
       } else {
         if (window.lucide) lucide.createIcons();
@@ -3708,17 +3797,186 @@
       }, { passive: true });
     }
 
+    let openedFromStackCarousel = false;
+
+    function openStackCarousel(car) {
+      currentModalStack = getStackForCar(car);
+      currentModalStackKey = getCarGroupKey(car);
+      currentModalStackIdx = Math.max(0, currentModalStack.findIndex(c => c.uid === car.uid));
+      const titleEl = document.getElementById('scTitle');
+      const subEl = document.getElementById('scSubtitle');
+      if (titleEl) titleEl.textContent = car.name || 'Stacked Cars';
+      if (subEl) subEl.textContent = `${currentModalStack.length} Cards • Same Group`;
+      renderSmallStackCarousel(0);
+      bindSmallStackSwipe();
+      const modal = document.getElementById('stackCarouselModal');
+      if (modal) modal.classList.add('open');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeStackCarousel() {
+      const modal = document.getElementById('stackCarouselModal');
+      if (modal) modal.classList.remove('open');
+      openedFromStackCarousel = false;
+    }
+
+    function renderSmallStackCarousel(dragOffsetPx = 0) {
+      const deck = document.getElementById('scDeck');
+      const dots = document.getElementById('scDots');
+      if (!deck || !dots) return;
+      const n = currentModalStack.length;
+      if (!n) { deck.innerHTML = ''; dots.innerHTML = ''; return; }
+
+      const isDragging = Math.abs(dragOffsetPx) > 0.5;
+      const shiftRatio = dragOffsetPx / 120; // smooth continuous interpolation
+
+      const cardsHtml = currentModalStack.map((c, i) => {
+        // Compute shortest circular signed offset from active index
+        let rel = i - currentModalStackIdx;
+        if (n > 2) {
+          if (rel > n / 2) rel -= n;
+          if (rel < -n / 2) rel += n;
+        }
+        const effRel = rel + shiftRatio;
+        const absRel = Math.abs(effRel);
+        const hidden = absRel > 2.6;
+        const tx = effRel * 58;
+        const scale = Math.max(0.68, 1 - absRel * 0.13);
+        const opacity = hidden ? 0 : Math.max(0.28, 1 - absRel * 0.28);
+        const z = Math.round(10 - absRel * 3);
+        const r = RARITIES[c.rarity] || RARITIES.common;
+        const isCenter = i === currentModalStackIdx;
+
+        return `
+        <div class="sc-card ${r.cardClass} ${isCenter ? 'is-center' : ''} ${isDragging ? 'is-dragging' : ''}"
+             data-sc-idx="${i}"
+             onclick="onSmallStackCardTap(${i})"
+             style="z-index:${z};opacity:${opacity.toFixed(3)};transform:translate3d(${tx.toFixed(1)}px,0,0) scale(${scale.toFixed(3)});${hidden ? 'pointer-events:none;' : ''}">
+          <img src="${c.image}" alt="${c.name}" />
+          <div class="sc-card-scrim"></div>
+          <div class="absolute top-3 left-3 right-3 flex flex-wrap items-center gap-1">
+            ${rarityBadgeHTML(c.rarity, true)}
+          </div>
+          <div class="absolute bottom-3.5 left-3.5 right-3.5">
+            <p class="text-[10px] font-bold uppercase tracking-widest text-cyan-300/95 truncate">${c.year || ''} · ${c.trim || r.label}</p>
+            <h4 class="text-base font-black text-white leading-tight truncate mt-0.5">${c.name}</h4>
+            <div class="flex items-center justify-between text-[11px] font-extrabold text-white/90 mt-2 pt-2 border-t border-white/15">
+              <span>${formatPrice(c)}</span>
+              <span>${c.hp} HP</span>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      deck.innerHTML = cardsHtml;
+      dots.innerHTML = currentModalStack.map((_, i) =>
+        `<button type="button" class="modal-stack-dot ${i === currentModalStackIdx ? 'active' : ''}" onclick="event.stopPropagation(); selectSmallStackIndex(${i});" aria-label="Card ${i + 1}"></button>`
+      ).join('');
+    }
+
+    function selectSmallStackIndex(nextIdx) {
+      const n = currentModalStack.length;
+      if (n <= 1) return;
+      const target = (nextIdx + n) % n;
+      currentModalStackIdx = target;
+      const car = currentModalStack[target];
+      if (car) {
+        if (!state.stackTopUid || typeof state.stackTopUid !== 'object') state.stackTopUid = {};
+        state.stackTopUid[currentModalStackKey] = car.uid;
+        saveState();
+        renderGarage();
+      }
+      renderSmallStackCarousel(0);
+    }
+
+    function onSmallStackCardTap(idx) {
+      if (window._scDidDrag) { window._scDidDrag = false; return; }
+      if (idx !== currentModalStackIdx) {
+        selectSmallStackIndex(idx);
+        return;
+      }
+      const car = currentModalStack[idx];
+      if (!car) return;
+      // Enlarge selected mini-card into the full-size modal!
+      openedFromStackCarousel = true;
+      const sc = document.getElementById('stackCarouselModal');
+      if (sc) sc.classList.remove('open');
+      populateCarModal(car, 'view');
+      // Hide duplicate side ghosts inside the full modal (since user already picked from the small carousel)
+      const back = document.getElementById('modalStackDeckBack');
+      const mDots = document.getElementById('modalStackDots');
+      if (back) back.innerHTML = '';
+      if (mDots) mDots.classList.add('hidden');
+      if (!car.isLivePhoto) playEngineRev(car, true);
+    }
+
+    function bindSmallStackSwipe() {
+      const deck = document.getElementById('scDeck');
+      if (!deck || deck.dataset.scBound === '1') return;
+      deck.dataset.scBound = '1';
+      let startX = null;
+      let lastDx = 0;
+      let rafId = null;
+
+      const onDown = (e) => {
+        if (currentModalStack.length <= 1) return;
+        const pt = e.touches ? e.touches[0] : e;
+        startX = pt.clientX;
+        lastDx = 0;
+        window._scDidDrag = false;
+      };
+      const onMove = (e) => {
+        if (startX === null) return;
+        const pt = e.touches ? e.touches[0] : e;
+        const dx = pt.clientX - startX;
+        if (Math.abs(dx) > 8) window._scDidDrag = true;
+        lastDx = Math.max(-160, Math.min(160, dx));
+        if (!rafId) {
+          rafId = requestAnimationFrame(() => {
+            rafId = null;
+            renderSmallStackCarousel(lastDx);
+          });
+        }
+      };
+      const onUp = () => {
+        if (startX === null) return;
+        startX = null;
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        if (Math.abs(lastDx) >= 44) {
+          selectSmallStackIndex(currentModalStackIdx + (lastDx < 0 ? 1 : -1));
+        } else {
+          renderSmallStackCarousel(0);
+        }
+        lastDx = 0;
+      };
+
+      deck.addEventListener('touchstart', onDown, { passive: true });
+      deck.addEventListener('touchmove', onMove, { passive: true });
+      deck.addEventListener('touchend', onUp, { passive: true });
+      deck.addEventListener('touchcancel', onUp, { passive: true });
+      deck.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') onDown(e); });
+      window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && startX !== null) onMove(e); });
+      window.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse' && startX !== null) onUp(); });
+    }
+
     function openCarDetail(uid) {
       const car = state.garage.find(c => c.uid === uid);
-      if (car) {
-        currentModalStack = getStackForCar(car);
-        currentModalStackKey = getCarGroupKey(car);
-        currentModalStackIdx = Math.max(0, currentModalStack.findIndex(c => c.uid === car.uid));
-        populateCarModal(car, 'view');
-        renderModalStackDeck();
-        bindModalStackSwipe();
-        if (!car.isLivePhoto) playEngineRev(car, true);
+      if (!car) return;
+      const stack = getStackForCar(car);
+      if (stack.length >= 2) {
+        openStackCarousel(car);
+        return;
       }
+      openedFromStackCarousel = false;
+      currentModalStack = stack;
+      currentModalStackKey = getCarGroupKey(car);
+      currentModalStackIdx = 0;
+      populateCarModal(car, 'view');
+      const back = document.getElementById('modalStackDeckBack');
+      const mDots = document.getElementById('modalStackDots');
+      if (back) back.innerHTML = '';
+      if (mDots) mDots.classList.add('hidden');
+      if (!car.isLivePhoto) playEngineRev(car, true);
     }
     function registerPendingSpot() {
       if (!pendingSpotCar) return;
