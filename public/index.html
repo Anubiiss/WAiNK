@@ -7817,6 +7817,7 @@
     }
 
     function openRaceModal() {
+      raceHasFinished = false;
       if (!state.garage.length) {
         showToast('Spot at least 1 car before entering WAiNK OFF!', 'bg-amber-400');
         return;
@@ -8213,7 +8214,8 @@
         if (rival.finishMs) raceBotFinishMs = rival.finishMs;
         raceLastBotPacketMs = Date.now();
       }
-      if ((raceRoom.status === 'countdown' || raceRoom.status === 'racing') && document.getElementById('raceLiveView').classList.contains('hidden')) {
+      const resHidden = document.getElementById('raceResultView')?.classList.contains('hidden') !== false;
+      if (!raceHasFinished && resHidden && (raceRoom.status === 'countdown' || raceRoom.status === 'racing') && document.getElementById('raceLiveView').classList.contains('hidden')) {
         if (typeof raceRoom.circuitIdx === 'number') {
           raceCircuitIdx = Math.max(0, Math.min(F1_CIRCUITS.length - 1, raceRoom.circuitIdx));
           RACE_TRACK_SEGMENTS = getActiveCircuit().sectors;
@@ -8659,6 +8661,8 @@
       if (raceHasFinished) return;
       raceHasFinished = true;
       clearInterval(raceLoopTimer); raceLoopTimer = null;
+      clearInterval(racePollTimer); racePollTimer = null;
+      if (raceEventSource) { try { raceEventSource.close(); } catch (e) {} raceEventSource = null; }
       stopRaceEngineGrowl();
       const myCar = getSelectedRaceCar();
       let myTime = raceLocalFinishMs;
