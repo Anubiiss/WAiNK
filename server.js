@@ -457,7 +457,9 @@ function sanitizeRoom(room) {
     code: room.code,
     mode: room.mode,
     pinkSlip: Boolean(room.pinkSlip),
-    status: room.status, // 'lobby' | 'countdown' | 'racing' | 'finished'
+    status: room.status,
+    circuitIdx: Number(room.circuitIdx) || 0,
+    serverNow: Date.now(), // 'lobby' | 'countdown' | 'racing' | 'finished'
     raceStartMs: room.raceStartMs || null,
     winnerId: room.winnerId || null,
     trackSeed: room.trackSeed,
@@ -527,18 +529,23 @@ app.post('/api/race/join', (req, res) => {
     room.players.push(existing);
   }
   room.updatedAt = Date.now();
+  broadcastRaceRoom(room);
   res.json({ room: sanitizeRoom(room) });
 });
 
 app.post('/api/race/settings', (req, res) => {
-  const { code, playerId, mode, pinkSlip } = req.body || {};
+  const { code, playerId, mode, pinkSlip, circuitIdx } = req.body || {};
   const room = raceRooms.get(String(code || '').toUpperCase());
   if (!room) return res.status(404).json({ error: 'Room not found' });
   const p = room.players.find(x => x.id === playerId);
   if (!p || !p.isHost) return res.status(403).json({ error: 'Only host can change settings' });
   if (mode === 'drag' || mode === 'track') room.mode = mode;
   if (typeof pinkSlip === 'boolean') room.pinkSlip = pinkSlip;
+  if (typeof circuitIdx === 'number' && Number.isFinite(circuitIdx)) {
+    room.circuitIdx = Math.max(0, Math.min(10, Math.floor(circuitIdx)));
+  }
   room.updatedAt = Date.now();
+  broadcastRaceRoom(room);
   res.json({ room: sanitizeRoom(room) });
 });
 
@@ -554,6 +561,7 @@ app.post('/api/race/select', (req, res) => {
   const allowed = new Set(['slicks', 'wing', 'weight', 'turbo', 'super']);
   p.mods = Array.isArray(mods) ? [...new Set(mods.filter(m => allowed.has(m)))].slice(0, maxMods) : [];
   room.updatedAt = Date.now();
+  broadcastRaceRoom(room);
   res.json({ room: sanitizeRoom(room) });
 });
 
@@ -571,32 +579,44 @@ app.post('/api/race/ready', (req, res) => {
     room.players.forEach(x => { x.progress = 0; x.speed = 0; x.finishMs = null; x.bonusCount = 0; });
   }
   room.updatedAt = Date.now();
+  broadcastRaceRoom(room);
   res.json({ room: sanitizeRoom(room) });
 });
 
 app.post('/api/race/progress', (req, res) => {
-  const { code, playerId, progress, speed, finishMs, bonusCount } = req.body || {};
+  const { code, playerId, progress, speed, finishMs, bonusCount, crashed } = req.body || {};
   const room = raceRooms.get(String(code || '').toUpperCase());
   if (!room) return res.status(404).json({ error: 'Room not found' });
   const p = room.players.find(x => x.id === playerId);
   if (!p) return res.status(404).json({ error: 'Player not in room' });
-  p.progress = Math.max(0, Math.min(1, Number(progress) || 0));
+  const maxProg = room.mode === 'track' ? 3 : 1;
+  const incomingProg = Math.max(0, Math.min(maxProg, Number(progress) || 0));
+  // Keep progress monotonic per race so out-of-order HTTP responses never jump backward
+  if (!p.finishMs) {
+    p.progress = Math.max(p.progress || 0, incomingProg);
+  }
   p.speed = Math.max(0, Math.round(Number(speed) || 0));
+  p.crashed = Boolean(crashed);
   if (typeof bonusCount === 'number') p.bonusCount = bonusCount;
   if (finishMs && !p.finishMs) {
-    p.finishMs = Math.round(Number(finishMs));
-    p.progress = 1;
-    if (!room.winnerId) {
-      room.winnerId = p.id;
-    }
-    if (room.players.every(x => x.finishMs || x.isBot)) {
-      room.status = 'finished';
-    }
+    p.finishMs = Math.max(100, Math.round(Number(finishMs)));
+    p.progress = maxProg;
+  }
+  // Authoritative winner strictly determined by LOWEST finishMs once both finish (never arrival order!)
+  const finishers = room.players.filter(x => typeof x.finishMs === 'number' && x.finishMs > 0);
+  if (room.players.length >= 2 && finishers.length === room.players.length) {
+    const sorted = [...finishers].sort((a, b) => (a.finishMs - b.finishMs) || a.id.localeCompare(b.id));
+    room.winnerId = sorted[0].id;
+    room.status = 'finished';
+  } else if (room.players.length === 2 && finishers.length === 1) {
+    // Provisional only; do NOT lock winnerId until rival finishes
+    room.winnerId = null;
   }
   if (room.status === 'countdown' && room.raceStartMs && Date.now() >= room.raceStartMs) {
     room.status = 'racing';
   }
   room.updatedAt = Date.now();
+  broadcastRaceRoom(room);
   res.json({ room: sanitizeRoom(room) });
 });
 
@@ -610,7 +630,43 @@ app.post('/api/race/rematch', (req, res) => {
   room.trackSeed = Math.floor(Math.random() * 100000);
   room.players.forEach(x => { x.ready = false; x.progress = 0; x.speed = 0; x.finishMs = null; x.bonusCount = 0; });
   room.updatedAt = Date.now();
+  broadcastRaceRoom(room);
   res.json({ room: sanitizeRoom(room) });
+});
+
+// v24.6: Real-time live SSE push hub (zero extra npm dependencies)
+const raceStreams = new Map(); // code -> Set<res>
+
+function broadcastRaceRoom(room) {
+  if (!room) return;
+  const set = raceStreams.get(room.code);
+  if (!set || set.size === 0) return;
+  const payload = `data: ${JSON.stringify({ room: sanitizeRoom(room) })}\n\n`;
+  for (const res of set) {
+    try { res.write(payload); } catch (e) { set.delete(res); }
+  }
+}
+
+app.get('/api/race/stream/:code', (req, res) => {
+  const code = String(req.params.code || '').toUpperCase();
+  const room = raceRooms.get(code);
+  if (!room) return res.status(404).end();
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  if (res.flushHeaders) res.flushHeaders();
+  if (!raceStreams.has(code)) raceStreams.set(code, new Set());
+  const set = raceStreams.get(code);
+  set.add(res);
+  // Push immediate snapshot on connect
+  res.write(`data: ${JSON.stringify({ room: sanitizeRoom(room) })}\n\n`);
+  const hb = setInterval(() => { try { res.write(': ping\n\n'); } catch (e) {} }, 15000);
+  req.on('close', () => {
+    clearInterval(hb);
+    set.delete(res);
+    if (set.size === 0) raceStreams.delete(code);
+  });
 });
 
 app.get('/api/race/state/:code', (req, res) => {
