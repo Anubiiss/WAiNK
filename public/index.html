@@ -1878,6 +1878,68 @@
     .embossed-glass-btn:active {
       transform: scale(0.97);
     }
+    /* v24.9: LIGHT (BATTERY SAVER) THEME — zero heavy blurs, GPU-cheap opacity pulses */
+    @keyframes lightOpacityFlicker {
+      0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; }
+      20%, 24%, 55% { opacity: 0.52; }
+    }
+    body.theme-light-glass .glass,
+    body.theme-light-glass .glass-strong,
+    body.theme-light-glass .glass-pill,
+    body.theme-light-glass .spot-upload-pill,
+    body.theme-light-glass .spot-shutter-unified,
+    body.theme-light-glass .car-menu-dropdown,
+    body.theme-light-glass .embossed-glass-btn,
+    body.theme-light-glass .waink-off-pill,
+    body.theme-light-glass .pink-slip-pill,
+    body.theme-light-glass .claimed-pill-flicker {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    body.theme-light-glass .glass {
+      background: rgba(16, 20, 30, 0.92) !important;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
+    }
+    body.theme-light-glass .glass-strong {
+      background: rgba(12, 15, 23, 0.96) !important;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48) !important;
+    }
+    body.theme-light-glass .glass-pill {
+      background: rgba(24, 29, 42, 0.90) !important;
+    }
+    body.theme-light-glass .orb {
+      animation: none !important;
+      opacity: 0.22 !important;
+    }
+    body.theme-light-glass .rarity-legendary::after,
+    body.theme-light-glass .rarity-collectors::after,
+    body.theme-light-glass .motion-dot,
+    body.theme-light-glass .live-photo-dot,
+    body.theme-light-glass .mystery-card-halo,
+    body.theme-light-glass .mystery-card-border {
+      animation: none !important;
+    }
+    body.theme-light-glass .waink-off-pill,
+    body.theme-light-glass .claimed-pill-flicker {
+      box-shadow: 0 0 0 1px rgba(255, 93, 177, 0.55) !important;
+      text-shadow: none !important;
+      animation: lightOpacityFlicker 3.2s infinite linear !important;
+    }
+    body.theme-light-glass .you-win-neon {
+      text-shadow: none !important;
+      animation: lightOpacityFlicker 1.2s infinite step-end !important;
+    }
+    body.theme-light-glass #raceCircuitSvg [filter] {
+      filter: none !important;
+    }
+    body.tab-hidden .orb,
+    body.tab-hidden .rarity-legendary::after,
+    body.tab-hidden .rarity-collectors::after,
+    body.tab-hidden .waink-off-pill,
+    body.tab-hidden .claimed-pill-flicker {
+      animation-play-state: paused !important;
+    }
+
     body.theme-real-glass .embossed-glass-btn {
       background: rgba(255, 255, 255, 0.04);
       backdrop-filter: blur(7px) saturate(185%) brightness(1.06);
@@ -2319,11 +2381,12 @@
             <div class="flex items-center justify-between pt-3 mt-3 border-t border-white/10">
               <div>
                 <div class="text-xs font-bold text-white">Glass Theme</div>
-                <div class="text-[11px] text-slate-400">Switch between frosted &amp; clear real glass</div>
+                <div class="text-[11px] text-slate-400">Frosted, clear real glass, or battery-saving light</div>
               </div>
               <div class="flex gap-1 bg-white/5 p-1 rounded-xl border border-white/10">
                 <button id="glassFrostedBtn" type="button" onclick="setGlassTheme('frosted')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition">Frosted</button>
                 <button id="glassRealBtn" type="button" onclick="setGlassTheme('real')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition">Real</button>
+                <button id="glassLightBtn" type="button" onclick="setGlassTheme('light')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition">Light</button>
               </div>
             </div>
           </div>
@@ -3537,32 +3600,37 @@
       });
     }
 
-    /* GLASS THEME TOGGLE (FROSTED <-> REAL CLEAR GLASS) */
+    /* GLASS THEME TOGGLE (FROSTED <-> REAL <-> LIGHT BATTERY SAVER) */
     const GLASS_THEME_KEY = 'waink_glass_theme';
-    let currentGlassTheme = localStorage.getItem(GLASS_THEME_KEY) === 'real' ? 'real' : 'frosted';
+    const savedGlass = localStorage.getItem(GLASS_THEME_KEY);
+    let currentGlassTheme = (savedGlass === 'real' || savedGlass === 'light') ? savedGlass : 'frosted';
 
     function applyGlassTheme() {
       document.body.classList.toggle('theme-real-glass', currentGlassTheme === 'real');
+      document.body.classList.toggle('theme-light-glass', currentGlassTheme === 'light');
+      const activeCls = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-black cursor-pointer transition';
+      const idleCls = 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 cursor-pointer transition';
       const fBtn = document.getElementById('glassFrostedBtn');
       const rBtn = document.getElementById('glassRealBtn');
-      if (fBtn) {
-        fBtn.className = currentGlassTheme === 'frosted'
-          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-black cursor-pointer transition'
-          : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 cursor-pointer transition';
-      }
-      if (rBtn) {
-        rBtn.className = currentGlassTheme === 'real'
-          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-black cursor-pointer transition'
-          : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 cursor-pointer transition';
-      }
+      const lBtn = document.getElementById('glassLightBtn');
+      if (fBtn) fBtn.className = currentGlassTheme === 'frosted' ? activeCls : idleCls;
+      if (rBtn) rBtn.className = currentGlassTheme === 'real' ? activeCls : idleCls;
+      if (lBtn) lBtn.className = currentGlassTheme === 'light' ? activeCls : idleCls;
     }
 
     function setGlassTheme(theme) {
-      currentGlassTheme = theme === 'real' ? 'real' : 'frosted';
+      currentGlassTheme = (theme === 'real' || theme === 'light') ? theme : 'frosted';
       localStorage.setItem(GLASS_THEME_KEY, currentGlassTheme);
       applyGlassTheme();
-      showToast(currentGlassTheme === 'real' ? 'Real Glass theme enabled' : 'Frosted Glass theme enabled', 'bg-cyan-300');
+      const msg = currentGlassTheme === 'real'
+        ? 'Real Glass theme enabled'
+        : (currentGlassTheme === 'light' ? 'Light mode enabled (Battery Saver)' : 'Frosted Glass theme enabled');
+      showToast(msg, currentGlassTheme === 'light' ? 'bg-emerald-300' : 'bg-cyan-300');
     }
+
+    document.addEventListener('visibilitychange', () => {
+      document.body.classList.toggle('tab-hidden', document.hidden);
+    });
 
     document.addEventListener('DOMContentLoaded', () => { applyGlassTheme(); hydrateGarageFromIndexedDB(); });
 
@@ -8567,7 +8635,7 @@
         }
 
         // Sync multiplayer room progress faster (120ms) and wait for authoritative server winnerId!
-        if (!raceIsBotMatch && raceRoom && now - raceLastSyncMs > 65) {
+        if (!raceIsBotMatch && raceRoom && now - raceLastSyncMs > (currentGlassTheme === 'light' ? 140 : 65)) {
           raceLastSyncMs = now;
           fetch('/api/race/progress', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
