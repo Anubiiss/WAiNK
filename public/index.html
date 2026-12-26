@@ -988,6 +988,29 @@
       box-shadow: 0 0 22px rgba(34, 211, 238, 0.65);
     }
 
+    /* v25.0: Pink Slip Lost Car Pop-Out-Of-Existence & Rarity Sparkles */
+    @keyframes wainkCardPopVanish {
+      0%   { transform: scale(1) rotate(0deg); opacity: 1; filter: brightness(1); }
+      22%  { transform: scale(1.06) rotate(-1.5deg); opacity: 1; filter: brightness(1.45); }
+      100% { transform: scale(0.08) rotate(8deg); opacity: 0; filter: brightness(2.2) blur(4px); }
+    }
+    .card-pop-vanish {
+      animation: wainkCardPopVanish 0.56s cubic-bezier(0.36, 0, 0.66, -0.56) forwards !important;
+      pointer-events: none !important;
+    }
+    @keyframes wainkSparkleBurst {
+      0%   { transform: translate(-50%, -50%) translate(0, 0) scale(1.1); opacity: 1; }
+      75%  { opacity: 1; }
+      100% { transform: translate(-50%, -50%) translate(var(--tx), var(--ty)) scale(0.1); opacity: 0; }
+    }
+    .waink-sparkle {
+      position: fixed;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 99999;
+      animation: wainkSparkleBurst var(--dur, 2s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
     .race-lane {
       position: relative;
       height: 54px;
@@ -4697,7 +4720,117 @@
       if (mDots) mDots.classList.add('hidden');
       if (!car.isLivePhoto) playEngineRev(car, true);
     }
-    function registerPendingSpot() {
+    async function computeImageFingerprint(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            const c = document.createElement('canvas');
+            c.width = 9; c.height = 8;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, 9, 8);
+            const data = ctx.getImageData(0, 0, 9, 8).data;
+            let bits = '';
+            for (let y = 0; y < 8; y++) {
+              for (let x = 0; x < 8; x++) {
+                const i1 = (y * 9 + x) * 4;
+                const i2 = (y * 9 + x + 1) * 4;
+                const g1 = data[i1] * 0.299 + data[i1 + 1] * 0.587 + data[i1 + 2] * 0.114;
+                const g2 = data[i2] * 0.299 + data[i2 + 1] * 0.587 + data[i2 + 2] * 0.114;
+                bits += g1 > g2 ? '1' : '0';
+              }
+            }
+            resolve(bits);
+          } catch (e) { resolve(null); }
+        };
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function fingerprintDistance(a, b) {
+      if (!a || !b || a.length !== b.length) return 999;
+      let d = 0;
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++;
+      return d;
+    }
+
+    function isPinkSlipLostMatch(fp) {
+      if (!fp || !Array.isArray(state.lostPinkSlipFingerprints)) return null;
+      return state.lostPinkSlipFingerprints.find(rec => fingerprintDistance(fp, rec.fp) <= 10) || null;
+    }
+
+    function playVanishPopSfx() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = new AC();
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, t);
+        osc.frequency.exponentialRampToValueAtTime(110, t + 0.18);
+        g.gain.setValueAtTime(0.22, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.20);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.21);
+        setTimeout(() => { try { ctx.close(); } catch (e) {} }, 400);
+      } catch (e) {}
+    }
+
+    function spawnRaritySparkles(targetEl, rarityKey) {
+      const r = RARITIES[rarityKey] || RARITIES.common;
+      const color = r.barColor || '#f472b6';
+      const rect = targetEl ? targetEl.getBoundingClientRect() : { left: window.innerWidth / 2 - 120, top: window.innerHeight / 2 - 160, width: 240, height: 320 };
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      for (let i = 0; i < 30; i++) {
+        const s = document.createElement('span');
+        s.className = 'waink-sparkle';
+        const angle = (Math.PI * 2 * i) / 30 + (Math.random() - 0.5) * 0.28;
+        const dist = 70 + Math.random() * 145;
+        const sz = 4 + Math.random() * 7;
+        s.style.left = cx + 'px';
+        s.style.top = cy + 'px';
+        s.style.width = sz + 'px';
+        s.style.height = sz + 'px';
+        s.style.background = i % 4 === 0 ? '#ffffff' : color;
+        s.style.boxShadow = `0 0 ${sz * 2}px ${color}, 0 0 ${sz * 3.5}px ${color}`;
+        s.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        s.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+        s.style.setProperty('--dur', `${1.85 + Math.random() * 0.35}s`);
+        document.body.appendChild(s);
+        setTimeout(() => s.remove(), 2400);
+      }
+    }
+
+    async function triggerPinkSlipBanAnimation(car) {
+      const cardEl = document.querySelector('#modal-car .modal-card');
+      playVanishPopSfx();
+      if (cardEl) {
+        // Let user see the card for a beat before it pops out of existence!
+        setTimeout(() => {
+          spawnRaritySparkles(cardEl, car.rarity);
+          cardEl.classList.add('card-pop-vanish');
+        }, 280);
+        setTimeout(() => {
+          pendingSpotCar = null;
+          pendingLiveBlob = null;
+          closeModal('modal-car');
+          cardEl.classList.remove('card-pop-vanish');
+          showToast(`${car.name} was forfeited via Pink Slip!`, 'bg-rose-400');
+          switchPage('garage');
+        }, 880);
+      } else {
+        pendingSpotCar = null;
+        showToast(`${car.name} was forfeited via Pink Slip!`, 'bg-rose-400');
+      }
+    }
+
+    async function registerPendingSpot() {
       if (!pendingSpotCar) return;
       if (!state.user) {
         showToast('Sign in with Google first to save cars to your account.', 'bg-amber-400');
@@ -4715,6 +4848,11 @@
         entry.livePhotoId = lpId;
         saveLiveBlob(lpId, pendingLiveBlob).catch(() => {});
         pendingLiveBlob = null;
+      }
+      const scanFp = await computeImageFingerprint(entry.image);
+      if (scanFp && isPinkSlipLostMatch(scanFp)) {
+        triggerPinkSlipBanAnimation(entry);
+        return;
       }
       state.garage.unshift(entry);
       saveState();
@@ -7941,12 +8079,10 @@
     function syncAiButtonPinkSlipState() {
       const aiBtn = document.getElementById('raceStartBotBtn');
       if (!aiBtn) return;
-      const blocked = !!racePinkSlip;
-      aiBtn.disabled = blocked;
-      aiBtn.classList.toggle('opacity-35', blocked);
-      aiBtn.classList.toggle('grayscale', blocked);
-      aiBtn.classList.toggle('cursor-not-allowed', blocked);
-      aiBtn.title = blocked ? 'Pink Slip is multiplayer only' : 'Race vs AI Bot';
+      // TEMP TEST BUILD: allow Pink Slip races vs AI
+      aiBtn.disabled = false;
+      aiBtn.classList.remove('opacity-35', 'grayscale', 'cursor-not-allowed');
+      aiBtn.title = racePinkSlip ? 'Race vs AI Bot (Pink Slip ON — TEMP)' : 'Race vs AI Bot';
     }
 
     function togglePinkSlip() {
@@ -8382,10 +8518,7 @@
     }
 
     function startSoloBotRace() {
-      if (racePinkSlip) {
-        showToast('Pink Slip is multiplayer only! Turn it OFF to race AI.', 'bg-amber-400');
-        return;
-      }
+      // TEMP TEST BUILD: Pink Slip vs AI enabled
       document.getElementById('raceStartBotBtn')?.classList.add('is-active');
       setTimeout(() => document.getElementById('raceStartBotBtn')?.classList.remove('is-active'), 360);
       const myCar = getSelectedRaceCar();
@@ -8788,6 +8921,12 @@
           playClaimedChaChing();
           showToast(`Pink Slip won: ${stolen.name}!`, 'bg-pink-400');
         } else {
+          computeImageFingerprint(myCar.image).then(fp => {
+            if (!fp) return;
+            if (!Array.isArray(state.lostPinkSlipFingerprints)) state.lostPinkSlipFingerprints = [];
+            state.lostPinkSlipFingerprints.push({ fp, name: myCar.name, rarity: myCar.rarity, lostAt: Date.now() });
+            saveState();
+          }).catch(() => {});
           state.garage = state.garage.filter(c => c.uid !== myCar.uid);
           saveState();
           renderGarage();
