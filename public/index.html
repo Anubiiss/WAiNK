@@ -7425,6 +7425,12 @@
       raceCircuitIdx = (raceCircuitIdx + delta + F1_CIRCUITS.length) % F1_CIRCUITS.length;
       RACE_TRACK_SEGMENTS = getActiveCircuit().sectors;
       updateCircuitSelectorUI();
+      if (raceRoom && isRaceHost()) {
+        fetch('/api/race/settings', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: raceRoom.code, playerId: racePlayerId, mode: raceMode, pinkSlip: racePinkSlip, circuitIdx: raceCircuitIdx })
+        }).catch(() => {});
+      }
     }
 
     function updateCircuitSelectorUI() {
@@ -7793,6 +7799,12 @@
     let raceLocalSpeed = 0;
     let raceLocalFinishMs = null;
     let raceBotProg = 0;
+    let raceBotTargetProg = 0;
+    let raceClockOffsetMs = 0;
+    let raceHasFinished = false;
+    let raceEventSource = null;
+    let raceBotCrashed = false;
+    let raceLastBotPacketMs = 0;
     let raceBotSpeed = 0;
     let raceBotFinishMs = null;
     let raceGasHeld = false;
@@ -7829,6 +7841,7 @@
     function stopRaceTimers() {
       clearInterval(racePollTimer); racePollTimer = null;
       clearInterval(raceLoopTimer); raceLoopTimer = null;
+      if (raceEventSource) { try { raceEventSource.close(); } catch (e) {} raceEventSource = null; }
       stopRaceEngineGrowl();
     }
 
@@ -7851,7 +7864,7 @@
       if (raceRoom && isRaceHost()) {
         fetch('/api/race/settings', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: raceRoom.code, playerId: racePlayerId, mode: raceMode, pinkSlip: racePinkSlip })
+          body: JSON.stringify({ code: raceRoom.code, playerId: racePlayerId, mode: raceMode, pinkSlip: racePinkSlip, circuitIdx: raceCircuitIdx })
         }).catch(() => {});
       }
     }
@@ -7877,7 +7890,7 @@
       if (raceRoom && isRaceHost()) {
         fetch('/api/race/settings', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: raceRoom.code, playerId: racePlayerId, mode: raceMode, pinkSlip: racePinkSlip })
+          body: JSON.stringify({ code: raceRoom.code, playerId: racePlayerId, mode: raceMode, pinkSlip: racePinkSlip, circuitIdx: raceCircuitIdx })
         }).catch(() => {});
       }
     }
@@ -8174,25 +8187,107 @@
       showToast('Ready! Waiting for rival…', 'bg-emerald-400');
     }
 
+    function applyLiveRoomUpdate(room) {
+      if (!room) return;
+      raceRoom = room;
+      if (typeof raceRoom.serverNow === 'number') {
+        raceClockOffsetMs = raceRoom.serverNow - Date.now();
+      }
+      if (typeof raceRoom.circuitIdx === 'number' && !isRaceHost() && raceRoom.status === 'lobby') {
+        raceCircuitIdx = Math.max(0, Math.min(F1_CIRCUITS.length - 1, raceRoom.circuitIdx));
+        RACE_TRACK_SEGMENTS = getActiveCircuit().sectors;
+        updateCircuitSelectorUI();
+      }
+      const st = document.getElementById('raceRoomStatusText');
+      if (st) {
+        if (raceRoom.players.length < 2) st.textContent = 'Waiting for rival (1/2)…';
+        else if (raceRoom.status === 'lobby') st.textContent = `${(raceRoom.players.find(p => p.id !== racePlayerId) || raceRoom.players[1]).name} joined! Ready up!`;
+      }
+      const rival = raceRoom.players.find(p => p.id !== racePlayerId);
+      if (rival) {
+        if (typeof rival.progress === 'number') {
+          raceBotTargetProg = Math.max(raceBotTargetProg, rival.progress);
+        }
+        if (typeof rival.speed === 'number') raceBotSpeed = rival.speed;
+        raceBotCrashed = Boolean(rival.crashed);
+        if (rival.finishMs) raceBotFinishMs = rival.finishMs;
+        raceLastBotPacketMs = Date.now();
+      }
+      if ((raceRoom.status === 'countdown' || raceRoom.status === 'racing') && document.getElementById('raceLiveView').classList.contains('hidden')) {
+        if (typeof raceRoom.circuitIdx === 'number') {
+          raceCircuitIdx = Math.max(0, Math.min(F1_CIRCUITS.length - 1, raceRoom.circuitIdx));
+          RACE_TRACK_SEGMENTS = getActiveCircuit().sectors;
+          updateCircuitSelectorUI();
+        }
+        if (rival && rival.car) {
+          const localStart = (raceRoom.raceStartMs || (Date.now() + raceClockOffsetMs + 2500)) - raceClockOffsetMs;
+          beginLiveRace(rival.car, rival.mods || [], rival.name, localStart);
+        }
+      }
+      if (raceRoom.status === 'finished' && raceRoom.winnerId && !raceHasFinished) {
+        finishRaceNow();
+      }
+    }
+
+    function connectRaceLiveStream() {
+      if (!raceRoom || raceIsBotMatch || !window.EventSource) return;
+      if (raceEventSource) { try { raceEventSource.close(); } catch (e) {} raceEventSource = null; }
+      try {
+        raceEventSource = new EventSource(`/api/race/stream/${raceRoom.code}`);
+        raceEventSource.onmessage = (ev) => {
+          try {
+            const payload = JSON.parse(ev.data);
+            if (payload && payload.room) applyLiveRoomUpdate(payload.room);
+          } catch (e) {}
+        };
+        raceEventSource.onerror = () => {
+          // Browser auto-reconnects; fallback poll keeps things alive in the meantime
+        };
+      } catch (e) {}
+    }
+
     function startRacePolling() {
+      connectRaceLiveStream();
       clearInterval(racePollTimer);
       racePollTimer = setInterval(async () => {
         if (!raceRoom || raceIsBotMatch) return;
+        // Skip heavy poll if live SSE stream delivered a packet within the last 1.2s
+        if (raceEventSource && raceEventSource.readyState === 1 && Date.now() - raceLastBotPacketMs < 1200) return;
         try {
           const res = await fetch(`/api/race/state/${raceRoom.code}`);
           const data = await res.json();
           if (!data.room) return;
+          applyLiveRoomUpdate(data.room);
+          return;
           raceRoom = data.room;
+          if (typeof raceRoom.serverNow === 'number') {
+            raceClockOffsetMs = raceRoom.serverNow - Date.now();
+          }
+          if (typeof raceRoom.circuitIdx === 'number' && !isRaceHost() && raceRoom.status === 'lobby') {
+            raceCircuitIdx = Math.max(0, Math.min(F1_CIRCUITS.length - 1, raceRoom.circuitIdx));
+            RACE_TRACK_SEGMENTS = getActiveCircuit().sectors;
+            updateCircuitSelectorUI();
+          }
           const st = document.getElementById('raceRoomStatusText');
           if (st) {
             if (raceRoom.players.length < 2) st.textContent = 'Waiting for rival (1/2)…';
-            else if (raceRoom.status === 'lobby') st.textContent = `${raceRoom.players[1].name} joined! Ready up!`;
+            else if (raceRoom.status === 'lobby') st.textContent = `${(raceRoom.players.find(p => p.id !== racePlayerId) || raceRoom.players[1]).name} joined! Ready up!`;
           }
-          if ((raceRoom.status === 'countdown' || raceRoom.status === 'racing') && !document.getElementById('raceLiveView').classList.contains('hidden') === false) {
+          if ((raceRoom.status === 'countdown' || raceRoom.status === 'racing') && document.getElementById('raceLiveView').classList.contains('hidden')) {
+            if (typeof raceRoom.circuitIdx === 'number') {
+              raceCircuitIdx = Math.max(0, Math.min(F1_CIRCUITS.length - 1, raceRoom.circuitIdx));
+              RACE_TRACK_SEGMENTS = getActiveCircuit().sectors;
+              updateCircuitSelectorUI();
+            }
             const rival = raceRoom.players.find(p => p.id !== racePlayerId);
-            if (rival && rival.car) beginLiveRace(rival.car, rival.mods || [], rival.name, raceRoom.raceStartMs || (Date.now() + 2500));
+            if (rival && rival.car) {
+              const localStart = (raceRoom.raceStartMs || (Date.now() + raceClockOffsetMs + 2500)) - raceClockOffsetMs;
+              beginLiveRace(rival.car, rival.mods || [], rival.name, localStart);
+            }
           }
-          if (raceRoom.status === 'finished' && !raceLocalFinishMs) {
+          if (raceRoom.status === 'finished' && raceRoom.winnerId && !raceHasFinished) {
+            const rival = raceRoom.players.find(p => p.id !== racePlayerId);
+            if (rival && rival.finishMs) raceBotFinishMs = rival.finishMs;
             finishRaceNow();
           }
         } catch (e) {}
@@ -8268,7 +8363,7 @@
       rtSectorPaths = Array.from(overlay.querySelectorAll('path'));
     }
 
-    function updateRaceCircuitVisual(p1Prog, p2Prog, activeSegIdx, p1CrashOffsetPx = 0) {
+    function updateRaceCircuitVisual(p1Prog, p2Prog, activeSegIdx, p1CrashOffsetPx = 0, p2CrashOffsetPx = 0) {
       const road = document.getElementById('rtTrackCenter');
       if (!road) return;
       if (!rtTotalLen) rtTotalLen = road.getTotalLength();
@@ -8286,7 +8381,7 @@
         el.setAttribute('transform', `translate(${(pt.x + nx).toFixed(1)},${(pt.y + ny).toFixed(1)}) rotate(${(angDeg + (offPx ? 38 : 0)).toFixed(1)})`);
       };
       placeCar(document.getElementById('rtTokenP1'), p1Prog, p1CrashOffsetPx);
-      placeCar(document.getElementById('rtTokenP2'), p2Prog, 0);
+      placeCar(document.getElementById('rtTokenP2'), p2Prog, p2CrashOffsetPx);
       rtSectorPaths.forEach((el, i) => {
         const isCur = i === activeSegIdx;
         el.setAttribute('stroke-opacity', isCur ? '0.96' : '0.28');
@@ -8303,7 +8398,7 @@
       raceLocalLaunched = false;
       raceLocalReactionBonus = 0;
       raceLocalProg = 0; raceLocalSpeed = 0; raceLocalFinishMs = null;
-      raceBotProg = 0; raceBotSpeed = 0; raceBotFinishMs = null;
+      raceBotProg = 0; raceBotTargetProg = 0; raceBotSpeed = 0; raceBotFinishMs = null; raceHasFinished = false; raceBotCrashed = false;
       raceGasHeld = false; raceBrakeHeld = false; raceBonusCount = 0;
 
       document.getElementById('raceLiveTitle').textContent = raceMode === 'drag' ? '1 Mile Drag Strip' : `${getActiveCircuit().name} • ${RACE_TRACK_LAPS} Laps`;
@@ -8443,7 +8538,7 @@
         // Update lane or circuit visuals
         if (raceMode === 'track') {
           const curSeg = Math.min(RACE_TRACK_SEGMENTS.length - 1, Math.floor((raceLocalProg >= RACE_TRACK_LAPS ? 0.999 : (raceLocalProg % 1)) * RACE_TRACK_SEGMENTS.length));
-          updateRaceCircuitVisual(raceLocalProg, raceBotProg, curSeg, rtCrashTimer > 0 ? 22 : 0);
+          updateRaceCircuitVisual(raceLocalProg, raceBotProg, curSeg, rtCrashTimer > 0 ? 22 : 0, (!raceIsBotMatch && raceBotCrashed) ? 22 : 0);
           const s1 = document.getElementById('raceTrackP1Speed');
           const s2 = document.getElementById('raceTrackP2Speed');
           if (s1) s1.textContent = `G${rtP1Gear} · ${raceLocalSpeed} km/h`;
@@ -8458,21 +8553,33 @@
           document.getElementById('raceP2Speed').textContent = `${raceBotSpeed} km/h`;
         }
 
-        // Sync multiplayer room progress periodically
-        if (!raceIsBotMatch && raceRoom && now - raceLastSyncMs > 220) {
+        // Smooth interpolation for opponent car in multiplayer (prevents clipping/teleporting)
+        if (!raceIsBotMatch) {
+          const maxP = raceMode === 'track' ? RACE_TRACK_LAPS : 1;
+          const target = Math.max(0, Math.min(maxP, raceBotTargetProg));
+          raceBotProg += (target - raceBotProg) * 0.28;
+          if (Math.abs(target - raceBotProg) < 0.002) raceBotProg = target;
+        }
+
+        // Sync multiplayer room progress faster (120ms) and wait for authoritative server winnerId!
+        if (!raceIsBotMatch && raceRoom && now - raceLastSyncMs > 65) {
           raceLastSyncMs = now;
           fetch('/api/race/progress', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               code: raceRoom.code, playerId: racePlayerId,
-              progress: raceLocalProg, speed: raceLocalSpeed, finishMs: raceLocalFinishMs, bonusCount: raceBonusCount
+              progress: raceLocalProg, speed: raceLocalSpeed, finishMs: raceLocalFinishMs, bonusCount: raceBonusCount, crashed: rtCrashTimer > 0
             })
           }).then(r => r.json()).then(d => {
             if (d && d.room) {
+              applyLiveRoomUpdate(d.room);
               raceRoom = d.room;
+              if (typeof raceRoom.serverNow === 'number') {
+                raceClockOffsetMs = raceRoom.serverNow - Date.now();
+              }
               const rival = raceRoom.players.find(p => p.id !== racePlayerId);
               if (rival) {
-                raceBotProg = rival.progress || 0;
+                raceBotTargetProg = Math.max(raceBotTargetProg, Number(rival.progress) || 0);
                 raceBotSpeed = rival.speed || 0;
                 if (rival.finishMs) raceBotFinishMs = rival.finishMs;
               }
@@ -8480,7 +8587,17 @@
           }).catch(() => {});
         }
 
-        if (raceLocalFinishMs && (raceIsBotMatch ? (raceBotFinishMs || raceBotProg >= 0.99) : (raceBotFinishMs || (now - raceStartMs) > raceLocalFinishMs + 6000))) {
+        // Show clean waiting banner when finished first in multiplayer (never fake a win!)
+        if (raceLocalFinishMs && !raceIsBotMatch && !(raceRoom && raceRoom.winnerId)) {
+          if (banner) {
+            banner.textContent = 'FINISHED! WAITING FOR RIVAL…';
+            banner.className = 'rounded-2xl py-2.5 text-center bg-amber-500/20 border border-amber-400/60 text-xs font-black tracking-widest text-amber-200';
+          }
+        }
+
+        const mpResolved = !!(raceRoom && raceRoom.winnerId && raceBotFinishMs);
+        const mpTimedOut = !!(raceLocalFinishMs && (now - raceStartMs) > raceLocalFinishMs + 12000);
+        if (!raceHasFinished && raceLocalFinishMs && (raceIsBotMatch ? (raceBotFinishMs || raceBotProg >= (raceMode === 'track' ? RACE_TRACK_LAPS - 0.01 : 0.99)) : (mpResolved || mpTimedOut))) {
           finishRaceNow();
         }
       }, 50);
@@ -8530,12 +8647,27 @@
     }
 
     function finishRaceNow() {
+      if (raceHasFinished) return;
+      raceHasFinished = true;
       clearInterval(raceLoopTimer); raceLoopTimer = null;
       stopRaceEngineGrowl();
       const myCar = getSelectedRaceCar();
       const myTime = raceLocalFinishMs || (raceMode === 'track' ? 42000 : 14000);
-      const rivalTime = raceBotFinishMs || (myTime + 350);
-      const won = myTime <= rivalTime;
+      let rivalTime = raceBotFinishMs;
+      let won;
+      if (!raceIsBotMatch && raceRoom && raceRoom.winnerId) {
+        won = raceRoom.winnerId === racePlayerId;
+        if (!rivalTime) {
+          const rObj = raceRoom.players.find(p => p.id !== racePlayerId);
+          if (rObj && rObj.finishMs) rivalTime = rObj.finishMs;
+        }
+      } else if (!raceIsBotMatch && !rivalTime) {
+        // Rival genuinely timed out (>12s DNF)
+        won = true;
+      } else {
+        rivalTime = rivalTime || (myTime + 350);
+        won = myTime <= rivalTime;
+      }
 
       document.getElementById('raceResultHeadline').textContent = won ? 'YOU WIN!' : 'DEFEATED';
       document.getElementById('raceResultHeadline').className = won
@@ -8545,7 +8677,7 @@
       document.getElementById('raceResP1Car').textContent = myCar ? myCar.name : 'Your Car';
       document.getElementById('raceResP1Time').textContent = (myTime / 1000).toFixed(2) + 's';
       document.getElementById('raceResP2Car').textContent = raceBotCar ? raceBotCar.name : 'Rival Car';
-      document.getElementById('raceResP2Time').textContent = (rivalTime / 1000).toFixed(2) + 's';
+      document.getElementById('raceResP2Time').textContent = rivalTime ? ((rivalTime / 1000).toFixed(2) + 's') : 'DNF';
 
       // Handle Pink Slip car transfer & show mini card!
       const psEl = document.getElementById('racePinkSlipResult');
