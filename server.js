@@ -407,6 +407,221 @@ app.post('/api/verify-car-photo', async (req, res) => {
   }
 });
 
+
+/* ============================================================
+   WAiNK OFF — MULTIPLAYER RACE ROOMS (v23.0, zero extra deps)
+============================================================ */
+const raceRooms = new Map();
+const RACE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function makeRoomCode() {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    let code = '';
+    for (let i = 0; i < 4; i++) code += RACE_LETTERS[Math.floor(Math.random() * RACE_LETTERS.length)];
+    if (!raceRooms.has(code)) return code;
+  }
+  return String(Date.now()).slice(-4);
+}
+
+function cleanupOldRooms() {
+  const now = Date.now();
+  for (const [code, room] of raceRooms.entries()) {
+    if (now - (room.updatedAt || room.createdAt) > 2 * 60 * 60 * 1000) raceRooms.delete(code);
+  }
+}
+
+function sanitizeRaceCar(car) {
+  if (!car || typeof car !== 'object') return null;
+  return {
+    uid: String(car.uid || ''),
+    name: String(car.name || 'Unknown Car').slice(0, 60),
+    year: Number(car.year) || 2020,
+    trim: String(car.trim || '').slice(0, 50),
+    hp: Math.max(40, Math.min(3000, Number(car.hp) || 200)),
+    accel: Math.max(1.2, Math.min(25, Number(car.accel) || 7.5)),
+    priceUSD: Math.max(0, Number(car.priceUSD) || 0),
+    priceSAR: Math.max(0, Number(car.priceSAR) || 0),
+    rarity: String(car.rarity || 'common'),
+    rarityNote: String(car.rarityNote || '').slice(0, 40),
+    theftRisk: Math.min(5, Math.max(1, Math.round(Number(car.theftRisk) || 2))),
+    theftMethod: String(car.theftMethod || 'key_clone'),
+    modType: String(car.modType || 'none'),
+    description: String(car.description || '').slice(0, 220),
+    generation: car.generation || null,
+    image: typeof car.image === 'string' && car.image.length < 300000 ? car.image : ''
+  };
+}
+
+function sanitizeRoom(room) {
+  return {
+    code: room.code,
+    mode: room.mode,
+    pinkSlip: Boolean(room.pinkSlip),
+    status: room.status, // 'lobby' | 'countdown' | 'racing' | 'finished'
+    raceStartMs: room.raceStartMs || null,
+    winnerId: room.winnerId || null,
+    trackSeed: room.trackSeed,
+    players: room.players.map(p => ({
+      id: p.id,
+      name: p.name,
+      isHost: p.isHost,
+      isBot: Boolean(p.isBot),
+      ready: Boolean(p.ready),
+      car: p.car,
+      mods: Array.isArray(p.mods) ? p.mods : [],
+      progress: Number(p.progress) || 0,
+      speed: Number(p.speed) || 0,
+      finishMs: p.finishMs || null,
+      bonusCount: Number(p.bonusCount) || 0
+    }))
+  };
+}
+
+app.post('/api/race/create', (req, res) => {
+  cleanupOldRooms();
+  const { playerId, playerName, mode, pinkSlip } = req.body || {};
+  if (!playerId) return res.status(400).json({ error: 'Missing playerId' });
+  const code = makeRoomCode();
+  const room = {
+    code,
+    mode: mode === 'track' ? 'track' : 'drag',
+    pinkSlip: Boolean(pinkSlip),
+    status: 'lobby',
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    raceStartMs: null,
+    winnerId: null,
+    trackSeed: Math.floor(Math.random() * 100000),
+    players: [{
+      id: String(playerId),
+      name: String(playerName || 'Driver 1').slice(0, 28),
+      isHost: true,
+      isBot: false,
+      ready: false,
+      car: null,
+      mods: [],
+      progress: 0,
+      speed: 0,
+      finishMs: null,
+      bonusCount: 0
+    }]
+  };
+  raceRooms.set(code, room);
+  res.json({ room: sanitizeRoom(room) });
+});
+
+app.post('/api/race/join', (req, res) => {
+  cleanupOldRooms();
+  const code = String((req.body && req.body.code) || '').trim().toUpperCase();
+  const playerId = String((req.body && req.body.playerId) || '');
+  const playerName = String((req.body && req.body.playerName) || 'Driver 2').slice(0, 28);
+  const room = raceRooms.get(code);
+  if (!room) return res.status(404).json({ error: 'Room not found. Check the 4-letter code.' });
+  let existing = room.players.find(p => p.id === playerId);
+  if (!existing) {
+    if (room.players.length >= 2) return res.status(409).json({ error: 'Room is already full (2/2).' });
+    existing = {
+      id: playerId, name: playerName, isHost: false, isBot: false,
+      ready: false, car: null, mods: [], progress: 0, speed: 0, finishMs: null, bonusCount: 0
+    };
+    room.players.push(existing);
+  }
+  room.updatedAt = Date.now();
+  res.json({ room: sanitizeRoom(room) });
+});
+
+app.post('/api/race/settings', (req, res) => {
+  const { code, playerId, mode, pinkSlip } = req.body || {};
+  const room = raceRooms.get(String(code || '').toUpperCase());
+  if (!room) return res.status(404).json({ error: 'Room not found' });
+  const p = room.players.find(x => x.id === playerId);
+  if (!p || !p.isHost) return res.status(403).json({ error: 'Only host can change settings' });
+  if (mode === 'drag' || mode === 'track') room.mode = mode;
+  if (typeof pinkSlip === 'boolean') room.pinkSlip = pinkSlip;
+  room.updatedAt = Date.now();
+  res.json({ room: sanitizeRoom(room) });
+});
+
+app.post('/api/race/select', (req, res) => {
+  const { code, playerId, car, mods } = req.body || {};
+  const room = raceRooms.get(String(code || '').toUpperCase());
+  if (!room) return res.status(404).json({ error: 'Room not found' });
+  const p = room.players.find(x => x.id === playerId);
+  if (!p) return res.status(404).json({ error: 'Player not in room' });
+  const safeCar = sanitizeRaceCar(car);
+  if (safeCar) p.car = safeCar;
+  const maxMods = (p.car && p.car.modType === 'drag') ? 3 : 2;
+  const allowed = new Set(['slicks', 'wing', 'weight', 'turbo', 'super']);
+  p.mods = Array.isArray(mods) ? [...new Set(mods.filter(m => allowed.has(m)))].slice(0, maxMods) : [];
+  room.updatedAt = Date.now();
+  res.json({ room: sanitizeRoom(room) });
+});
+
+app.post('/api/race/ready', (req, res) => {
+  const { code, playerId, ready } = req.body || {};
+  const room = raceRooms.get(String(code || '').toUpperCase());
+  if (!room) return res.status(404).json({ error: 'Room not found' });
+  const p = room.players.find(x => x.id === playerId);
+  if (!p) return res.status(404).json({ error: 'Player not in room' });
+  p.ready = Boolean(ready);
+  if (room.players.length === 2 && room.players.every(x => x.ready && x.car)) {
+    room.status = 'countdown';
+    room.raceStartMs = Date.now() + 3400;
+    room.winnerId = null;
+    room.players.forEach(x => { x.progress = 0; x.speed = 0; x.finishMs = null; x.bonusCount = 0; });
+  }
+  room.updatedAt = Date.now();
+  res.json({ room: sanitizeRoom(room) });
+});
+
+app.post('/api/race/progress', (req, res) => {
+  const { code, playerId, progress, speed, finishMs, bonusCount } = req.body || {};
+  const room = raceRooms.get(String(code || '').toUpperCase());
+  if (!room) return res.status(404).json({ error: 'Room not found' });
+  const p = room.players.find(x => x.id === playerId);
+  if (!p) return res.status(404).json({ error: 'Player not in room' });
+  p.progress = Math.max(0, Math.min(1, Number(progress) || 0));
+  p.speed = Math.max(0, Math.round(Number(speed) || 0));
+  if (typeof bonusCount === 'number') p.bonusCount = bonusCount;
+  if (finishMs && !p.finishMs) {
+    p.finishMs = Math.round(Number(finishMs));
+    p.progress = 1;
+    if (!room.winnerId) {
+      room.winnerId = p.id;
+    }
+    if (room.players.every(x => x.finishMs || x.isBot)) {
+      room.status = 'finished';
+    }
+  }
+  if (room.status === 'countdown' && room.raceStartMs && Date.now() >= room.raceStartMs) {
+    room.status = 'racing';
+  }
+  room.updatedAt = Date.now();
+  res.json({ room: sanitizeRoom(room) });
+});
+
+app.post('/api/race/rematch', (req, res) => {
+  const { code } = req.body || {};
+  const room = raceRooms.get(String(code || '').toUpperCase());
+  if (!room) return res.status(404).json({ error: 'Room not found' });
+  room.status = 'lobby';
+  room.raceStartMs = null;
+  room.winnerId = null;
+  room.trackSeed = Math.floor(Math.random() * 100000);
+  room.players.forEach(x => { x.ready = false; x.progress = 0; x.speed = 0; x.finishMs = null; x.bonusCount = 0; });
+  room.updatedAt = Date.now();
+  res.json({ room: sanitizeRoom(room) });
+});
+
+app.get('/api/race/state/:code', (req, res) => {
+  const room = raceRooms.get(String(req.params.code || '').toUpperCase());
+  if (!room) return res.status(404).json({ error: 'Room not found' });
+  if (room.status === 'countdown' && room.raceStartMs && Date.now() >= room.raceStartMs) {
+    room.status = 'racing';
+  }
+  res.json({ room: sanitizeRoom(room) });
+});
+
 // SPA fallback
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
