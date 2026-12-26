@@ -49,6 +49,8 @@ app.post('/api/identify', async (req, res) => {
     'Otherwise return ONLY a valid JSON object matching this exact schema (no markdown fences):',
     '{',
     '  "name": "Make Model (e.g. Nissan Sunny, Hyundai H-1, Porsche 911 GT3 RS)",',
+    '  "make": "Exact manufacturer/brand name (e.g. Nissan, Hyundai, Porsche)",',
+    '  "brandLogoSvg": "Clean monochrome inline <svg viewBox=\"0 0 120 120\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">...</svg> of that manufacturer emblem using ONLY currentColor for stroke/fill (no background rect, no image/script).",',
     '  "year": 2020,',
     '  "generation": "7th-gen-facelift-2015-2023",',
     '  "trim": "Short trim/engine summary",',
@@ -243,11 +245,73 @@ app.post('/api/identify', async (req, res) => {
     const priceSAR = Number(parsed.priceSAR) || Math.round(priceUSD * 3.75);
     const hp = Math.max(30, Number(parsed.hp) || 120);
 
+    const rawMake = String(parsed.make || '').trim();
+    const carMake = rawMake || (carName.split(/\s+/)[0] || '');
+    const sanitizeBrandLogoSvg = (input) => {
+      if (typeof input !== 'string') return null;
+      const trimmed = input.trim();
+      if (!trimmed.toLowerCase().startsWith('<svg') || !trimmed.toLowerCase().includes('</svg>')) return null;
+      if (/<(script|foreignobject|iframe|object|embed|image|link|style)/i.test(trimmed)) return null;
+      if (/on[a-z]+\s*=|javascript:|data:/i.test(trimmed)) return null;
+      return trimmed.slice(0, 24000);
+    };
+
+    const makeToSlug = (makeStr) => {
+      const base = String(makeStr || '')
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/\bamg\b/g, 'mercedes')
+        .replace(/[^a-z0-9]/g, '');
+      const alias = {
+        mercedesbenz: 'mercedes',
+        merc: 'mercedes',
+        vw: 'volkswagen',
+        chevy: 'chevrolet',
+        rollsroycemotorcars: 'rollsroyce',
+        aston: 'astonmartin',
+        landroverrange: 'landrover',
+        rangerover: 'landrover',
+        alfaromeoautomobili: 'alfaromeo'
+      };
+      return alias[base] || base;
+    };
+
+    const fetchAuthenticBrandSvg = async (makeStr) => {
+      const slug = makeToSlug(makeStr);
+      if (!slug) return null;
+      const urls = [
+        `https://cdn.simpleicons.org/${encodeURIComponent(slug)}/ffffff`,
+        `https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/${encodeURIComponent(slug)}.svg`
+      ];
+      for (const u of urls) {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 3500);
+          const resp = await fetch(u, { signal: ctrl.signal });
+          clearTimeout(timer);
+          if (!resp.ok) continue;
+          const raw = await resp.text();
+          const clean = sanitizeBrandLogoSvg(raw);
+          if (!clean) continue;
+          // Normalize fill to currentColor so the client tints it with the car's rarity color
+          return clean.replace(/<svg\b([^>]*)>/i, (m, attrs) => {
+            let a = attrs.replace(/\s*fill="[^"]*"/gi, '').replace(/\s*fill='[^']*'/gi, '');
+            return `<svg${a} fill="currentColor">`;
+          });
+        } catch (e) {}
+      }
+      return null;
+    };
+
+    const brandLogoSvg = (await fetchAuthenticBrandSvg(carMake)) || sanitizeBrandLogoSvg(parsed.brandLogoSvg);
+
     return res.json({
       mode: 'ai',
       car: {
         id: 'ai-' + Date.now(),
         name: carName,
+        make: carMake,
+        brandLogoSvg,
         year,
         generation: String(parsed.generation || '').trim().toLowerCase().replace(/[^a-z0-9\-_]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || null,
         trim: String(parsed.trim || 'Detected Spec'),
