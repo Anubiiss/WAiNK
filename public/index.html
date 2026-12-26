@@ -1010,6 +1010,34 @@
       z-index: 99999;
       animation: wainkSparkleBurst var(--dur, 2s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+    @keyframes wainkWinItBackPop {
+      0%   { transform: scale(0.72); opacity: 0; }
+      14%  { transform: scale(1.06); opacity: 1; }
+      24%  { transform: scale(1); opacity: 1; }
+      78%  { transform: scale(1); opacity: 1; }
+      100% { transform: scale(0.96); opacity: 0; }
+    }
+    .win-it-back-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 100000;
+      padding: 20px;
+    }
+    .win-it-back-text {
+      color: #ff2e4d;
+      font-weight: 900;
+      font-size: clamp(2.1rem, 9vw, 3.6rem);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-align: center;
+      line-height: 1;
+      text-shadow: 0 0 24px rgba(255, 46, 77, 0.85), 0 0 48px rgba(225, 29, 72, 0.45), 0 6px 24px rgba(0, 0, 0, 0.9);
+      animation: wainkWinItBackPop 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
 
     .race-lane {
       position: relative;
@@ -4807,6 +4835,17 @@
       }
     }
 
+    function showWinItBackOverlay() {
+      const existing = document.getElementById('winItBackOverlay');
+      if (existing) existing.remove();
+      const wrap = document.createElement('div');
+      wrap.id = 'winItBackOverlay';
+      wrap.className = 'win-it-back-overlay';
+      wrap.innerHTML = '<div class="win-it-back-text">WIN IT BACK</div>';
+      document.body.appendChild(wrap);
+      setTimeout(() => { try { wrap.remove(); } catch (e) {} }, 2300);
+    }
+
     async function triggerPinkSlipBanAnimation(car) {
       const cardEl = document.querySelector('#modal-car .modal-card');
       playVanishPopSfx();
@@ -4821,12 +4860,12 @@
           pendingLiveBlob = null;
           closeModal('modal-car');
           cardEl.classList.remove('card-pop-vanish');
-          showToast(`${car.name} was forfeited via Pink Slip!`, 'bg-rose-400');
+          showWinItBackOverlay();
           switchPage('garage');
-        }, 880);
+        }, 840);
       } else {
         pendingSpotCar = null;
-        showToast(`${car.name} was forfeited via Pink Slip!`, 'bg-rose-400');
+        showWinItBackOverlay();
       }
     }
 
@@ -8079,10 +8118,12 @@
     function syncAiButtonPinkSlipState() {
       const aiBtn = document.getElementById('raceStartBotBtn');
       if (!aiBtn) return;
-      // TEMP TEST BUILD: allow Pink Slip races vs AI
-      aiBtn.disabled = false;
-      aiBtn.classList.remove('opacity-35', 'grayscale', 'cursor-not-allowed');
-      aiBtn.title = racePinkSlip ? 'Race vs AI Bot (Pink Slip ON — TEMP)' : 'Race vs AI Bot';
+      const blocked = !!racePinkSlip;
+      aiBtn.disabled = blocked;
+      aiBtn.classList.toggle('opacity-35', blocked);
+      aiBtn.classList.toggle('grayscale', blocked);
+      aiBtn.classList.toggle('cursor-not-allowed', blocked);
+      aiBtn.title = blocked ? 'Pink Slip is multiplayer only' : 'Race vs AI Bot';
     }
 
     function togglePinkSlip() {
@@ -8518,7 +8559,10 @@
     }
 
     function startSoloBotRace() {
-      // TEMP TEST BUILD: Pink Slip vs AI enabled
+      if (racePinkSlip) {
+        showToast('Pink Slip is multiplayer only! Turn it OFF to race AI.', 'bg-amber-400');
+        return;
+      }
       document.getElementById('raceStartBotBtn')?.classList.add('is-active');
       setTimeout(() => document.getElementById('raceStartBotBtn')?.classList.remove('is-active'), 360);
       const myCar = getSelectedRaceCar();
