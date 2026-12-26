@@ -2809,15 +2809,41 @@
               <text y="8" fill="#34d399" font-size="7" font-weight="800">● STRAIGHT = GAS</text>
               <text y="18" fill="#fb7185" font-size="7" font-weight="800">● CORNER = BRAKE</text>
             </g>
-            <!-- Rival Token (P2) -->
+            <!-- Rival Top-Down Car Model (P2) -->
             <g id="rtTokenP2" transform="translate(105,168)">
-              <circle r="14.5" fill="#0f172a" stroke="#22d3ee" stroke-width="2.5" filter="url(#rtGlow)" />
-              <image id="rtImgP2" href="" x="-13" y="-13" width="26" height="26" preserveAspectRatio="xMidYMid slice" clip-path="url(#rtClipP2)" />
+              <ellipse cx="0" cy="0" rx="14" ry="8.5" fill="rgba(34,211,238,0.22)" filter="url(#rtGlow)" />
+              <!-- Wheels -->
+              <rect x="4" y="-8" width="5" height="2.4" rx="1" fill="#0f172a" />
+              <rect x="4" y="5.6" width="5" height="2.4" rx="1" fill="#0f172a" />
+              <rect x="-8" y="-8" width="5.2" height="2.4" rx="1" fill="#0f172a" />
+              <rect x="-8" y="5.6" width="5.2" height="2.4" rx="1" fill="#0f172a" />
+              <!-- Headlight cones -->
+              <polygon points="11,-4.5 22,-7 22,-1.5" fill="rgba(224,242,254,0.28)" />
+              <polygon points="11,4.5 22,7 22,1.5" fill="rgba(224,242,254,0.28)" />
+              <!-- Body -->
+              <path id="rtCarBodyP2" d="M -11 -5.2 L 7 -6 C 10.5 -5.8, 12.2 -3.2, 12.2 0 C 12.2 3.2, 10.5 5.8, 7 6 L -11 5.2 C -12.4 5, -12.6 -5, -11 -5.2 Z" fill="#22d3ee" stroke="#ecfeff" stroke-width="0.9" />
+              <!-- Windshield & roof -->
+              <path d="M -4.5 -4.1 L 4.2 -3.8 C 5.8 -2.5, 5.8 2.5, 4.2 3.8 L -4.5 4.1 C -5.8 2.2, -5.8 -2.2, -4.5 -4.1 Z" fill="#0b1220" opacity="0.88" />
+              <!-- Rear wing -->
+              <rect x="-12.2" y="-6.2" width="2.2" height="12.4" rx="0.8" fill="#0f172a" stroke="#22d3ee" stroke-width="0.6" />
             </g>
-            <!-- Player Token (P1) -->
+            <!-- Player Top-Down Car Model (P1) -->
             <g id="rtTokenP1" transform="translate(105,168)">
-              <circle r="14.5" fill="#0f172a" stroke="#ff5db1" stroke-width="2.5" filter="url(#rtGlow)" />
-              <image id="rtImgP1" href="" x="-13" y="-13" width="26" height="26" preserveAspectRatio="xMidYMid slice" clip-path="url(#rtClipP1)" />
+              <ellipse cx="0" cy="0" rx="14.5" ry="9" fill="rgba(255,93,177,0.30)" filter="url(#rtGlow)" />
+              <!-- Wheels -->
+              <rect x="4" y="-8" width="5" height="2.4" rx="1" fill="#0f172a" />
+              <rect x="4" y="5.6" width="5" height="2.4" rx="1" fill="#0f172a" />
+              <rect x="-8" y="-8" width="5.2" height="2.4" rx="1" fill="#0f172a" />
+              <rect x="-8" y="5.6" width="5.2" height="2.4" rx="1" fill="#0f172a" />
+              <!-- Headlight cones -->
+              <polygon points="11,-4.5 23,-7.5 23,-1.2" fill="rgba(254,249,195,0.36)" />
+              <polygon points="11,4.5 23,7.5 23,1.2" fill="rgba(254,249,195,0.36)" />
+              <!-- Body -->
+              <path id="rtCarBodyP1" d="M -11 -5.2 L 7 -6 C 10.5 -5.8, 12.2 -3.2, 12.2 0 C 12.2 3.2, 10.5 5.8, 7 6 L -11 5.2 C -12.4 5, -12.6 -5, -11 -5.2 Z" fill="#ff5db1" stroke="#fff" stroke-width="1.0" />
+              <!-- Windshield & roof -->
+              <path d="M -4.5 -4.1 L 4.2 -3.8 C 5.8 -2.5, 5.8 2.5, 4.2 3.8 L -4.5 4.1 C -5.8 2.2, -5.8 -2.2, -4.5 -4.1 Z" fill="#0b1220" opacity="0.88" />
+              <!-- Rear wing -->
+              <rect x="-12.2" y="-6.2" width="2.2" height="12.4" rx="0.8" fill="#0f172a" stroke="#ff5db1" stroke-width="0.7" />
             </g>
           </svg>
         </div>
@@ -7325,8 +7351,69 @@
         pathD: 'M 102 166 L 236 166 C 274 166, 300 144, 294 114 C 288 86, 254 88, 224 96 C 192 104, 174 72, 198 50 C 218 32, 260 32, 272 48 C 284 64, 250 74, 224 62 C 188 46, 146 38, 110 46 C 66 56, 42 86, 48 124 C 52 152, 72 166, 90 166 Z',
         // Esses, Degner, Hairpin, Spoon, 130R, Casio Triangle
         sectors: ['straight','corner','corner','straight','corner','straight','corner','straight','straight','corner','straight','corner']
+      },
+      {
+        id: 'bahrain',
+        name: 'Bahrain International',
+        country: 'Bahrain',
+        lengthKm: '5.412 km',
+        turns: 15,
+        fullThrottlePct: 67,
+        startX: 98, startY: 168,
+        pathD: 'M 98 168 L 284 168 C 316 168, 326 146, 304 128 C 282 110, 224 126, 200 108 C 180 92, 222 72, 260 66 C 296 60, 294 38, 250 38 L 136 38 C 98 38, 86 58, 102 82 C 118 106, 80 124, 52 132 C 30 138, 34 168, 72 168 Z',
+        // T1 heavy brake, T4 straight, infield twist, back straight, T14-15
+        sectors: ['straight','corner','straight','straight','corner','corner','straight','corner','straight','straight','corner','straight']
+      },
+      {
+        id: 'yasmarina',
+        name: 'Yas Marina',
+        country: 'Abu Dhabi',
+        lengthKm: '5.281 km',
+        turns: 16,
+        fullThrottlePct: 64,
+        startX: 108, startY: 166,
+        pathD: 'M 108 166 L 266 166 C 304 166, 322 144, 314 114 C 308 90, 286 80, 262 84 C 242 88, 240 108, 214 106 C 186 104, 178 68, 212 50 C 246 32, 210 34, 150 38 L 76 42 C 42 44, 36 74, 54 96 C 70 116, 48 138, 56 156 C 64 170, 82 166, 94 166 Z',
+        // Two huge back straights + hairpin + hotel section corners
+        sectors: ['straight','corner','straight','straight','corner','straight','straight','corner','corner','corner','straight','corner']
+      },
+      {
+        id: 'interlagos',
+        name: 'Interlagos',
+        country: 'Brazil',
+        lengthKm: '4.309 km',
+        turns: 15,
+        fullThrottlePct: 69,
+        startX: 112, startY: 168,
+        pathD: 'M 112 168 L 244 168 C 288 168, 320 144, 314 106 C 308 70, 272 44, 224 44 L 154 44 C 122 44, 108 66, 128 84 C 148 102, 198 86, 206 112 C 212 132, 166 138, 128 124 C 86 108, 54 88, 46 118 C 38 148, 62 168, 96 168 Z',
+        // Senna S, Reta Oposta, infield flow, Subida dos Boxes sprint
+        sectors: ['straight','corner','straight','straight','corner','corner','straight','corner','corner','straight','straight','straight']
+      },
+      {
+        id: 'redbullring',
+        name: 'Red Bull Ring',
+        country: 'Austria',
+        lengthKm: '4.318 km',
+        turns: 10,
+        fullThrottlePct: 73,
+        startX: 106, startY: 166,
+        pathD: 'M 106 166 L 274 166 C 308 166, 324 140, 306 114 L 266 56 C 252 36, 226 36, 210 52 L 166 96 C 148 112, 122 96, 114 72 C 106 48, 72 44, 52 68 C 32 92, 42 138, 62 158 C 74 168, 88 166, 98 166 Z',
+        // Three massive uphill power straights & sharp Castrol/Remus/Rindt brakes
+        sectors: ['straight','straight','corner','straight','straight','corner','straight','corner','straight','corner','straight']
+      },
+      {
+        id: 'cota',
+        name: 'Circuit of the Americas',
+        country: 'USA',
+        lengthKm: '5.513 km',
+        turns: 20,
+        fullThrottlePct: 62,
+        startX: 104, startY: 166,
+        pathD: 'M 104 166 L 252 166 C 282 166, 294 148, 276 128 C 254 104, 308 92, 318 68 C 326 48, 294 34, 260 40 C 228 46, 206 72, 184 62 C 162 52, 146 38, 116 42 C 80 46, 62 72, 74 96 C 84 116, 46 118, 44 144 C 42 164, 68 166, 92 166 Z',
+        // Steep T1 hairpin, Esses, long back straight, stadium section
+        sectors: ['straight','corner','corner','corner','straight','corner','straight','straight','corner','corner','corner','straight']
       }
     ];
+    const RACE_TRACK_LAPS = 3;
     let raceCircuitIdx = 0;
     function getActiveCircuit() {
       return F1_CIRCUITS[raceCircuitIdx] || F1_CIRCUITS[0];
@@ -7359,10 +7446,54 @@
       }
     }
 
-    /* Deep-growl Web Audio engine synthesizer per sector */
+    /* Dynamic dual-car Web Audio engine synth (v24.0: screaming RPM sweep, crisp upshifts & downshift blips, cylinders, Doppler) */
     let rtAudioCtx = null;
-    let rtEngineNodes = null;
+    let rtEngineP1 = null;
+    let rtEngineP2 = null;
+    let rtP1Gear = 1;
+    let rtP2Gear = 1;
+    let rtP1Rpm = 0.28;
+    let rtP2Rpm = 0.28;
+    let rtP1ShiftTimer = 0;
+    let rtP1ShiftKind = null; // 'up' | 'down'
+    let rtPrevBrakeHeld = false;
+    let rtBrakeDownshiftCd = 0;
+    let rtP2ShiftTimer = 0;
+    let rtP2ShiftKind = null;
+    let rtLastGap = 0;
     let rtLastSectorIdx = -1;
+    let rtCrashTimer = 0;
+    let rtCornerGasHold = 0;
+    let rtCrashAngleOffset = 0;
+    let rtNoiseBuf = null;
+
+    function detectCarCylinders(car) {
+      // Bass-heavy, deep motorsport tuning for street/supercars; high-scream ONLY for F1 / Formula cars
+      if (!car) return { type: 'v8', fLow: 40, fHigh: 125, harmMul: 1.03, subMul: 0.5, qWave: 'sawtooth', fltMin: 170, fltMax: 480, subLv: 0.78, harmLv: 0.14, noiseLv: 0.45, grit: 52 };
+      const txt = `${car.name || ''} ${car.trim || ''} ${car.description || ''} ${car.engineSound || ''}`.toLowerCase();
+      if (/\b(f1|formula\s*1|formula\s*ford|formula|indycar|sf-?\d{2}|rb\d{1,2}|w\d{2})\b/.test(txt)) {
+        return { type: 'f1', fLow: 175, fHigh: 660, harmMul: 2.0, subMul: 0.5, qWave: 'sawtooth', fltMin: 550, fltMax: 3200, subLv: 0.35, harmLv: 0.34, noiseLv: 1.0, grit: 44 };
+      }
+      if (/\b(ev|electric|taycan|tesla|plaid|rimac|lucid|ioniq|polestar|model\s*[3sxy])\b/.test(txt)) {
+        return { type: 'ev', fLow: 70, fHigh: 260, harmMul: 1.5, subMul: 0.5, qWave: 'sine', fltMin: 220, fltMax: 720, subLv: 0.65, harmLv: 0.18, noiseLv: 0.18, grit: 8 };
+      }
+      if (/\b(rotary|rx-7|rx7|rx-8|wankel)\b/.test(txt)) {
+        return { type: 'rotary', fLow: 68, fHigh: 215, harmMul: 1.05, subMul: 0.5, qWave: 'sawtooth', fltMin: 220, fltMax: 680, subLv: 0.65, harmLv: 0.18, noiseLv: 0.52, grit: 50 };
+      }
+      if (/\b(v12|12[- ]?cyl|aventador|revuelto|f12|812|murci|diablo|countach|enzo|laferrari|pagani|valkyrie)\b/.test(txt)) {
+        return { type: 'v12', fLow: 62, fHigh: 205, harmMul: 1.5, subMul: 0.5, qWave: 'sawtooth', fltMin: 210, fltMax: 690, subLv: 0.68, harmLv: 0.20, noiseLv: 0.55, grit: 46 };
+      }
+      if (/\b(v10|10[- ]?cyl|huracan|gallardo|r8\s*v10|viper|lfa|carrera\s*gt)\b/.test(txt)) {
+        return { type: 'v10', fLow: 56, fHigh: 185, harmMul: 1.25, subMul: 0.5, qWave: 'sawtooth', fltMin: 200, fltMax: 640, subLv: 0.72, harmLv: 0.18, noiseLv: 0.52, grit: 48 };
+      }
+      if (/\b(v8|8[- ]?cyl|amg|hellcat|gt500|zl1|c8|z06|mustang\s*gt|charger\s*rt|challenger|488|f8|720s|650s|m5|rs6|rs7|urus|gt3\s*rs?)\b/.test(txt)) {
+        return { type: 'v8', fLow: 38, fHigh: 122, harmMul: 1.032, subMul: 0.5, qWave: 'sawtooth', fltMin: 160, fltMax: 460, subLv: 0.85, harmLv: 0.12, noiseLv: 0.42, grit: 56 };
+      }
+      if (/\b(v6|i6|flat[- ]?6|boxer|inline[- ]?6|6[- ]?cyl|911|supra|gtr|gt-r|m3|m4|m2|nsx|296|mc20|350z|370z)\b/.test(txt)) {
+        return { type: '6cyl', fLow: 48, fHigh: 152, harmMul: 1.045, subMul: 0.5, qWave: 'sawtooth', fltMin: 180, fltMax: 520, subLv: 0.76, harmLv: 0.14, noiseLv: 0.45, grit: 48 };
+      }
+      return { type: '4cyl', fLow: 54, fHigh: 168, harmMul: 1.04, subMul: 0.5, qWave: 'sawtooth', fltMin: 190, fltMax: 540, subLv: 0.74, harmLv: 0.14, noiseLv: 0.44, grit: 44 };
+    }
 
     function makeGrowlCurve(amount = 42) {
       const n = 256, curve = new Float32Array(n);
@@ -7373,89 +7504,276 @@
       return curve;
     }
 
-    function startRaceEngineGrowl() {
+    function getExhaustNoiseBuffer(ctx) {
+      if (rtNoiseBuf && rtNoiseBuf.sampleRate === ctx.sampleRate) return rtNoiseBuf;
+      const len = ctx.sampleRate * 2;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      rtNoiseBuf = buf;
+      return buf;
+    }
+
+    function buildSingleEngineVoice(ctx, profile, panVal) {
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.0001, ctx.currentTime);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(800, ctx.currentTime);
+      filter.Q.setValueAtTime(3.2, ctx.currentTime);
+
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = makeGrowlCurve(profile.grit);
+
+      const oscSub = ctx.createOscillator();
+      oscSub.type = 'triangle';
+      const subGain = ctx.createGain();
+      subGain.gain.setValueAtTime(profile.subLv || 0.75, ctx.currentTime);
+
+      const osc1 = ctx.createOscillator();
+      osc1.type = profile.qWave;
+      const osc1Gain = ctx.createGain();
+      osc1Gain.gain.setValueAtTime(0.55, ctx.currentTime);
+
+      const oscHarm = ctx.createOscillator();
+      oscHarm.type = 'sawtooth';
+      const harmGain = ctx.createGain();
+      harmGain.gain.setValueAtTime(profile.harmLv || 0.14, ctx.currentTime);
+
+      // Raw exhaust air & crackle noise layer
+      const noise = ctx.createBufferSource();
+      noise.buffer = getExhaustNoiseBuffer(ctx);
+      noise.loop = true;
+      const noiseFlt = ctx.createBiquadFilter();
+      noiseFlt.type = 'bandpass';
+      noiseFlt.frequency.setValueAtTime(1400, ctx.currentTime);
+      noiseFlt.Q.setValueAtTime(1.8, ctx.currentTime);
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.08, ctx.currentTime);
+
+      oscSub.connect(subGain); subGain.connect(filter);
+      osc1.connect(osc1Gain); osc1Gain.connect(filter);
+      oscHarm.connect(harmGain); harmGain.connect(filter);
+      noise.connect(noiseFlt); noiseFlt.connect(noiseGain); noiseGain.connect(shaper);
+
+      filter.connect(shaper);
+      shaper.connect(master);
+
+      if (ctx.createStereoPanner) {
+        const pan = ctx.createStereoPanner();
+        pan.pan.setValueAtTime(panVal, ctx.currentTime);
+        master.connect(pan);
+        pan.connect(ctx.destination);
+      } else {
+        master.connect(ctx.destination);
+      }
+      oscSub.start(); osc1.start(); oscHarm.start(); noise.start();
+      return { master, filter, noiseFlt, noiseGain, oscSub, osc1, oscHarm, noise, profile };
+    }
+
+    function startRaceEngineGrowl(p1Car, p2Car) {
       try {
         stopRaceEngineGrowl();
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
         if (!rtAudioCtx) rtAudioCtx = new AC();
         if (rtAudioCtx.state === 'suspended') rtAudioCtx.resume().catch(() => {});
-        const now = rtAudioCtx.currentTime;
-
-        const master = rtAudioCtx.createGain();
-        master.gain.setValueAtTime(0.001, now);
-        master.gain.exponentialRampToValueAtTime(0.16, now + 0.18);
-
-        const filter = rtAudioCtx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(240, now);
-        filter.Q.setValueAtTime(4.2, now);
-
-        const shaper = rtAudioCtx.createWaveShaper();
-        shaper.curve = makeGrowlCurve(46);
-
-        const oscSub = rtAudioCtx.createOscillator();
-        oscSub.type = 'sine';
-        oscSub.frequency.setValueAtTime(52, now);
-
-        const oscSaw1 = rtAudioCtx.createOscillator();
-        oscSaw1.type = 'sawtooth';
-        oscSaw1.frequency.setValueAtTime(104, now);
-
-        const oscSaw2 = rtAudioCtx.createOscillator();
-        oscSaw2.type = 'sawtooth';
-        oscSaw2.frequency.setValueAtTime(107.5, now); // gritty beat growl
-
-        oscSub.connect(filter);
-        oscSaw1.connect(filter);
-        oscSaw2.connect(filter);
-        filter.connect(shaper);
-        shaper.connect(master);
-        master.connect(rtAudioCtx.destination);
-
-        oscSub.start(now); oscSaw1.start(now); oscSaw2.start(now);
-        rtEngineNodes = { master, filter, oscSub, oscSaw1, oscSaw2 };
-        rtLastSectorIdx = -1;
+        rtEngineP1 = buildSingleEngineVoice(rtAudioCtx, detectCarCylinders(p1Car), -0.18);
+        rtEngineP2 = buildSingleEngineVoice(rtAudioCtx, detectCarCylinders(p2Car), 0.28);
+        rtP1Gear = 1; rtP2Gear = 1;
+        rtP1Rpm = 0.28; rtP2Rpm = 0.28;
+        rtP1ShiftTimer = 0; rtP1ShiftKind = null;
+        rtPrevBrakeHeld = false; rtBrakeDownshiftCd = 0;
+        rtP2ShiftTimer = 0; rtP2ShiftKind = null;
+        rtLastGap = 0; rtLastSectorIdx = -1;
       } catch (e) {}
     }
 
-    function updateRaceEngineGrowl(segType, pedalActive, speedRatio, segIdx) {
-      if (!rtAudioCtx || !rtEngineNodes) return;
-      const now = rtAudioCtx.currentTime;
-      const s = Math.max(0, Math.min(1.4, speedRatio || 0.4));
-      const isCorner = segType === 'corner';
-      const baseFreq = isCorner ? (58 + s * 36) : (82 + s * 68);
-      const cutFreq = isCorner ? (pedalActive ? 220 : 180) : (pedalActive ? 540 : 340);
+    function playCrashSfx() {
+      try {
+        if (!rtAudioCtx) return;
+        const now = rtAudioCtx.currentTime;
+        const len = Math.floor(rtAudioCtx.sampleRate * 0.30);
+        const buf = rtAudioCtx.createBuffer(1, len, rtAudioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.7);
+        const src = rtAudioCtx.createBufferSource();
+        src.buffer = buf;
+        const flt = rtAudioCtx.createBiquadFilter();
+        flt.type = 'lowpass'; flt.frequency.setValueAtTime(620, now);
+        const g = rtAudioCtx.createGain();
+        g.gain.setValueAtTime(0.35, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+        src.connect(flt); flt.connect(g); g.connect(rtAudioCtx.destination);
+        src.start(now);
+      } catch (e) {}
+    }
 
-      rtEngineNodes.oscSub.frequency.setTargetAtTime(baseFreq * 0.52, now, 0.08);
-      rtEngineNodes.oscSaw1.frequency.setTargetAtTime(baseFreq, now, 0.08);
-      rtEngineNodes.oscSaw2.frequency.setTargetAtTime(baseFreq * 1.032, now, 0.08);
-      rtEngineNodes.filter.frequency.setTargetAtTime(cutFreq, now, 0.09);
+    function stepTransmission(rpm, gear, shiftTimer, shiftKind, dt, onGas, isCorner, isCrashed) {
+      if (isCrashed) return { rpm: Math.max(0.18, rpm - dt * 1.4), gear: 1, shiftTimer: 0, shiftKind: null, volMult: 0.14, blipNoise: 0.02 };
+      let volMult = 1.0;
+      let blipNoise = 0.07;
 
-      // Deep growl shift-blip when entering a new sector
-      if (segIdx !== rtLastSectorIdx) {
-        rtLastSectorIdx = segIdx;
-        const burst = isCorner ? 0.22 : 0.26;
-        rtEngineNodes.master.gain.cancelScheduledValues(now);
-        rtEngineNodes.master.gain.setTargetAtTime(burst, now, 0.02);
-        rtEngineNodes.master.gain.setTargetAtTime(0.14, now + 0.14, 0.12);
+      if (shiftTimer > 0) {
+        shiftTimer = Math.max(0, shiftTimer - dt);
+        if (shiftKind === 'up') {
+          // Crisp ignition cut during upshift!
+          volMult = 0.18;
+          blipNoise = 0.22;
+        } else {
+          // Aggressive throttle-blip BRAP on downshift!
+          volMult = 1.32;
+          blipNoise = 0.28;
+        }
+        return { rpm, gear, shiftTimer, shiftKind: shiftTimer > 0 ? shiftKind : null, volMult, blipNoise };
       }
+
+      if (isCorner && !onGas) {
+        // Braking / decelerating into a red corner -> rapid downshifts with throttle blips
+        const dropRate = 0.72;
+        rpm -= dropRate * dt;
+        blipNoise = 0.16;
+        if (rpm <= 0.44 && gear > 1) {
+          gear -= 1;
+          rpm = 0.84; // rev-matched blip jump!
+          shiftTimer = 0.095;
+          shiftKind = 'down';
+          volMult = 1.35;
+          blipNoise = 0.32;
+        } else {
+          rpm = Math.max(0.24, rpm);
+        }
+      } else {
+        // Continuous rising RPM sweep scaled by gear ratio (fast in 1st, longer pulls in higher gears)
+        const gearScale = 1 / (0.68 + gear * 0.26);
+        const climbRate = (onGas ? 0.68 : 0.42) * gearScale;
+        rpm += climbRate * dt;
+        blipNoise = 0.08 + rpm * 0.12;
+        if (rpm >= 0.99 && gear < 6) {
+          gear += 1;
+          rpm = 0.64; // crisp motorsport pitch drop!
+          shiftTimer = 0.068;
+          shiftKind = 'up';
+          volMult = 0.16;
+          blipNoise = 0.24;
+        } else {
+          rpm = Math.min(1.02, rpm);
+        }
+      }
+      return { rpm, gear, shiftTimer, shiftKind, volMult, blipNoise };
+    }
+
+    function updateDualRaceEngines(p1Speed, p2Speed, p1Prog, p2Prog, segType, dt, segIdx, isCrashed) {
+      if (!rtAudioCtx || !rtEngineP1) return;
+      const now = rtAudioCtx.currentTime;
+      const safeDt = Math.min(0.08, Math.max(0.008, dt || 0.03));
+      const isCorner = segType === 'corner';
+
+      const brakeJustPressed = raceBrakeHeld && !rtPrevBrakeHeld;
+      rtPrevBrakeHeld = raceBrakeHeld;
+      rtBrakeDownshiftCd = Math.max(0, rtBrakeDownshiftCd - safeDt);
+
+      let s1;
+      const fireDistinctDownshift = (v, gearAfter) => {
+        if (!v || !rtAudioCtx) return;
+        const t = rtAudioCtx.currentTime;
+        const p = v.profile;
+        // Distinct lower-to-higher-to-lower blip pitch per gear so consecutive downshifts NEVER smear
+        const targetRpm = Math.max(0.58, 0.90 - (6 - gearAfter) * 0.045);
+        const fDip = p.fLow + 0.32 * (p.fHigh - p.fLow);
+        const fBlip = p.fLow + targetRpm * (p.fHigh - p.fLow) * 1.08;
+        const fSettle = p.fLow + (targetRpm - 0.22) * (p.fHigh - p.fLow);
+
+        // Crisp 35ms cut before each bark -> unmistakable BRAP! - gap - BRAP! - gap - BRAP!
+        v.master.gain.cancelScheduledValues(t);
+        v.master.gain.setValueAtTime(Math.max(0.01, v.master.gain.value || 0.12), t);
+        v.master.gain.linearRampToValueAtTime(0.025, t + 0.032);
+        v.master.gain.linearRampToValueAtTime(0.24, t + 0.072);
+        v.master.gain.exponentialRampToValueAtTime(0.085, t + 0.21);
+
+        [v.oscSub, v.osc1, v.oscHarm].forEach((osc, idx) => {
+          const mul = idx === 0 ? p.subMul : (idx === 1 ? 1 : p.harmMul);
+          osc.frequency.cancelScheduledValues(t);
+          osc.frequency.setValueAtTime(Math.max(24, osc.frequency.value || fDip * mul), t);
+          osc.frequency.linearRampToValueAtTime(fDip * mul, t + 0.030);
+          osc.frequency.exponentialRampToValueAtTime(fBlip * mul, t + 0.078);
+          osc.frequency.exponentialRampToValueAtTime(fSettle * mul, t + 0.22);
+        });
+
+        v.filter.frequency.cancelScheduledValues(t);
+        v.filter.frequency.setValueAtTime((p.fltMin || 180) + p.fltMax * 0.25, t);
+        v.filter.frequency.exponentialRampToValueAtTime((p.fltMin || 180) + p.fltMax * 1.15, t + 0.075);
+        v.filter.frequency.exponentialRampToValueAtTime((p.fltMin || 180) + p.fltMax * 0.38, t + 0.22);
+
+        v.noiseGain.gain.cancelScheduledValues(t);
+        v.noiseGain.gain.setValueAtTime(0.03, t);
+        v.noiseGain.gain.linearRampToValueAtTime(0.32 * (p.noiseLv || 0.55), t + 0.070);
+        v.noiseGain.gain.exponentialRampToValueAtTime(0.03, t + 0.20);
+      };
+
+      if (!isCrashed && (brakeJustPressed || (raceBrakeHeld && rtBrakeDownshiftCd <= 0)) && rtP1Gear > 1) {
+        // Instant distinct downshift every press and every 0.28s while holding brake!
+        rtP1Gear -= 1;
+        rtP1Rpm = Math.max(0.55, 0.88 - (6 - rtP1Gear) * 0.045);
+        rtP1ShiftTimer = 0.22; // protect envelope from being overwritten mid-blip
+        rtP1ShiftKind = 'down';
+        rtBrakeDownshiftCd = 0.28;
+        fireDistinctDownshift(rtEngineP1, rtP1Gear);
+        s1 = { rpm: rtP1Rpm, gear: rtP1Gear, shiftTimer: rtP1ShiftTimer, shiftKind: 'down', volMult: 1.0, blipNoise: 0.0, skipEnvelope: true };
+      } else {
+        s1 = stepTransmission(rtP1Rpm, rtP1Gear, rtP1ShiftTimer, rtP1ShiftKind, safeDt, !isCorner || raceGasHeld, (isCorner && !raceGasHeld) || raceBrakeHeld, isCrashed);
+        rtP1Rpm = s1.rpm; rtP1Gear = s1.gear; rtP1ShiftTimer = s1.shiftTimer; rtP1ShiftKind = s1.shiftKind;
+      }
+
+      const s2 = stepTransmission(rtP2Rpm, rtP2Gear, rtP2ShiftTimer, rtP2ShiftKind, safeDt, !isCorner, isCorner, false);
+      rtP2Rpm = s2.rpm; rtP2Gear = s2.gear; rtP2ShiftTimer = s2.shiftTimer; rtP2ShiftKind = s2.shiftKind;
+
+      const p1Leading = p1Prog >= p2Prog;
+      const gap = p2Prog - p1Prog;
+      const relVel = safeDt > 0 ? (gap - rtLastGap) / safeDt : 0;
+      rtLastGap = gap;
+
+      // Real Doppler pitch multiplier & distance attenuation on opponent car
+      const doppler = Math.max(0.76, Math.min(1.26, 1 / (1 + relVel * 0.45)));
+      const distAtten = 1 / (1 + Math.abs(gap) * 14);
+
+      const applyVoice = (v, state, gainBase, dopplerMult, distMul) => {
+        if (!v) return;
+        const p = v.profile;
+        const fBase = (p.fLow + Math.pow(state.rpm, 1.15) * (p.fHigh - p.fLow)) * dopplerMult;
+        v.oscSub.frequency.setTargetAtTime(fBase * p.subMul, now, 0.025);
+        v.osc1.frequency.setTargetAtTime(fBase, now, 0.025);
+        v.oscHarm.frequency.setTargetAtTime(fBase * p.harmMul, now, 0.025);
+        const fltFreq = ((p.fltMin || 180) + state.rpm * p.fltMax) * (0.5 + distMul * 0.5);
+        v.filter.frequency.setTargetAtTime(fltFreq, now, 0.035);
+        const isF1 = p.type === 'f1';
+        v.noiseFlt.frequency.setTargetAtTime(isF1 ? (900 + state.rpm * 2200) : (280 + state.rpm * 560), now, 0.035);
+        v.noiseGain.gain.setTargetAtTime(state.blipNoise * (p.noiseLv || 0.45) * distMul, now, 0.02);
+        v.master.gain.setTargetAtTime(Math.max(0.004, gainBase * state.volMult), now, 0.018);
+      };
+
+      const p1Vol = p1Leading ? 0.145 : 0.115;
+      const p2Vol = (p1Leading ? 0.095 : 0.130) * distAtten;
+
+      if (!s1.skipEnvelope && !(s1.shiftKind === 'down' && s1.shiftTimer > 0)) applyVoice(rtEngineP1, s1, p1Vol, 1.0, 1.0);
+      applyVoice(rtEngineP2, s2, p2Vol, doppler, distAtten);
+      rtLastSectorIdx = segIdx;
     }
 
     function stopRaceEngineGrowl() {
-      if (!rtEngineNodes || !rtAudioCtx) { rtEngineNodes = null; return; }
-      try {
-        const now = rtAudioCtx.currentTime;
-        const { master, oscSub, oscSaw1, oscSaw2 } = rtEngineNodes;
-        master.gain.cancelScheduledValues(now);
-        master.gain.setTargetAtTime(0.0001, now, 0.06);
-        setTimeout(() => {
-          try { oscSub.stop(); oscSaw1.stop(); oscSaw2.stop(); } catch (e) {}
-        }, 220);
-      } catch (e) {}
-      rtEngineNodes = null;
-      rtLastSectorIdx = -1;
+      const stopV = (v) => {
+        if (!v || !rtAudioCtx) return;
+        try {
+          v.master.gain.cancelScheduledValues(rtAudioCtx.currentTime);
+          v.master.gain.setTargetAtTime(0.0001, rtAudioCtx.currentTime, 0.05);
+          setTimeout(() => { try { v.oscSub.stop(); v.osc1.stop(); v.oscHarm.stop(); v.noise.stop(); } catch (e) {} }, 180);
+        } catch (e) {}
+      };
+      stopV(rtEngineP1); stopV(rtEngineP2);
+      rtEngineP1 = null; rtEngineP2 = null; rtLastSectorIdx = -1;
     }
+
     let racePlayerId = localStorage.getItem('waink_race_pid') || ('drv-' + Math.random().toString(36).slice(2, 10));
     localStorage.setItem('waink_race_pid', racePlayerId);
     let raceRoom = null;
@@ -7499,6 +7817,7 @@
       renderRaceMods();
       bindRacePedals();
       updateCircuitSelectorUI();
+      syncAiButtonPinkSlipState();
       openModal('raceModal');
     }
 
@@ -7537,12 +7856,24 @@
       }
     }
 
+    function syncAiButtonPinkSlipState() {
+      const aiBtn = document.getElementById('raceStartBotBtn');
+      if (!aiBtn) return;
+      const blocked = !!racePinkSlip;
+      aiBtn.disabled = blocked;
+      aiBtn.classList.toggle('opacity-35', blocked);
+      aiBtn.classList.toggle('grayscale', blocked);
+      aiBtn.classList.toggle('cursor-not-allowed', blocked);
+      aiBtn.title = blocked ? 'Pink Slip is multiplayer only' : 'Race vs AI Bot';
+    }
+
     function togglePinkSlip() {
       racePinkSlip = !racePinkSlip;
       document.getElementById('pinkSlipToggleBtn')?.classList.toggle('is-on', racePinkSlip);
       const lbl = document.getElementById('pinkSlipLabel');
       if (lbl) lbl.textContent = racePinkSlip ? 'Pink Slip: ON' : 'Pink Slip: OFF';
       document.getElementById('pinkSlipWarn')?.classList.toggle('hidden', !racePinkSlip);
+      syncAiButtonPinkSlipState();
       if (raceRoom && isRaceHost()) {
         fetch('/api/race/settings', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -7883,6 +8214,10 @@
     }
 
     function startSoloBotRace() {
+      if (racePinkSlip) {
+        showToast('Pink Slip is multiplayer only! Turn it OFF to race AI.', 'bg-amber-400');
+        return;
+      }
       document.getElementById('raceStartBotBtn')?.classList.add('is-active');
       setTimeout(() => document.getElementById('raceStartBotBtn')?.classList.remove('is-active'), 360);
       const myCar = getSelectedRaceCar();
@@ -7933,16 +8268,25 @@
       rtSectorPaths = Array.from(overlay.querySelectorAll('path'));
     }
 
-    function updateRaceCircuitVisual(p1Prog, p2Prog, activeSegIdx) {
+    function updateRaceCircuitVisual(p1Prog, p2Prog, activeSegIdx, p1CrashOffsetPx = 0) {
       const road = document.getElementById('rtTrackCenter');
       if (!road) return;
       if (!rtTotalLen) rtTotalLen = road.getTotalLength();
-      const p1Pt = road.getPointAtLength(Math.max(0, Math.min(1, p1Prog)) * rtTotalLen);
-      const p2Pt = road.getPointAtLength(Math.max(0, Math.min(1, p2Prog)) * rtTotalLen);
-      const tok1 = document.getElementById('rtTokenP1');
-      const tok2 = document.getElementById('rtTokenP2');
-      if (tok1) tok1.setAttribute('transform', `translate(${p1Pt.x.toFixed(1)},${p1Pt.y.toFixed(1)})`);
-      if (tok2) tok2.setAttribute('transform', `translate(${p2Pt.x.toFixed(1)},${p2Pt.y.toFixed(1)})`);
+      const placeCar = (el, prog, offPx) => {
+        if (!el) return;
+        const lapFrac = prog >= 1 ? (prog % 1 || (prog >= RACE_TRACK_LAPS ? 0 : 0.999)) : Math.max(0, prog);
+        const d = lapFrac * rtTotalLen;
+        const pt = road.getPointAtLength(d);
+        const pt2 = road.getPointAtLength((d + 3.5) % rtTotalLen);
+        const angRad = Math.atan2(pt2.y - pt.y, pt2.x - pt.x);
+        const angDeg = (angRad * 180) / Math.PI;
+        // Normal vector pushing crashed car outside the circuit line
+        const nx = -Math.sin(angRad) * offPx;
+        const ny = Math.cos(angRad) * offPx;
+        el.setAttribute('transform', `translate(${(pt.x + nx).toFixed(1)},${(pt.y + ny).toFixed(1)}) rotate(${(angDeg + (offPx ? 38 : 0)).toFixed(1)})`);
+      };
+      placeCar(document.getElementById('rtTokenP1'), p1Prog, p1CrashOffsetPx);
+      placeCar(document.getElementById('rtTokenP2'), p2Prog, 0);
       rtSectorPaths.forEach((el, i) => {
         const isCur = i === activeSegIdx;
         el.setAttribute('stroke-opacity', isCur ? '0.96' : '0.28');
@@ -7962,8 +8306,9 @@
       raceBotProg = 0; raceBotSpeed = 0; raceBotFinishMs = null;
       raceGasHeld = false; raceBrakeHeld = false; raceBonusCount = 0;
 
-      document.getElementById('raceLiveTitle').textContent = raceMode === 'drag' ? '1 Mile Drag Strip' : getActiveCircuit().name;
-      startRaceEngineGrowl();
+      document.getElementById('raceLiveTitle').textContent = raceMode === 'drag' ? '1 Mile Drag Strip' : `${getActiveCircuit().name} • ${RACE_TRACK_LAPS} Laps`;
+      rtCrashTimer = 0; rtCornerGasHold = 0;
+      startRaceEngineGrowl(myCar, oppCar);
       document.getElementById('raceP1Label').textContent = getRacePlayerName();
       document.getElementById('raceP2Label').textContent = oppName || 'Rival';
       document.getElementById('raceP1Img').src = myCar.image;
@@ -7976,10 +8321,10 @@
       if (isTrack) {
         document.getElementById('raceTrackP1Label').textContent = getRacePlayerName();
         document.getElementById('raceTrackP2Label').textContent = oppName || 'Rival';
-        const rt1 = document.getElementById('rtImgP1');
-        const rt2 = document.getElementById('rtImgP2');
-        if (rt1) rt1.setAttribute('href', myCar.image || '');
-        if (rt2) rt2.setAttribute('href', oppCar.image || '');
+        const b1 = document.getElementById('rtCarBodyP1');
+        const b2 = document.getElementById('rtCarBodyP2');
+        if (b1) b1.setAttribute('fill', /^#[0-9a-fA-F]{6}$/.test(myCar.carColor || '') ? myCar.carColor : '#ff5db1');
+        if (b2) b2.setAttribute('fill', /^#[0-9a-fA-F]{6}$/.test(oppCar.carColor || '') ? oppCar.carColor : '#22d3ee');
         buildRaceCircuitSectors();
         updateRaceCircuitVisual(0, 0, 0);
       }
@@ -8025,7 +8370,7 @@
             raceLocalSpeed = Math.round((140 + (myStats.hp * 0.16) + myStats.torqueBonus * 0.35) * Math.min(1.05, 0.35 + raceLocalProg * 0.85) * launchMult);
             if (raceLocalProg >= 1) raceLocalFinishMs = Math.round(elapsed * 1000);
           }
-          updateRaceEngineGrowl('straight', raceLocalLaunched, Math.min(1.3, raceLocalProg * 1.25), Math.floor(raceLocalProg * 4));
+          updateDualRaceEngines(raceLocalSpeed, raceBotSpeed, raceLocalProg, raceBotProg, 'straight', dt, Math.floor(raceLocalProg * 4), false);
           if (raceIsBotMatch && !raceBotFinishMs) {
             raceBotProg = Math.min(1, raceBotProg + botBaseRate * 0.96 * dt);
             raceBotSpeed = Math.round((140 + (botStats.hp * 0.16) + botStats.torqueBonus * 0.35) * Math.min(1.05, 0.35 + raceBotProg * 0.85));
@@ -8033,51 +8378,75 @@
           }
         } else {
           // Track mode: alternate Straight & Corner segments across 10 sectors
-          const segIdx = Math.min(RACE_TRACK_SEGMENTS.length - 1, Math.floor(raceLocalProg * RACE_TRACK_SEGMENTS.length));
+          const curLap = Math.min(RACE_TRACK_LAPS, Math.floor(raceLocalProg) + 1);
+          const lapProg = raceLocalProg >= RACE_TRACK_LAPS ? 0.999 : (raceLocalProg % 1);
+          const segIdx = Math.min(RACE_TRACK_SEGMENTS.length - 1, Math.floor(lapProg * RACE_TRACK_SEGMENTS.length));
           const segType = RACE_TRACK_SEGMENTS[segIdx];
           const zBox = document.getElementById('raceTrackZoneBox');
           const zLbl = document.getElementById('raceTrackZoneLabel');
           const zSeg = document.getElementById('raceTrackSegText');
-          if (zSeg) zSeg.textContent = `Sector ${segIdx + 1} / ${RACE_TRACK_SEGMENTS.length}`;
+          if (zSeg) zSeg.textContent = `LAP ${curLap} / ${RACE_TRACK_LAPS} • Sector ${segIdx + 1} / ${RACE_TRACK_SEGMENTS.length}`;
 
           let mult = 0.78;
-          if (segType === 'corner') {
+          if (rtCrashTimer > 0) {
+            rtCrashTimer = Math.max(0, rtCrashTimer - dt);
+            mult = 0;
+            raceLocalSpeed = 0;
+            if (zBox) zBox.className = 'rounded-2xl p-2.5 text-center border border-red-500/80 bg-red-600/30';
+            if (zLbl) { zLbl.textContent = `CRASHED! STOP (${rtCrashTimer.toFixed(1)}s)`; zLbl.className = 'text-xs font-black tracking-widest uppercase text-red-200'; }
+            if (banner) {
+              banner.textContent = 'OFF TRACK — CRASH!';
+              banner.className = 'rounded-2xl py-2 text-center bg-red-600/25 border border-red-500/70 text-xs font-black tracking-widest text-red-200';
+            }
+          } else if (segType === 'corner') {
             if (zBox) zBox.className = 'rounded-2xl p-2.5 text-center border border-rose-400/50 bg-rose-500/20';
             if (zLbl) { zLbl.textContent = 'CORNER — HIT BRAKE!'; zLbl.className = 'text-xs font-black tracking-widest uppercase text-rose-300'; }
-            if (raceBrakeHeld) { mult = 1.24; raceBonusCount++; }
-            else if (raceGasHeld) { mult = 0.65; }
+            if (raceBrakeHeld) { mult = 1.24; raceBonusCount++; rtCornerGasHold = 0; }
+            else if (raceGasHeld) {
+              mult = 0.65;
+              rtCornerGasHold += dt;
+              if (rtCornerGasHold >= 0.42 && !raceLocalFinishMs) {
+                rtCrashTimer = 2.0;
+                rtCornerGasHold = 0;
+                rtCrashAngleOffset = 22;
+                playCrashSfx();
+              }
+            } else { rtCornerGasHold = Math.max(0, rtCornerGasHold - dt); }
+            if (banner) {
+              banner.textContent = 'BRAKE ZONE';
+              banner.className = 'rounded-2xl py-2 text-center bg-rose-500/15 border border-rose-400/50 text-xs font-black tracking-widest text-rose-300';
+            }
           } else {
+            rtCornerGasHold = 0;
             if (zBox) zBox.className = 'rounded-2xl p-2.5 text-center border border-emerald-400/50 bg-emerald-500/20';
             if (zLbl) { zLbl.textContent = 'STRAIGHT — HOLD GAS!'; zLbl.className = 'text-xs font-black tracking-widest uppercase text-emerald-300'; }
             if (raceGasHeld) { mult = 1.22; }
             else if (raceBrakeHeld) { mult = 0.55; }
+            if (banner) {
+              banner.textContent = 'STRAIGHTAWAY';
+              banner.className = 'rounded-2xl py-2 text-center bg-emerald-500/15 border border-emerald-400/50 text-xs font-black tracking-widest text-emerald-300';
+            }
           }
-          if (banner) {
-            banner.textContent = segType === 'corner' ? 'BRAKE ZONE' : 'STRAIGHTAWAY';
-            banner.className = segType === 'corner'
-              ? 'rounded-2xl py-2 text-center bg-rose-500/15 border border-rose-400/50 text-xs font-black tracking-widest text-rose-300'
-              : 'rounded-2xl py-2 text-center bg-emerald-500/15 border border-emerald-400/50 text-xs font-black tracking-widest text-emerald-300';
-          }
-          if (!raceLocalFinishMs) {
-            raceLocalProg = Math.min(1, raceLocalProg + myBaseRate * mult * 0.92 * dt);
+          if (!raceLocalFinishMs && rtCrashTimer <= 0) {
+            raceLocalProg = Math.min(RACE_TRACK_LAPS, raceLocalProg + myBaseRate * mult * 0.62 * dt);
             raceLocalSpeed = Math.round((120 + myStats.hp * 0.14) * mult);
-            if (raceLocalProg >= 1) raceLocalFinishMs = Math.round(elapsed * 1000);
+            if (raceLocalProg >= RACE_TRACK_LAPS) raceLocalFinishMs = Math.round(elapsed * 1000);
           }
-          updateRaceEngineGrowl(segType, segType === 'corner' ? raceBrakeHeld : raceGasHeld, mult, segIdx);
+          updateDualRaceEngines(raceLocalSpeed, raceBotSpeed, raceLocalProg, raceBotProg, segType, dt, segIdx, rtCrashTimer > 0);
           if (raceIsBotMatch && !raceBotFinishMs) {
-            raceBotProg = Math.min(1, raceBotProg + botBaseRate * 0.94 * dt);
+            raceBotProg = Math.min(RACE_TRACK_LAPS, raceBotProg + botBaseRate * 0.64 * dt);
             raceBotSpeed = Math.round((120 + botStats.hp * 0.14) * 0.98);
-            if (raceBotProg >= 1) raceBotFinishMs = Math.round(elapsed * 1000);
+            if (raceBotProg >= RACE_TRACK_LAPS) raceBotFinishMs = Math.round(elapsed * 1000);
           }
         }
 
         // Update lane or circuit visuals
         if (raceMode === 'track') {
-          const curSeg = Math.min(RACE_TRACK_SEGMENTS.length - 1, Math.floor(raceLocalProg * RACE_TRACK_SEGMENTS.length));
-          updateRaceCircuitVisual(raceLocalProg, raceBotProg, curSeg);
+          const curSeg = Math.min(RACE_TRACK_SEGMENTS.length - 1, Math.floor((raceLocalProg >= RACE_TRACK_LAPS ? 0.999 : (raceLocalProg % 1)) * RACE_TRACK_SEGMENTS.length));
+          updateRaceCircuitVisual(raceLocalProg, raceBotProg, curSeg, rtCrashTimer > 0 ? 22 : 0);
           const s1 = document.getElementById('raceTrackP1Speed');
           const s2 = document.getElementById('raceTrackP2Speed');
-          if (s1) s1.textContent = `${raceLocalSpeed} km/h`;
+          if (s1) s1.textContent = `G${rtP1Gear} · ${raceLocalSpeed} km/h`;
           if (s2) s2.textContent = `${raceBotSpeed} km/h`;
         } else {
           const laneW = (document.querySelector('.race-lane')?.clientWidth || 300) - 80;
@@ -8164,7 +8533,7 @@
       clearInterval(raceLoopTimer); raceLoopTimer = null;
       stopRaceEngineGrowl();
       const myCar = getSelectedRaceCar();
-      const myTime = raceLocalFinishMs || 14000;
+      const myTime = raceLocalFinishMs || (raceMode === 'track' ? 42000 : 14000);
       const rivalTime = raceBotFinishMs || (myTime + 350);
       const won = myTime <= rivalTime;
 
@@ -8172,7 +8541,7 @@
       document.getElementById('raceResultHeadline').className = won
         ? 'text-2xl font-black tracking-tight you-win-neon'
         : 'text-2xl font-black tracking-tight text-rose-400';
-      document.getElementById('raceResultSub').textContent = raceMode === 'drag' ? '1-Mile Drag Strip Complete' : 'Track Race Complete';
+      document.getElementById('raceResultSub').textContent = raceMode === 'drag' ? '1-Mile Drag Strip Complete' : `${getActiveCircuit().name} • 3 Laps Complete`;
       document.getElementById('raceResP1Car').textContent = myCar ? myCar.name : 'Your Car';
       document.getElementById('raceResP1Time').textContent = (myTime / 1000).toFixed(2) + 's';
       document.getElementById('raceResP2Car').textContent = raceBotCar ? raceBotCar.name : 'Rival Car';
