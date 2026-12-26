@@ -863,6 +863,11 @@
       animation: neonPinkFlicker 3.6s infinite linear;
       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
     }
+    .claimed-pill-flicker {
+      border-color: rgba(255, 93, 177, 0.95) !important;
+      color: #ff9fd2 !important;
+      animation: neonPinkFlicker 2.8s infinite linear !important;
+    }
     .waink-off-pill:hover { background: rgba(255, 40, 145, 0.18); }
     .waink-off-pill:active { transform: scale(0.94); }
 
@@ -889,6 +894,98 @@
       border-color: #ff5db1;
       color: #fff;
       box-shadow: 0 0 16px rgba(255, 62, 165, 0.55), inset 0 0 10px rgba(255, 93, 177, 0.25);
+    }
+
+    /* v23.1: Race Mini-Card Free-Scroll Carousel */
+    .rc-stage {
+      position: relative;
+      height: 176px;
+      width: 100%;
+      overflow: hidden;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+      perspective: 900px;
+      cursor: grab;
+    }
+    .rc-stage:active { cursor: grabbing; }
+    .rc-card {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 112px;
+      height: 158px;
+      margin-left: -56px;
+      margin-top: -79px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #11131a;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.52);
+      will-change: transform, opacity;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .rc-card.is-selected {
+      border-color: #ff5db1 !important;
+      box-shadow: 0 0 16px rgba(255, 62, 165, 0.65), 0 14px 30px rgba(0, 0, 0, 0.62) !important;
+    }
+    .rc-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+    .rc-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(6,8,14,0.18) 0%, rgba(6,8,14,0.06) 42%, rgba(6,8,14,0.92) 100%);
+      pointer-events: none;
+    }
+
+    /* v23.3: Blinking Neon Yellow YOU WIN + Circular AI Toggle */
+    @keyframes neonYellowBlink {
+      0%, 49%, 100% {
+        color: #fef08a;
+        text-shadow: 0 0 8px rgba(250, 204, 21, 0.95), 0 0 20px rgba(250, 204, 21, 0.72), 0 0 38px rgba(234, 179, 8, 0.45);
+        opacity: 1;
+      }
+      50%, 62% {
+        color: #fde047;
+        text-shadow: 0 0 2px rgba(250, 204, 21, 0.25);
+        opacity: 0.45;
+      }
+    }
+    .you-win-neon {
+      color: #fef08a;
+      animation: neonYellowBlink 1.15s infinite step-end;
+    }
+    .ai-circle-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #67e8f9;
+      background: rgba(34, 211, 238, 0.10);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(34, 211, 238, 0.55);
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.22), inset 0 1px 0 rgba(255,255,255,0.18);
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .ai-circle-btn:hover { background: rgba(34, 211, 238, 0.20); box-shadow: 0 0 18px rgba(34, 211, 238, 0.42); }
+    .ai-circle-btn:active { transform: scale(0.92); }
+    .ai-circle-btn.is-active {
+      color: #041016;
+      background: #22d3ee;
+      border-color: #67e8f9;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.65);
     }
 
     .race-lane {
@@ -2580,20 +2677,18 @@
           Winner steals the loser's car that lost!
         </p>
 
-        <!-- Room code row -->
-        <div class="glass-pill rounded-2xl p-3 space-y-2.5">
-          <div id="raceRoomDisconnected" class="flex items-center gap-2">
-            <button type="button" onclick="createRaceRoom()" class="embossed-glass-btn flex-1 py-2 rounded-xl text-xs font-extrabold cursor-pointer">Create Room</button>
-            <input id="raceJoinInput" maxlength="4" placeholder="CODE" class="w-20 px-2.5 py-2 rounded-xl bg-black/40 border border-white/15 text-center text-xs font-black uppercase tracking-widest text-white focus:outline-none focus:border-pink-400" />
-            <button type="button" onclick="joinRaceRoom()" class="glass-pill px-3 py-2 rounded-xl text-xs font-extrabold text-cyan-300 hover:bg-white/10 cursor-pointer">Join</button>
+        <!-- F1 Circuit Selector (replaces old Create Room slot) -->
+        <div id="raceCircuitBar" class="glass-pill rounded-2xl px-2.5 py-2.5 flex items-center justify-between gap-2">
+          <button id="circuitPrevBtn" type="button" onclick="cycleRaceCircuit(-1)" aria-label="Previous circuit" class="w-9 h-9 rounded-full glass-pill hover:bg-white/15 flex items-center justify-center text-white shrink-0 cursor-pointer">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <div class="text-center min-w-0 flex-1 px-1">
+            <div id="raceCircuitName" class="text-xs font-black tracking-wide text-white truncate">Jeddah Corniche</div>
+            <div id="raceCircuitMeta" class="text-[9px] font-bold uppercase tracking-wider text-cyan-300/90 truncate mt-0.5">6.174 km · 27 Turns · 79% Gas</div>
           </div>
-          <div id="raceRoomConnected" class="hidden flex items-center justify-between gap-2">
-            <div>
-              <div class="text-[9px] uppercase tracking-widest text-slate-400 font-bold">Room Code</div>
-              <div id="raceRoomCodeText" class="text-xl font-black tracking-[0.2em] text-pink-300">----</div>
-            </div>
-            <div id="raceRoomStatusText" class="text-[11px] font-bold text-slate-300 text-right">Waiting for rival…</div>
-          </div>
+          <button id="circuitNextBtn" type="button" onclick="cycleRaceCircuit(1)" aria-label="Next circuit" class="w-9 h-9 rounded-full glass-pill hover:bg-white/15 flex items-center justify-center text-white shrink-0 cursor-pointer">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
         </div>
 
         <!-- Car Picker -->
@@ -2602,7 +2697,7 @@
             <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Pick Your Car</span>
             <span id="racePickedCarLabel" class="text-[10px] font-bold text-cyan-300 truncate max-w-[190px]">None selected</span>
           </div>
-          <div id="raceCarPicker" class="grid grid-cols-3 gap-2 max-h-[168px] overflow-y-auto pr-0.5"></div>
+          <div id="raceCarPicker" class="rc-stage"></div>
         </div>
 
         <!-- Drag Mods Picker (only shown in Drag mode) -->
@@ -2614,9 +2709,26 @@
           <div id="raceModsGrid" class="grid grid-cols-2 gap-1.5"></div>
         </div>
 
+        <!-- Bottom Row: Create Room Bar + Circular Ai Toggle -->
         <div class="flex items-center gap-2 pt-1">
-          <button id="raceStartBotBtn" type="button" onclick="startSoloBotRace()" class="flex-1 glass-pill hover:bg-white/10 py-3 rounded-2xl text-xs font-extrabold text-cyan-300 cursor-pointer">Race vs AI Bot</button>
-          <button id="raceReadyBtn" type="button" onclick="toggleRaceReady()" class="hidden flex-1 embossed-glass-btn py-3 rounded-2xl text-xs font-extrabold text-white cursor-pointer">Ready Up</button>
+          <div class="glass-pill rounded-2xl p-2 flex-1 min-w-0">
+            <div id="raceRoomDisconnected" class="flex items-center gap-1.5">
+              <button type="button" onclick="createRaceRoom()" class="embossed-glass-btn flex-1 py-2 px-2 rounded-xl text-[11px] font-extrabold whitespace-nowrap cursor-pointer">Create Room</button>
+              <input id="raceJoinInput" maxlength="4" placeholder="CODE" class="w-16 px-1.5 py-2 rounded-xl bg-black/40 border border-white/15 text-center text-[11px] font-black uppercase tracking-widest text-white focus:outline-none focus:border-pink-400" />
+              <button type="button" onclick="joinRaceRoom()" class="glass-pill px-2.5 py-2 rounded-xl text-[11px] font-extrabold text-cyan-300 hover:bg-white/10 cursor-pointer">Join</button>
+            </div>
+            <div id="raceRoomConnected" class="hidden flex items-center justify-between gap-2 px-1">
+              <div>
+                <div class="text-[8px] uppercase tracking-widest text-slate-400 font-bold">Room</div>
+                <div id="raceRoomCodeText" class="text-base font-black tracking-[0.18em] text-pink-300">----</div>
+              </div>
+              <div id="raceRoomStatusText" class="text-[10px] font-bold text-slate-300 text-right truncate">Waiting…</div>
+            </div>
+          </div>
+          <button id="raceStartBotBtn" type="button" onclick="startSoloBotRace()" title="Race vs AI Bot" aria-label="Race vs AI Bot" class="ai-circle-btn">
+            Ai
+          </button>
+          <button id="raceReadyBtn" type="button" onclick="toggleRaceReady()" class="hidden embossed-glass-btn py-3 px-4 rounded-2xl text-xs font-extrabold text-white cursor-pointer">Ready</button>
         </div>
       </div>
 
@@ -2632,8 +2744,8 @@
           GET READY
         </div>
 
-        <!-- 2-Lane Race Visualizer -->
-        <div class="space-y-2.5">
+        <!-- Drag Mode: 2-Lane Visualizer -->
+        <div id="raceDragViz" class="space-y-2.5">
           <div>
             <div class="flex items-center justify-between text-[10px] font-bold text-slate-300 mb-1">
               <span id="raceP1Label">You</span>
@@ -2652,6 +2764,72 @@
               <div id="raceP2Bar" class="race-racer"><img id="raceP2Img" src="" alt="" /></div>
             </div>
           </div>
+        </div>
+
+        <!-- Track Mode: Real Circuit Map Visualizer (v23.2) -->
+        <div id="raceTrackViz" class="hidden rounded-2xl bg-[#0a0c13] border border-white/10 p-2.5 relative overflow-hidden">
+          <div class="flex items-center justify-between text-[10px] font-bold mb-1 px-1">
+            <span class="flex items-center gap-1.5 text-emerald-300">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+              <span id="raceTrackP1Label">You</span>
+              <span id="raceTrackP1Speed" class="tabular text-white/90">0 km/h</span>
+            </span>
+            <span class="flex items-center gap-1.5 text-cyan-300">
+              <span id="raceTrackP2Speed" class="tabular text-white/90">0 km/h</span>
+              <span id="raceTrackP2Label">Rival</span>
+              <span class="w-2 h-2 rounded-full bg-cyan-400 inline-block"></span>
+            </span>
+          </div>
+          <svg id="raceCircuitSvg" viewBox="0 0 360 206" class="w-full h-auto block select-none" aria-label="Race Track Circuit">
+            <defs>
+              <clipPath id="rtClipP1"><circle cx="0" cy="0" r="13" /></clipPath>
+              <clipPath id="rtClipP2"><circle cx="0" cy="0" r="13" /></clipPath>
+              <filter id="rtGlow" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="2.6" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+            </defs>
+            <!-- Subtle dark grid backdrop -->
+            <g opacity="0.09" stroke="#cbd5e1" stroke-width="1">
+              <line x1="0" y1="52" x2="360" y2="52" />
+              <line x1="0" y1="103" x2="360" y2="103" />
+              <line x1="0" y1="154" x2="360" y2="154" />
+              <line x1="90" y1="0" x2="90" y2="206" />
+              <line x1="180" y1="0" x2="180" y2="206" />
+              <line x1="270" y1="0" x2="270" y2="206" />
+            </g>
+            <!-- Outer kerb & dark asphalt road -->
+            <path id="rtTrackOuter" d="M 105 168 L 265 168 C 318 168, 336 140, 326 102 C 318 70, 294 40, 250 38 L 152 38 C 110 38, 94 56, 102 82 C 109 105, 86 118, 60 118 C 32 118, 28 168, 72 168 Z" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" />
+            <path id="rtTrackRoad" d="M 105 168 L 265 168 C 318 168, 336 140, 326 102 C 318 70, 294 40, 250 38 L 152 38 C 110 38, 94 56, 102 82 C 109 105, 86 118, 60 118 C 32 118, 28 168, 72 168 Z" fill="none" stroke="#181b25" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
+            <!-- Dynamic colored sector overlays (straight = green, corner = rose braking zone) -->
+            <g id="rtSectorOverlay"></g>
+            <!-- Subtle dashed racing centerline -->
+            <path id="rtTrackCenter" d="M 105 168 L 265 168 C 318 168, 336 140, 326 102 C 318 70, 294 40, 250 38 L 152 38 C 110 38, 94 56, 102 82 C 109 105, 86 118, 60 118 C 32 118, 28 168, 72 168 Z" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="5 6" />
+            <!-- Checkered Start / Finish line -->
+            <g id="rtStartFinish" transform="translate(105,168)">
+              <rect x="-3" y="-11" width="6" height="22" fill="#fff" rx="1" />
+              <rect x="-3" y="-11" width="3" height="5.5" fill="#0f172a" />
+              <rect x="0" y="-5.5" width="3" height="5.5" fill="#0f172a" />
+              <rect x="-3" y="0" width="3" height="5.5" fill="#0f172a" />
+              <rect x="0" y="5.5" width="3" height="5.5" fill="#0f172a" />
+            </g>
+            <!-- Legend badges inside SVG -->
+            <g transform="translate(182,102)" text-anchor="middle">
+              <text id="rtCircuitSvgLabel" y="-4" fill="rgba(255,255,255,0.42)" font-size="8" font-weight="900" letter-spacing="1.4">JEDDAH CORNICHE</text>
+              <text y="8" fill="#34d399" font-size="7" font-weight="800">● STRAIGHT = GAS</text>
+              <text y="18" fill="#fb7185" font-size="7" font-weight="800">● CORNER = BRAKE</text>
+            </g>
+            <!-- Rival Token (P2) -->
+            <g id="rtTokenP2" transform="translate(105,168)">
+              <circle r="14.5" fill="#0f172a" stroke="#22d3ee" stroke-width="2.5" filter="url(#rtGlow)" />
+              <image id="rtImgP2" href="" x="-13" y="-13" width="26" height="26" preserveAspectRatio="xMidYMid slice" clip-path="url(#rtClipP2)" />
+            </g>
+            <!-- Player Token (P1) -->
+            <g id="rtTokenP1" transform="translate(105,168)">
+              <circle r="14.5" fill="#0f172a" stroke="#ff5db1" stroke-width="2.5" filter="url(#rtGlow)" />
+              <image id="rtImgP1" href="" x="-13" y="-13" width="26" height="26" preserveAspectRatio="xMidYMid slice" clip-path="url(#rtClipP1)" />
+            </g>
+          </svg>
         </div>
 
         <!-- Drag mode controls -->
@@ -3063,6 +3241,17 @@
       </span>`;
     }
 
+    function isPinkSlipClaimed(car) {
+      return !!(car && (car.pinkSlipClaimed === true || String(car.uid || '').startsWith('ps-')));
+    }
+
+    function claimedBadgeHTML(compact = false) {
+      const pad = compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-[11px]';
+      return `<span class="claimed-pill-flicker inline-flex items-center gap-1.5 rounded-full border border-pink-400 bg-black/65 backdrop-blur-md font-extrabold uppercase tracking-wider text-pink-200 ${pad}">
+        <span class="w-1.5 h-1.5 rounded-full bg-pink-400" style="box-shadow:0 0 8px #ff5db1;"></span>Claimed
+      </span>`;
+    }
+
     function modBadgeHTML(car, compact = false, clickable = true) {
       if (!car.modType || car.modType === 'none') return '';
       const label = MOD_LABELS[car.modType] || car.modType;
@@ -3300,7 +3489,16 @@
       }
     }
 
+    function playClaimedChaChing() {
+      try {
+        const sfx = new Audio('/audio/cha-ching.mp3');
+        sfx.volume = 0.82;
+        sfx.play().catch(() => {});
+      } catch (e) {}
+    }
+
     function playEngineRev(car, silentIfMissing = true) {
+      if (isPinkSlipClaimed(car)) playClaimedChaChing();
       if (!car || !state.engineSounds) return;
       const key = guessEngineSound(car);
       stopEngineRev();
@@ -3647,7 +3845,7 @@
           <div class="relative aspect-[4/3] w-full overflow-hidden bg-black">
             <img src="${car.image}" alt="${car.name}" class="w-full h-full object-cover" />
             <div class="absolute inset-0 bg-gradient-to-t from-black via-black/15 to-transparent"></div>
-            ${car.isLivePhoto ? '<span class="lp-icon-btn" title="Live Photo">' + LIVE_PHOTO_ICON_SVG + '</span>' : ''}<div class="absolute top-3 left-3 right-10 flex flex-wrap items-center gap-1.5">${rarityBadgeHTML(car.rarity, true)}${car.inMotion ? motionBadgeHTML(true) : ''}${modBadgeHTML(car, true, true)}</div>
+            ${car.isLivePhoto ? '<span class="lp-icon-btn" title="Live Photo">' + LIVE_PHOTO_ICON_SVG + '</span>' : ''}<div class="absolute top-3 left-3 right-10 flex flex-wrap items-center gap-1.5">${rarityBadgeHTML(car.rarity, true)}${car.inMotion ? motionBadgeHTML(true) : ''}${isPinkSlipClaimed(car) ? claimedBadgeHTML(true) : ''}${modBadgeHTML(car, true, true)}</div>
             ${group.length > 1 ? `<span class="garage-stack-badge">×${group.length}</span>` : ''}
             <div class="absolute bottom-2.5 left-3.5 right-12">
               <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-300/90">${car.year} · ${car.rarityNote || r.note}</p>
@@ -3704,6 +3902,7 @@
       document.getElementById('modalCarRarityBadge').innerHTML =
         rarityBadgeHTML(car.rarity) +
         (car.inMotion ? motionBadgeHTML(false) : '') +
+        (isPinkSlipClaimed(car) ? claimedBadgeHTML(false) : '') +
         modBadgeHTML({ ...car, uid: modalKey }, false, true);
       document.getElementById('modalCarTag').textContent = `${car.year} · ${car.trim}`;
       document.getElementById('modalCarName').textContent = car.name;
@@ -3775,7 +3974,7 @@
       } else {
         accelEl.textContent = `${Number(car.accel).toFixed(1)} s`;
       }
-      document.getElementById('modalCarMeta').textContent = car.description || 'Identified via WAiNK Vision AI.';
+      document.getElementById('modalCarMeta').textContent = isPinkSlipClaimed(car) ? 'THIS CAR HAS BEEN CLAIMED THROUGH PINK SLIPS 🎟️🎟️🎟️' : (car.description || 'Identified via WAiNK Vision AI.');
 
       const actions = document.getElementById('modalCarActions');
       actions.innerHTML = mode === 'register'
@@ -4118,10 +4317,50 @@
     let scCardEls = [];
     let scActivePointer = null;
 
+    let scFloatPos = 0;
+    let scVel = 0;
+    let scInertiaRaf = null;
+    let scIsDragging = false;
+
+    function scStopMotion() {
+      if (scInertiaRaf) { cancelAnimationFrame(scInertiaRaf); scInertiaRaf = null; }
+      scVel = 0;
+    }
+
+    function scWrapPos(pos, n) {
+      if (n <= 0) return 0;
+      if (n <= 2) return pos;
+      return ((pos % n) + n) % n;
+    }
+
+    function scNearestIdx(pos, n) {
+      if (n <= 0) return 0;
+      if (n <= 2) return Math.max(0, Math.min(n - 1, Math.round(pos)));
+      return ((Math.round(pos) % n) + n) % n;
+    }
+
+    function scCommitActiveCar() {
+      const n = currentModalStack.length;
+      if (!n) return;
+      const idx = scNearestIdx(scFloatPos, n);
+      currentModalStackIdx = idx;
+      const car = currentModalStack[idx];
+      if (car && currentModalStackKey) {
+        if (!state.stackTopUid || typeof state.stackTopUid !== 'object') state.stackTopUid = {};
+        state.stackTopUid[currentModalStackKey] = car.uid;
+        saveState();
+        renderGarage();
+      }
+      const dotEls = document.querySelectorAll('#scDots .modal-stack-dot');
+      dotEls.forEach((d, i) => d.classList.toggle('active', i === idx));
+    }
+
     function openStackCarousel(car) {
+      scStopMotion();
       currentModalStack = getStackForCar(car);
       currentModalStackKey = getCarGroupKey(car);
       currentModalStackIdx = Math.max(0, currentModalStack.findIndex(c => c.uid === car.uid));
+      scFloatPos = currentModalStackIdx;
       const titleEl = document.getElementById('scTitle');
       const subEl = document.getElementById('scSubtitle');
       if (titleEl) titleEl.textContent = car.name || 'Stacked Cars';
@@ -4135,6 +4374,7 @@
     }
 
     function closeStackCarousel() {
+      scStopMotion();
       const modal = document.getElementById('stackCarouselModal');
       if (modal) modal.classList.remove('open');
       openedFromStackCarousel = false;
@@ -4154,7 +4394,7 @@
           <img src="${c.image}" alt="${c.name}" draggable="false" />
           <div class="sc-card-scrim"></div>
           <div class="absolute top-3 left-3 right-3 flex flex-wrap items-center gap-1 pointer-events-none">
-            ${rarityBadgeHTML(c.rarity, true)}
+            ${rarityBadgeHTML(c.rarity, true)}${isPinkSlipClaimed(c) ? claimedBadgeHTML(true) : ''}
           </div>
           <div class="absolute bottom-3.5 left-3.5 right-3.5 pointer-events-none">
             <p class="text-[10px] font-bold uppercase tracking-widest text-cyan-300/95 truncate">${c.year || ''} · ${c.trim || r.label}</p>
@@ -4173,37 +4413,35 @@
       ).join('');
     }
 
-    function applySmallStackTransforms(dragOffsetPx = 0, isDragging = false) {
+    function applySmallStackTransforms(dragOffsetPx = 0, isMoving = false) {
       const n = scCardEls.length;
       if (!n) return;
-      const shiftRatio = dragOffsetPx / 150;
+      const effCenter = scFloatPos - (dragOffsetPx / 150);
+      const nearest = scNearestIdx(effCenter, n);
       for (let i = 0; i < n; i++) {
         const el = scCardEls[i];
-        let rel = i - currentModalStackIdx;
+        let effRel = i - effCenter;
         if (n > 2) {
-          if (rel > n / 2) rel -= n;
-          if (rel < -n / 2) rel += n;
+          effRel = ((effRel % n) + n) % n;
+          if (effRel > n / 2) effRel -= n;
         }
-        const effRel = rel + shiftRatio;
         const absRel = Math.abs(effRel);
-        const hidden = absRel > 2.4;
-        const tx = effRel * 74;
-        const rotY = Math.max(-20, Math.min(20, effRel * -11));
-        const scale = Math.max(0.68, 1 - absRel * 0.14);
-        const opacity = hidden ? 0 : Math.max(0.28, 1 - absRel * 0.30);
-        const z = Math.round(20 - absRel * 5);
+        const hidden = absRel > 2.6;
+        const tx = effRel * 82;
+        const rotY = Math.max(-22, Math.min(22, effRel * -11));
+        const scale = Math.max(0.66, 1 - absRel * 0.14);
+        const opacity = hidden ? 0 : Math.max(0.26, 1 - absRel * 0.30);
+        const z = Math.round(30 - absRel * 6);
 
-        el.classList.toggle('is-dragging', isDragging);
-        el.classList.toggle('is-center', !isDragging && i === currentModalStackIdx);
+        el.classList.toggle('is-dragging', isMoving);
+        el.classList.toggle('is-center', absRel < 0.25);
         el.style.zIndex = String(z);
         el.style.opacity = opacity.toFixed(3);
         el.style.pointerEvents = hidden ? 'none' : 'auto';
         el.style.transform = `translate3d(${tx.toFixed(1)}px, 0, 0) scale(${scale.toFixed(3)}) rotateY(${rotY.toFixed(2)}deg)`;
       }
-      if (!isDragging) {
-        const dotEls = document.querySelectorAll('#scDots .modal-stack-dot');
-        dotEls.forEach((d, idx) => d.classList.toggle('active', idx === currentModalStackIdx));
-      }
+      const dotEls = document.querySelectorAll('#scDots .modal-stack-dot');
+      dotEls.forEach((d, idx) => d.classList.toggle('active', idx === nearest));
     }
 
     function renderSmallStackCarousel(dragOffsetPx = 0) {
@@ -4213,29 +4451,85 @@
       applySmallStackTransforms(dragOffsetPx, Math.abs(dragOffsetPx) > 0.5);
     }
 
+    function scRunInertia() {
+      const n = currentModalStack.length;
+      if (n <= 1) { scStopMotion(); return; }
+      let lastT = performance.now();
+      const step = (now) => {
+        const dt = Math.min(34, Math.max(4, now - lastT));
+        lastT = now;
+        const frameScale = dt / 16.667;
+        scFloatPos += scVel * frameScale;
+        scVel *= Math.pow(0.925, frameScale);
+
+        if (n > 2) {
+          scFloatPos = scWrapPos(scFloatPos, n);
+        } else {
+          if (scFloatPos < 0) {
+            scFloatPos += (0 - scFloatPos) * 0.18;
+            scVel *= 0.6;
+          } else if (scFloatPos > n - 1) {
+            scFloatPos += ((n - 1) - scFloatPos) * 0.18;
+            scVel *= 0.6;
+          }
+        }
+        applySmallStackTransforms(0, true);
+
+        const outOfBounds = n <= 2 && (scFloatPos < -0.005 || scFloatPos > n - 1 + 0.005);
+        if (Math.abs(scVel) > 0.0012 || outOfBounds) {
+          scInertiaRaf = requestAnimationFrame(step);
+        } else {
+          scInertiaRaf = null;
+          scVel = 0;
+          if (n <= 2) scFloatPos = Math.max(0, Math.min(n - 1, scFloatPos));
+          applySmallStackTransforms(0, false);
+          scCommitActiveCar();
+        }
+      };
+      scInertiaRaf = requestAnimationFrame(step);
+    }
+
     function selectSmallStackIndex(nextIdx) {
       const n = currentModalStack.length;
       if (n <= 1) return;
+      scStopMotion();
       const target = (nextIdx + n) % n;
-      currentModalStackIdx = target;
-      const car = currentModalStack[target];
-      if (car) {
-        if (!state.stackTopUid || typeof state.stackTopUid !== 'object') state.stackTopUid = {};
-        state.stackTopUid[currentModalStackKey] = car.uid;
-        saveState();
-        renderGarage();
+      let diff = target - scFloatPos;
+      if (n > 2) {
+        if (diff > n / 2) diff -= n;
+        if (diff < -n / 2) diff += n;
       }
-      applySmallStackTransforms(0, false);
+      const startPos = scFloatPos;
+      const startT = performance.now();
+      const dur = 320;
+      const anim = (now) => {
+        const p = Math.min(1, (now - startT) / dur);
+        const ease = 1 - Math.pow(1 - p, 3);
+        scFloatPos = scWrapPos(startPos + diff * ease, n);
+        applySmallStackTransforms(0, p < 1);
+        if (p < 1) {
+          scInertiaRaf = requestAnimationFrame(anim);
+        } else {
+          scInertiaRaf = null;
+          scFloatPos = target;
+          applySmallStackTransforms(0, false);
+          scCommitActiveCar();
+        }
+      };
+      scInertiaRaf = requestAnimationFrame(anim);
     }
 
     function onSmallStackCardTap(idx) {
       if (window._scDidDrag) { window._scDidDrag = false; return; }
-      if (idx !== currentModalStackIdx) {
+      const n = currentModalStack.length;
+      const nearest = scNearestIdx(scFloatPos, n);
+      if (idx !== nearest) {
         selectSmallStackIndex(idx);
         return;
       }
       const car = currentModalStack[idx];
       if (!car) return;
+      scStopMotion();
       openedFromStackCarousel = true;
       const sc = document.getElementById('stackCarouselModal');
       if (sc) sc.classList.remove('open');
@@ -4252,16 +4546,19 @@
       if (!deck || deck.dataset.scBound === '1') return;
       deck.dataset.scBound = '1';
       let startX = null;
-      let startTime = 0;
-      let lastDx = 0;
-      let rafId = null;
+      let lastX = 0;
+      let lastTime = 0;
+      let instantVelPxPerMs = 0;
 
       const onDown = (e) => {
         if (currentModalStack.length <= 1) return;
+        scStopMotion();
         const pt = e.touches ? e.touches[0] : e;
         startX = pt.clientX;
-        startTime = Date.now();
-        lastDx = 0;
+        lastX = pt.clientX;
+        lastTime = performance.now();
+        instantVelPxPerMs = 0;
+        scIsDragging = true;
         window._scDidDrag = false;
         scActivePointer = e.pointerId !== undefined ? e.pointerId : null;
       };
@@ -4269,29 +4566,36 @@
         if (startX === null) return;
         if (e.pointerId !== undefined && scActivePointer !== null && e.pointerId !== scActivePointer) return;
         const pt = e.touches ? e.touches[0] : e;
-        const dx = pt.clientX - startX;
-        if (Math.abs(dx) > 6) window._scDidDrag = true;
-        lastDx = Math.max(-180, Math.min(180, dx));
-        if (!rafId) {
-          rafId = requestAnimationFrame(() => {
-            rafId = null;
-            applySmallStackTransforms(lastDx, true);
-          });
+        const now = performance.now();
+        const dt = Math.max(1, now - lastTime);
+        const dxStep = pt.clientX - lastX;
+        if (Math.abs(pt.clientX - startX) > 6) window._scDidDrag = true;
+        const rawV = dxStep / dt;
+        instantVelPxPerMs = instantVelPxPerMs * 0.4 + rawV * 0.6;
+        lastX = pt.clientX;
+        lastTime = now;
+
+        const n = currentModalStack.length;
+        const dPos = -dxStep / 145;
+        if (n > 2) {
+          scFloatPos = scWrapPos(scFloatPos + dPos, n);
+        } else {
+          let nextP = scFloatPos + dPos;
+          if (nextP < 0 || nextP > n - 1) nextP = scFloatPos + dPos * 0.3;
+          scFloatPos = nextP;
         }
+        applySmallStackTransforms(0, true);
       };
       const onUp = () => {
         if (startX === null) return;
-        const elapsed = Math.max(1, Date.now() - startTime);
-        const velocity = Math.abs(lastDx) / elapsed;
+        const now = performance.now();
+        if (now - lastTime > 80) instantVelPxPerMs *= 0.2;
         startX = null;
         scActivePointer = null;
-        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-        if (Math.abs(lastDx) >= 36 || (velocity > 0.35 && Math.abs(lastDx) >= 18)) {
-          selectSmallStackIndex(currentModalStackIdx + (lastDx < 0 ? 1 : -1));
-        } else {
-          applySmallStackTransforms(0, false);
-        }
-        lastDx = 0;
+        scIsDragging = false;
+        // Convert px/ms to cards per 16.67ms frame — free-scroll momentum, NO snap-lock
+        scVel = Math.max(-0.55, Math.min(0.55, (-instantVelPxPerMs * 16.667) / 145));
+        scRunInertia();
       };
 
       deck.addEventListener('touchstart', onDown, { passive: true });
@@ -6972,10 +7276,209 @@
       { id: 'turbo',  label: 'Turbocharger',    desc: '+50 Torque' },
       { id: 'super',  label: 'Supercharger',    desc: '+50 HP' }
     ];
-    const RACE_TRACK_SEGMENTS = [
-      'straight', 'corner', 'straight', 'straight', 'corner',
-      'straight', 'corner', 'straight', 'corner', 'straight'
+    const F1_CIRCUITS = [
+      {
+        id: 'jeddah',
+        name: 'Jeddah Corniche',
+        country: 'Saudi Arabia',
+        lengthKm: '6.174 km',
+        turns: 27,
+        fullThrottlePct: 79,
+        startX: 112, startY: 168,
+        pathD: 'M 112 168 L 258 168 C 314 168, 336 144, 326 112 C 320 92, 300 84, 286 68 C 276 54, 250 38, 212 38 L 122 38 C 82 38, 56 54, 48 80 C 42 98, 66 108, 92 106 C 110 104, 114 126, 92 134 C 58 144, 52 168, 86 168 Z',
+        // Real Jeddah balance: very high-speed straights + flowing chicane/hairpin brakes
+        sectors: ['straight','straight','corner','straight','straight','corner','straight','straight','corner','straight','straight','corner','straight']
+      },
+      {
+        id: 'monza',
+        name: 'Monza',
+        country: 'Italy',
+        lengthKm: '5.793 km',
+        turns: 11,
+        fullThrottlePct: 80,
+        startX: 100, startY: 170,
+        pathD: 'M 100 170 L 292 170 C 318 170, 326 150, 314 134 C 304 120, 290 112, 292 92 C 294 64, 272 42, 238 42 L 152 42 C 116 42, 92 56, 86 82 C 82 100, 62 114, 48 128 C 32 146, 48 170, 76 170 Z',
+        // Temple of Speed: Rettifilo, Roggia, Lesmos, Ascari, Parabolica
+        sectors: ['straight','straight','corner','straight','straight','corner','straight','corner','straight','straight','corner','straight']
+      },
+      {
+        id: 'silverstone',
+        name: 'Silverstone',
+        country: 'United Kingdom',
+        lengthKm: '5.891 km',
+        turns: 18,
+        fullThrottlePct: 74,
+        startX: 118, startY: 168,
+        pathD: 'M 118 168 L 236 168 C 266 168, 280 150, 274 126 C 268 106, 294 94, 316 78 C 334 64, 320 38, 284 38 L 194 42 C 170 44, 158 64, 146 78 C 132 94, 108 72, 82 70 C 50 68, 36 96, 48 126 C 58 152, 80 168, 102 168 Z',
+        // Copse, Maggotts-Becketts, Hangar straight, Stowe, Club
+        sectors: ['straight','corner','straight','straight','corner','corner','straight','straight','corner','straight','corner','straight']
+      },
+      {
+        id: 'monaco',
+        name: 'Circuit de Monaco',
+        country: 'Monaco',
+        lengthKm: '3.337 km',
+        turns: 19,
+        fullThrottlePct: 34,
+        startX: 98, startY: 162,
+        pathD: 'M 98 162 L 210 162 C 236 162, 246 142, 232 126 C 218 110, 238 92, 268 92 L 306 92 C 326 92, 330 62, 304 50 C 276 38, 242 36, 212 46 C 184 56, 174 78, 150 76 C 124 74, 114 48, 86 48 C 52 48, 38 78, 52 108 C 62 128, 52 162, 80 162 Z',
+        // Tight street braking zones: Sainte Devote, Casino, Hairpin, Chicane, Rascasse
+        sectors: ['straight','corner','corner','straight','corner','corner','straight','corner','corner','straight','corner','corner']
+      },
+      {
+        id: 'spa',
+        name: 'Spa-Francorchamps',
+        country: 'Belgium',
+        lengthKm: '7.004 km',
+        turns: 19,
+        fullThrottlePct: 71,
+        startX: 96, startY: 166,
+        pathD: 'M 96 166 L 198 166 C 228 166, 242 146, 256 122 C 272 96, 312 88, 322 64 C 330 42, 298 30, 254 34 C 214 38, 186 58, 150 58 L 96 56 C 62 56, 40 78, 54 108 C 66 134, 42 144, 54 162 C 62 172, 78 166, 86 166 Z',
+        // La Source, Eau Rouge, Kemmel Straight, Les Combes, Pouhon, Blanchimont, Bus Stop
+        sectors: ['straight','corner','straight','straight','straight','corner','straight','corner','straight','straight','corner','straight']
+      },
+      {
+        id: 'suzuka',
+        name: 'Suzuka Circuit',
+        country: 'Japan',
+        lengthKm: '5.807 km',
+        turns: 18,
+        fullThrottlePct: 68,
+        startX: 102, startY: 166,
+        pathD: 'M 102 166 L 236 166 C 274 166, 300 144, 294 114 C 288 86, 254 88, 224 96 C 192 104, 174 72, 198 50 C 218 32, 260 32, 272 48 C 284 64, 250 74, 224 62 C 188 46, 146 38, 110 46 C 66 56, 42 86, 48 124 C 52 152, 72 166, 90 166 Z',
+        // Esses, Degner, Hairpin, Spoon, 130R, Casio Triangle
+        sectors: ['straight','corner','corner','straight','corner','straight','corner','straight','straight','corner','straight','corner']
+      }
     ];
+    let raceCircuitIdx = 0;
+    function getActiveCircuit() {
+      return F1_CIRCUITS[raceCircuitIdx] || F1_CIRCUITS[0];
+    }
+    let RACE_TRACK_SEGMENTS = getActiveCircuit().sectors;
+
+    function cycleRaceCircuit(delta) {
+      if (raceMode !== 'track') setRaceMode('track');
+      raceCircuitIdx = (raceCircuitIdx + delta + F1_CIRCUITS.length) % F1_CIRCUITS.length;
+      RACE_TRACK_SEGMENTS = getActiveCircuit().sectors;
+      updateCircuitSelectorUI();
+    }
+
+    function updateCircuitSelectorUI() {
+      const c = getActiveCircuit();
+      const nameEl = document.getElementById('raceCircuitName');
+      const metaEl = document.getElementById('raceCircuitMeta');
+      const prevBtn = document.getElementById('circuitPrevBtn');
+      const nextBtn = document.getElementById('circuitNextBtn');
+      if (raceMode === 'drag') {
+        if (nameEl) nameEl.textContent = '1-Mile Drag Strip';
+        if (metaEl) metaEl.textContent = '1.609 km · Straight-Line Launch · 2–3 Mods';
+        if (prevBtn) prevBtn.classList.add('opacity-40');
+        if (nextBtn) nextBtn.classList.add('opacity-40');
+      } else {
+        if (nameEl) nameEl.textContent = c.name;
+        if (metaEl) metaEl.textContent = `${c.lengthKm} · ${c.turns} Turns · ${c.fullThrottlePct}% Gas`;
+        if (prevBtn) prevBtn.classList.remove('opacity-40');
+        if (nextBtn) nextBtn.classList.remove('opacity-40');
+      }
+    }
+
+    /* Deep-growl Web Audio engine synthesizer per sector */
+    let rtAudioCtx = null;
+    let rtEngineNodes = null;
+    let rtLastSectorIdx = -1;
+
+    function makeGrowlCurve(amount = 42) {
+      const n = 256, curve = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const x = (i * 2) / n - 1;
+        curve[i] = ((3 + amount) * x * 20 * (Math.PI / 180)) / (Math.PI + amount * Math.abs(x));
+      }
+      return curve;
+    }
+
+    function startRaceEngineGrowl() {
+      try {
+        stopRaceEngineGrowl();
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!rtAudioCtx) rtAudioCtx = new AC();
+        if (rtAudioCtx.state === 'suspended') rtAudioCtx.resume().catch(() => {});
+        const now = rtAudioCtx.currentTime;
+
+        const master = rtAudioCtx.createGain();
+        master.gain.setValueAtTime(0.001, now);
+        master.gain.exponentialRampToValueAtTime(0.16, now + 0.18);
+
+        const filter = rtAudioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(240, now);
+        filter.Q.setValueAtTime(4.2, now);
+
+        const shaper = rtAudioCtx.createWaveShaper();
+        shaper.curve = makeGrowlCurve(46);
+
+        const oscSub = rtAudioCtx.createOscillator();
+        oscSub.type = 'sine';
+        oscSub.frequency.setValueAtTime(52, now);
+
+        const oscSaw1 = rtAudioCtx.createOscillator();
+        oscSaw1.type = 'sawtooth';
+        oscSaw1.frequency.setValueAtTime(104, now);
+
+        const oscSaw2 = rtAudioCtx.createOscillator();
+        oscSaw2.type = 'sawtooth';
+        oscSaw2.frequency.setValueAtTime(107.5, now); // gritty beat growl
+
+        oscSub.connect(filter);
+        oscSaw1.connect(filter);
+        oscSaw2.connect(filter);
+        filter.connect(shaper);
+        shaper.connect(master);
+        master.connect(rtAudioCtx.destination);
+
+        oscSub.start(now); oscSaw1.start(now); oscSaw2.start(now);
+        rtEngineNodes = { master, filter, oscSub, oscSaw1, oscSaw2 };
+        rtLastSectorIdx = -1;
+      } catch (e) {}
+    }
+
+    function updateRaceEngineGrowl(segType, pedalActive, speedRatio, segIdx) {
+      if (!rtAudioCtx || !rtEngineNodes) return;
+      const now = rtAudioCtx.currentTime;
+      const s = Math.max(0, Math.min(1.4, speedRatio || 0.4));
+      const isCorner = segType === 'corner';
+      const baseFreq = isCorner ? (58 + s * 36) : (82 + s * 68);
+      const cutFreq = isCorner ? (pedalActive ? 220 : 180) : (pedalActive ? 540 : 340);
+
+      rtEngineNodes.oscSub.frequency.setTargetAtTime(baseFreq * 0.52, now, 0.08);
+      rtEngineNodes.oscSaw1.frequency.setTargetAtTime(baseFreq, now, 0.08);
+      rtEngineNodes.oscSaw2.frequency.setTargetAtTime(baseFreq * 1.032, now, 0.08);
+      rtEngineNodes.filter.frequency.setTargetAtTime(cutFreq, now, 0.09);
+
+      // Deep growl shift-blip when entering a new sector
+      if (segIdx !== rtLastSectorIdx) {
+        rtLastSectorIdx = segIdx;
+        const burst = isCorner ? 0.22 : 0.26;
+        rtEngineNodes.master.gain.cancelScheduledValues(now);
+        rtEngineNodes.master.gain.setTargetAtTime(burst, now, 0.02);
+        rtEngineNodes.master.gain.setTargetAtTime(0.14, now + 0.14, 0.12);
+      }
+    }
+
+    function stopRaceEngineGrowl() {
+      if (!rtEngineNodes || !rtAudioCtx) { rtEngineNodes = null; return; }
+      try {
+        const now = rtAudioCtx.currentTime;
+        const { master, oscSub, oscSaw1, oscSaw2 } = rtEngineNodes;
+        master.gain.cancelScheduledValues(now);
+        master.gain.setTargetAtTime(0.0001, now, 0.06);
+        setTimeout(() => {
+          try { oscSub.stop(); oscSaw1.stop(); oscSaw2.stop(); } catch (e) {}
+        }, 220);
+      } catch (e) {}
+      rtEngineNodes = null;
+      rtLastSectorIdx = -1;
+    }
     let racePlayerId = localStorage.getItem('waink_race_pid') || ('drv-' + Math.random().toString(36).slice(2, 10));
     localStorage.setItem('waink_race_pid', racePlayerId);
     let raceRoom = null;
@@ -7018,6 +7521,7 @@
       renderRaceCarPicker();
       renderRaceMods();
       bindRacePedals();
+      updateCircuitSelectorUI();
       openModal('raceModal');
     }
 
@@ -7029,6 +7533,7 @@
     function stopRaceTimers() {
       clearInterval(racePollTimer); racePollTimer = null;
       clearInterval(raceLoopTimer); raceLoopTimer = null;
+      stopRaceEngineGrowl();
     }
 
     function showRaceView(which) {
@@ -7046,6 +7551,7 @@
         ? 'px-3 py-1.5 rounded-full text-[11px] font-extrabold bg-white text-black cursor-pointer'
         : 'px-3 py-1.5 rounded-full text-[11px] font-extrabold glass-pill text-slate-300 cursor-pointer';
       document.getElementById('raceDragModsSection')?.classList.toggle('hidden', raceMode !== 'drag');
+      updateCircuitSelectorUI();
       if (raceRoom && isRaceHost()) {
         fetch('/api/race/settings', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -7080,24 +7586,168 @@
       return (car && car.modType === 'drag') ? 3 : 2;
     }
 
+    let rcFloatPos = 0;
+    let rcVel = 0;
+    let rcInertiaRaf = null;
+    let rcCardEls = [];
+    let rcDidDrag = false;
+
+    function rcStopMotion() {
+      if (rcInertiaRaf) { cancelAnimationFrame(rcInertiaRaf); rcInertiaRaf = null; }
+      rcVel = 0;
+    }
+
+    function applyRaceCarouselTransforms() {
+      const n = rcCardEls.length;
+      if (!n) return;
+      for (let i = 0; i < n; i++) {
+        const el = rcCardEls[i];
+        const effRel = i - rcFloatPos;
+        const absRel = Math.abs(effRel);
+        const hidden = absRel > 3.2;
+        const tx = effRel * 114;
+        const rotY = Math.max(-24, Math.min(24, effRel * -10));
+        const scale = Math.max(0.76, 1 - absRel * 0.08);
+        const opacity = hidden ? 0 : Math.max(0.28, 1 - absRel * 0.22);
+        const z = Math.round(40 - absRel * 6);
+        el.style.zIndex = String(z);
+        el.style.opacity = opacity.toFixed(3);
+        el.style.pointerEvents = hidden ? 'none' : 'auto';
+        el.style.transform = `translate3d(${tx.toFixed(1)}px, 0, 0) scale(${scale.toFixed(3)}) rotateY(${rotY.toFixed(2)}deg)`;
+      }
+    }
+
+    function rcRunInertia() {
+      const n = rcCardEls.length;
+      if (n <= 1) { rcStopMotion(); return; }
+      let lastT = performance.now();
+      const step = (now) => {
+        const dt = Math.min(34, Math.max(4, now - lastT));
+        lastT = now;
+        const frameScale = dt / 16.667;
+        rcFloatPos += rcVel * frameScale;
+        rcVel *= Math.pow(0.925, frameScale);
+
+        if (rcFloatPos < 0) {
+          rcFloatPos += (0 - rcFloatPos) * 0.18;
+          rcVel *= 0.55;
+        } else if (rcFloatPos > n - 1) {
+          rcFloatPos += ((n - 1) - rcFloatPos) * 0.18;
+          rcVel *= 0.55;
+        }
+        applyRaceCarouselTransforms();
+
+        const outOfBounds = rcFloatPos < -0.005 || rcFloatPos > n - 1 + 0.005;
+        if (Math.abs(rcVel) > 0.0012 || outOfBounds) {
+          rcInertiaRaf = requestAnimationFrame(step);
+        } else {
+          rcInertiaRaf = null;
+          rcVel = 0;
+          rcFloatPos = Math.max(0, Math.min(n - 1, rcFloatPos));
+          applyRaceCarouselTransforms();
+        }
+      };
+      rcInertiaRaf = requestAnimationFrame(step);
+    }
+
+    function bindRaceCarouselSwipe() {
+      const stage = document.getElementById('raceCarPicker');
+      if (!stage || stage.dataset.rcBound === '1') return;
+      stage.dataset.rcBound = '1';
+      let startX = null;
+      let lastX = 0;
+      let lastTime = 0;
+      let instantVelPxPerMs = 0;
+
+      const onDown = (e) => {
+        if (rcCardEls.length <= 1) return;
+        rcStopMotion();
+        const pt = e.touches ? e.touches[0] : e;
+        startX = pt.clientX;
+        lastX = pt.clientX;
+        lastTime = performance.now();
+        instantVelPxPerMs = 0;
+        rcDidDrag = false;
+      };
+      const onMove = (e) => {
+        if (startX === null) return;
+        const pt = e.touches ? e.touches[0] : e;
+        const now = performance.now();
+        const dt = Math.max(1, now - lastTime);
+        const dxStep = pt.clientX - lastX;
+        if (Math.abs(pt.clientX - startX) > 6) rcDidDrag = true;
+        const rawV = dxStep / dt;
+        instantVelPxPerMs = instantVelPxPerMs * 0.4 + rawV * 0.6;
+        lastX = pt.clientX;
+        lastTime = now;
+
+        const n = rcCardEls.length;
+        const dPos = -dxStep / 114;
+        let nextP = rcFloatPos + dPos;
+        if (nextP < 0 || nextP > n - 1) nextP = rcFloatPos + dPos * 0.3;
+        rcFloatPos = nextP;
+        applyRaceCarouselTransforms();
+      };
+      const onUp = () => {
+        if (startX === null) return;
+        const now = performance.now();
+        if (now - lastTime > 80) instantVelPxPerMs *= 0.2;
+        startX = null;
+        rcVel = Math.max(-0.7, Math.min(0.7, (-instantVelPxPerMs * 16.667) / 114));
+        rcRunInertia();
+      };
+
+      stage.addEventListener('touchstart', onDown, { passive: true });
+      stage.addEventListener('touchmove', onMove, { passive: true });
+      stage.addEventListener('touchend', onUp, { passive: true });
+      stage.addEventListener('touchcancel', onUp, { passive: true });
+      stage.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') onDown(e); });
+      window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && startX !== null) onMove(e); });
+      window.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse' && startX !== null) onUp(); });
+    }
+
     function renderRaceCarPicker() {
       const wrap = document.getElementById('raceCarPicker');
       const lbl = document.getElementById('racePickedCarLabel');
       if (!wrap) return;
       const sel = getSelectedRaceCar();
       if (lbl && sel) lbl.textContent = `${sel.year} ${sel.name}`;
-      wrap.innerHTML = state.garage.map(c => {
-        const active = c.uid === raceSelectedCarUid;
-        return `
-        <button type="button" onclick="selectRaceCar('${c.uid}')" class="relative aspect-[4/3] rounded-xl overflow-hidden border-2 cursor-pointer transition ${active ? 'border-pink-400 scale-[1.02]' : 'border-white/10 opacity-75 hover:opacity-100'}">
-          <img src="${c.image}" alt="${c.name}" class="w-full h-full object-cover" />
-          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-1 text-left">
-            <div class="text-[8px] font-bold text-cyan-300 leading-tight truncate">${c.hp} HP · ${Number(c.accel || 6).toFixed(1)}s</div>
-            <div class="text-[9px] font-extrabold text-white truncate">${c.name}</div>
-          </div>
-          ${c.modType === 'drag' ? '<span class="absolute top-1 left-1 px-1 py-0.5 rounded bg-amber-400 text-black text-[7px] font-black">+1 MOD</span>' : ''}
-        </button>`;
-      }).join('');
+      const cars = state.garage;
+      const selIdx = Math.max(0, cars.findIndex(c => c.uid === raceSelectedCarUid));
+
+      // Keep existing scroll position if already built for the same garage count
+      const rebuild = rcCardEls.length !== cars.length || wrap.children.length !== cars.length;
+      if (rebuild) {
+        rcStopMotion();
+        wrap.innerHTML = cars.map((c, i) => {
+          const r = RARITIES[c.rarity] || RARITIES.common;
+          const active = c.uid === raceSelectedCarUid;
+          return `
+          <div class="rc-card ${r.cardClass} ${active ? 'is-selected' : ''}" data-rc-uid="${c.uid}" onclick="onRaceCardTap('${c.uid}', ${i})">
+            <img src="${c.image}" alt="${c.name}" draggable="false" />
+            <div class="rc-scrim"></div>
+            ${c.modType === 'drag' ? '<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded-full bg-amber-400 text-black text-[7px] font-black tracking-wide">+1 MOD</span>' : ''}
+            <div class="absolute inset-x-2 bottom-2 text-left pointer-events-none">
+              <div class="text-[8px] font-bold text-cyan-300 leading-tight truncate">${c.hp} HP · ${Number(c.accel || 6).toFixed(1)}s</div>
+              <div class="text-[10px] font-black text-white leading-tight truncate mt-0.5">${c.name}</div>
+              <div class="text-[7px] font-bold uppercase tracking-wider text-white/60 truncate mt-0.5">${c.year || ''}</div>
+            </div>
+          </div>`;
+        }).join('');
+        rcCardEls = Array.from(wrap.querySelectorAll('.rc-card'));
+        rcFloatPos = selIdx;
+        bindRaceCarouselSwipe();
+      } else {
+        rcCardEls.forEach(el => {
+          el.classList.toggle('is-selected', el.dataset.rcUid === raceSelectedCarUid);
+        });
+      }
+      applyRaceCarouselTransforms();
+    }
+
+    function onRaceCardTap(uid, idx) {
+      if (rcDidDrag) { rcDidDrag = false; return; }
+      selectRaceCar(uid);
     }
 
     function selectRaceCar(uid) {
@@ -7256,6 +7906,8 @@
     }
 
     function startSoloBotRace() {
+      document.getElementById('raceStartBotBtn')?.classList.add('is-active');
+      setTimeout(() => document.getElementById('raceStartBotBtn')?.classList.remove('is-active'), 360);
       const myCar = getSelectedRaceCar();
       if (!myCar) return;
       raceIsBotMatch = true;
@@ -7274,6 +7926,53 @@
       beginLiveRace(raceBotCar, raceBotMods, 'AI Rival', Date.now() + 2800);
     }
 
+    let rtSectorPaths = [];
+    let rtTotalLen = 0;
+
+    function buildRaceCircuitSectors() {
+      const circuit = getActiveCircuit();
+      RACE_TRACK_SEGMENTS = circuit.sectors;
+      const outer = document.getElementById('rtTrackOuter');
+      const asphalt = document.getElementById('rtTrackRoad');
+      const road = document.getElementById('rtTrackCenter');
+      const sf = document.getElementById('rtStartFinish');
+      const lbl = document.getElementById('rtCircuitSvgLabel');
+      const overlay = document.getElementById('rtSectorOverlay');
+      if (!road || !overlay) return;
+      if (outer) outer.setAttribute('d', circuit.pathD);
+      if (asphalt) asphalt.setAttribute('d', circuit.pathD);
+      road.setAttribute('d', circuit.pathD);
+      if (sf) sf.setAttribute('transform', `translate(${circuit.startX},${circuit.startY})`);
+      if (lbl) lbl.textContent = circuit.name.toUpperCase();
+
+      rtTotalLen = road.getTotalLength();
+      const segLen = rtTotalLen / RACE_TRACK_SEGMENTS.length;
+      const d = circuit.pathD;
+      overlay.innerHTML = RACE_TRACK_SEGMENTS.map((segType, i) => {
+        const color = segType === 'corner' ? '#fb7185' : '#34d399';
+        const offset = -(i * segLen);
+        return `<path data-rt-seg="${i}" d="${d}" fill="none" stroke="${color}" stroke-width="5.5" stroke-opacity="0.34" stroke-linecap="butt" stroke-dasharray="${segLen.toFixed(2)} ${rtTotalLen.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" />`;
+      }).join('');
+      rtSectorPaths = Array.from(overlay.querySelectorAll('path'));
+    }
+
+    function updateRaceCircuitVisual(p1Prog, p2Prog, activeSegIdx) {
+      const road = document.getElementById('rtTrackCenter');
+      if (!road) return;
+      if (!rtTotalLen) rtTotalLen = road.getTotalLength();
+      const p1Pt = road.getPointAtLength(Math.max(0, Math.min(1, p1Prog)) * rtTotalLen);
+      const p2Pt = road.getPointAtLength(Math.max(0, Math.min(1, p2Prog)) * rtTotalLen);
+      const tok1 = document.getElementById('rtTokenP1');
+      const tok2 = document.getElementById('rtTokenP2');
+      if (tok1) tok1.setAttribute('transform', `translate(${p1Pt.x.toFixed(1)},${p1Pt.y.toFixed(1)})`);
+      if (tok2) tok2.setAttribute('transform', `translate(${p2Pt.x.toFixed(1)},${p2Pt.y.toFixed(1)})`);
+      rtSectorPaths.forEach((el, i) => {
+        const isCur = i === activeSegIdx;
+        el.setAttribute('stroke-opacity', isCur ? '0.96' : '0.28');
+        el.setAttribute('stroke-width', isCur ? '7.5' : '4.5');
+      });
+    }
+
     function beginLiveRace(oppCar, oppMods, oppName, startTimestamp) {
       const myCar = getSelectedRaceCar();
       if (!myCar) return;
@@ -7286,13 +7985,27 @@
       raceBotProg = 0; raceBotSpeed = 0; raceBotFinishMs = null;
       raceGasHeld = false; raceBrakeHeld = false; raceBonusCount = 0;
 
-      document.getElementById('raceLiveTitle').textContent = raceMode === 'drag' ? '1 Mile Drag Strip' : 'Race Track';
+      document.getElementById('raceLiveTitle').textContent = raceMode === 'drag' ? '1 Mile Drag Strip' : getActiveCircuit().name;
+      startRaceEngineGrowl();
       document.getElementById('raceP1Label').textContent = getRacePlayerName();
       document.getElementById('raceP2Label').textContent = oppName || 'Rival';
       document.getElementById('raceP1Img').src = myCar.image;
       document.getElementById('raceP2Img').src = oppCar.image;
-      document.getElementById('raceDragControls').classList.toggle('hidden', raceMode !== 'drag');
-      document.getElementById('raceTrackControls').classList.toggle('hidden', raceMode !== 'track');
+      const isTrack = raceMode === 'track';
+      document.getElementById('raceDragControls').classList.toggle('hidden', isTrack);
+      document.getElementById('raceTrackControls').classList.toggle('hidden', !isTrack);
+      document.getElementById('raceDragViz').classList.toggle('hidden', isTrack);
+      document.getElementById('raceTrackViz').classList.toggle('hidden', !isTrack);
+      if (isTrack) {
+        document.getElementById('raceTrackP1Label').textContent = getRacePlayerName();
+        document.getElementById('raceTrackP2Label').textContent = oppName || 'Rival';
+        const rt1 = document.getElementById('rtImgP1');
+        const rt2 = document.getElementById('rtImgP2');
+        if (rt1) rt1.setAttribute('href', myCar.image || '');
+        if (rt2) rt2.setAttribute('href', oppCar.image || '');
+        buildRaceCircuitSectors();
+        updateRaceCircuitVisual(0, 0, 0);
+      }
       document.getElementById('raceDragFeedback').textContent = 'Wait for the green light…';
       showRaceView('live');
 
@@ -7335,6 +8048,7 @@
             raceLocalSpeed = Math.round((140 + (myStats.hp * 0.16) + myStats.torqueBonus * 0.35) * Math.min(1.05, 0.35 + raceLocalProg * 0.85) * launchMult);
             if (raceLocalProg >= 1) raceLocalFinishMs = Math.round(elapsed * 1000);
           }
+          updateRaceEngineGrowl('straight', raceLocalLaunched, Math.min(1.3, raceLocalProg * 1.25), Math.floor(raceLocalProg * 4));
           if (raceIsBotMatch && !raceBotFinishMs) {
             raceBotProg = Math.min(1, raceBotProg + botBaseRate * 0.96 * dt);
             raceBotSpeed = Math.round((140 + (botStats.hp * 0.16) + botStats.torqueBonus * 0.35) * Math.min(1.05, 0.35 + raceBotProg * 0.85));
@@ -7372,6 +8086,7 @@
             raceLocalSpeed = Math.round((120 + myStats.hp * 0.14) * mult);
             if (raceLocalProg >= 1) raceLocalFinishMs = Math.round(elapsed * 1000);
           }
+          updateRaceEngineGrowl(segType, segType === 'corner' ? raceBrakeHeld : raceGasHeld, mult, segIdx);
           if (raceIsBotMatch && !raceBotFinishMs) {
             raceBotProg = Math.min(1, raceBotProg + botBaseRate * 0.94 * dt);
             raceBotSpeed = Math.round((120 + botStats.hp * 0.14) * 0.98);
@@ -7379,14 +8094,23 @@
           }
         }
 
-        // Update lane visuals
-        const laneW = (document.querySelector('.race-lane')?.clientWidth || 300) - 80;
-        const p1Bar = document.getElementById('raceP1Bar');
-        const p2Bar = document.getElementById('raceP2Bar');
-        if (p1Bar) p1Bar.style.transform = `translate3d(${(raceLocalProg * laneW).toFixed(1)}px,0,0)`;
-        if (p2Bar) p2Bar.style.transform = `translate3d(${(raceBotProg * laneW).toFixed(1)}px,0,0)`;
-        document.getElementById('raceP1Speed').textContent = `${raceLocalSpeed} km/h`;
-        document.getElementById('raceP2Speed').textContent = `${raceBotSpeed} km/h`;
+        // Update lane or circuit visuals
+        if (raceMode === 'track') {
+          const curSeg = Math.min(RACE_TRACK_SEGMENTS.length - 1, Math.floor(raceLocalProg * RACE_TRACK_SEGMENTS.length));
+          updateRaceCircuitVisual(raceLocalProg, raceBotProg, curSeg);
+          const s1 = document.getElementById('raceTrackP1Speed');
+          const s2 = document.getElementById('raceTrackP2Speed');
+          if (s1) s1.textContent = `${raceLocalSpeed} km/h`;
+          if (s2) s2.textContent = `${raceBotSpeed} km/h`;
+        } else {
+          const laneW = (document.querySelector('.race-lane')?.clientWidth || 300) - 80;
+          const p1Bar = document.getElementById('raceP1Bar');
+          const p2Bar = document.getElementById('raceP2Bar');
+          if (p1Bar) p1Bar.style.transform = `translate3d(${(raceLocalProg * laneW).toFixed(1)}px,0,0)`;
+          if (p2Bar) p2Bar.style.transform = `translate3d(${(raceBotProg * laneW).toFixed(1)}px,0,0)`;
+          document.getElementById('raceP1Speed').textContent = `${raceLocalSpeed} km/h`;
+          document.getElementById('raceP2Speed').textContent = `${raceBotSpeed} km/h`;
+        }
 
         // Sync multiplayer room progress periodically
         if (!raceIsBotMatch && raceRoom && now - raceLastSyncMs > 220) {
@@ -7461,6 +8185,7 @@
 
     function finishRaceNow() {
       clearInterval(raceLoopTimer); raceLoopTimer = null;
+      stopRaceEngineGrowl();
       const myCar = getSelectedRaceCar();
       const myTime = raceLocalFinishMs || 14000;
       const rivalTime = raceBotFinishMs || (myTime + 350);
@@ -7468,7 +8193,7 @@
 
       document.getElementById('raceResultHeadline').textContent = won ? 'YOU WIN!' : 'DEFEATED';
       document.getElementById('raceResultHeadline').className = won
-        ? 'text-2xl font-black tracking-tight text-emerald-300'
+        ? 'text-2xl font-black tracking-tight you-win-neon'
         : 'text-2xl font-black tracking-tight text-rose-400';
       document.getElementById('raceResultSub').textContent = raceMode === 'drag' ? '1-Mile Drag Strip Complete' : 'Track Race Complete';
       document.getElementById('raceResP1Car').textContent = myCar ? myCar.name : 'Your Car';
@@ -7476,22 +8201,41 @@
       document.getElementById('raceResP2Car').textContent = raceBotCar ? raceBotCar.name : 'Rival Car';
       document.getElementById('raceResP2Time').textContent = (rivalTime / 1000).toFixed(2) + 's';
 
-      // Handle Pink Slip car transfer!
+      // Handle Pink Slip car transfer & show mini card!
       const psEl = document.getElementById('racePinkSlipResult');
       if (racePinkSlip && myCar && raceBotCar && psEl) {
         psEl.classList.remove('hidden');
+        const renderSlipMiniCard = (car, badgeText, badgeCls, dim) => {
+          const r = RARITIES[car.rarity] || RARITIES.common;
+          return `
+            <div class="flex flex-col items-center justify-center py-1">
+              <div class="relative w-[124px] h-[174px] rounded-2xl overflow-hidden ${r.cardClass} border-2 ${dim ? 'border-rose-400/70 opacity-75 grayscale-[30%]' : 'border-pink-400'}" style="box-shadow:${dim ? '0 0 18px rgba(244,63,94,0.35)' : '0 0 22px rgba(255,62,165,0.55)'};">
+                <img src="${car.image}" alt="${car.name}" class="w-full h-full object-cover" />
+                <div class="rc-scrim"></div>
+                <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider ${badgeCls}">${badgeText}</span>
+                <div class="absolute inset-x-2.5 bottom-2.5 text-left">
+                  <div class="text-[8px] font-bold text-cyan-300 leading-tight truncate">${car.hp} HP · ${Number(car.accel || 6).toFixed(1)}s</div>
+                  <div class="text-[11px] font-black text-white leading-tight truncate mt-0.5">${car.name}</div>
+                  <div class="text-[8px] font-bold uppercase tracking-wider text-white/65 truncate mt-0.5">${car.year || ''}</div>
+                </div>
+              </div>
+            </div>`;
+        };
         if (won) {
-          const stolen = { ...raceBotCar, uid: 'ps-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), spottedAt: Date.now() };
+          const stolen = { ...raceBotCar, uid: 'ps-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), spottedAt: Date.now(), pinkSlipClaimed: true, description: 'THIS CAR HAS BEEN CLAIMED THROUGH PINK SLIPS 🎟️🎟️🎟️' };
           state.garage.unshift(stolen);
           saveState();
           renderGarage();
-          psEl.textContent = `PINK SLIP WON! Added ${stolen.name} to your Garage!`;
+          psEl.className = 'flex justify-center py-0.5';
+          psEl.innerHTML = renderSlipMiniCard(stolen, 'CLAIMED', 'bg-pink-500 text-white shadow', false);
+          playClaimedChaChing();
           showToast(`Pink Slip won: ${stolen.name}!`, 'bg-pink-400');
         } else {
           state.garage = state.garage.filter(c => c.uid !== myCar.uid);
           saveState();
           renderGarage();
-          psEl.textContent = `PINK SLIP LOST — ${myCar.name} transferred to rival.`;
+          psEl.className = 'flex justify-center py-0.5';
+          psEl.innerHTML = renderSlipMiniCard(myCar, 'LOST', 'bg-rose-500 text-white shadow', true);
           showToast(`Pink Slip lost: ${myCar.name}`, 'bg-rose-400');
         }
       } else if (psEl) {
