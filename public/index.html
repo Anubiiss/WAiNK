@@ -2088,10 +2088,15 @@
         <span class="font-black text-2xl tracking-tight text-white">WAiNK</span>
       </div>
 
-      <button id="headerAuthBtn" onclick="handleHeaderAuthClick()" class="glass-pill hover:bg-white/10 transition pl-1.5 pr-3 py-1 rounded-full flex items-center gap-2 cursor-pointer">
-        <div id="headerAvatar" class="w-6 h-6 rounded-full bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center text-[11px] font-bold overflow-hidden">G</div>
-        <span id="headerUserName" class="text-xs font-semibold text-white/90 max-w-[90px] truncate">Sign In</span>
-      </button>
+      <div class="flex items-center gap-2">
+        <button id="headerShareBtn" type="button" onclick="openShareTop5()" aria-label="Share Top 5" title="Share Top 5" class="w-8 h-8 rounded-full glass-pill hover:bg-white/10 transition flex items-center justify-center text-white/85 hover:text-white cursor-pointer">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="headerAuthBtn" onclick="handleHeaderAuthClick()" class="glass-pill hover:bg-white/10 transition pl-1.5 pr-3 py-1 rounded-full flex items-center gap-2 cursor-pointer">
+          <div id="headerAvatar" class="w-6 h-6 rounded-full bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center text-[11px] font-bold overflow-hidden">G</div>
+          <span id="headerUserName" class="text-xs font-semibold text-white/90 max-w-[90px] truncate">Sign In</span>
+        </button>
+      </div>
     </header>
 
     <!-- ================================================================ -->
@@ -2111,36 +2116,21 @@
       <!-- POPULATED GARAGE -->
       <div id="garagePopulated" class="hidden">
         <div class="glass rounded-3xl p-5 mb-5">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div class="flex items-start justify-between gap-3 w-full sm:w-auto">
-              <div>
-                <p class="text-[11px] font-semibold uppercase tracking-widest text-cyan-300/90 mb-0.5">Personal Collection</p>
-                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">My Garage</h1>
-                <p id="garageSubtitle" class="text-xs sm:text-sm text-slate-400 mt-1">0 cars spotted</p>
-              </div>
-              <button type="button" onclick="openRaceModal()" class="waink-off-pill mt-1 shrink-0" aria-label="Open WAiNK OFF Race">
+          <div class="flex items-start justify-between gap-4">
+            <div class="min-w-0">
+              <p class="text-[11px] font-semibold uppercase tracking-widest text-cyan-300/90 mb-0.5">Personal Collection</p>
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">My Garage</h1>
+              <p id="garageSubtitle" class="text-xs sm:text-sm text-slate-400 mt-1">0 cars spotted</p>
+            </div>
+            <div class="flex flex-col items-end justify-between shrink-0 gap-3">
+              <button type="button" onclick="openRaceModal()" class="waink-off-pill mt-0.5" aria-label="Open WAiNK OFF Race">
                 <span>WAiNK OFF</span>
               </button>
-            </div>
-            <div class="flex flex-wrap items-center gap-2.5">
-              <div class="glass-pill rounded-2xl px-4 py-2">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400">Garage Value</div>
-                <div id="totalValueDisplay" class="text-lg font-extrabold tabular text-white">SAR 0</div>
+              <div class="text-right">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Garage Value</div>
+                <div id="totalValueDisplay" class="text-lg sm:text-xl font-extrabold tabular text-white leading-tight mt-0.5">SAR 0</div>
               </div>
-              <button onclick="openShareTop5()" class="embossed-glass-btn rounded-2xl px-4 py-3 font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer">
-                <i data-lucide="trophy" class="w-4 h-4"></i>
-                Share Top 5
-              </button>
             </div>
-          </div>
-
-          <div class="mt-4 pt-4 border-t border-white/10">
-            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2">
-              <span class="font-semibold uppercase tracking-wider">Rarity Mix</span>
-              <span id="collectorCountText" class="tabular">0 Collector's Items</span>
-            </div>
-            <div id="rarityBar" class="w-full h-2 rounded-full bg-white/10 overflow-hidden flex gap-0.5"></div>
-            <div id="rarityLegend" class="flex flex-wrap gap-x-4 gap-y-1.5 mt-2.5 text-[11px] text-slate-300"></div>
           </div>
         </div>
 
@@ -3782,20 +3772,7 @@
 
       const totalSAR = state.garage.reduce((acc, c) => acc + c.priceSAR, 0);
       document.getElementById('totalValueDisplay').textContent = formatValue(totalSAR);
-      const collectorsCount = state.garage.filter(c => c.rarity === 'collectors').length;
-      document.getElementById('collectorCountText').textContent = `${collectorsCount} Collector's Item${collectorsCount === 1 ? '' : 's'}`;
       document.getElementById('garageSubtitle').textContent = `${state.garage.length} spotted vehicle${state.garage.length === 1 ? '' : 's'}`;
-
-      const counts = { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0, collectors: 0 };
-      state.garage.forEach(c => { if (counts[c.rarity] !== undefined) counts[c.rarity]++; });
-      const total = Math.max(state.garage.length, 1);
-      const order = ['collectors', 'legendary', 'epic', 'rare', 'uncommon', 'common'];
-      document.getElementById('rarityBar').innerHTML = order.map(k =>
-        counts[k] ? `<div style="width:${(counts[k] / total) * 100}%;background:${RARITIES[k].barColor}" class="h-full"></div>` : ''
-      ).join('');
-      document.getElementById('rarityLegend').innerHTML = order.map(k =>
-        `<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:${RARITIES[k].barColor}"></span><span>${RARITIES[k].label}</span><span class="text-white font-bold tabular">${counts[k]}</span></span>`
-      ).join('');
 
       let items = state.rarityFilter === 'all' ? [...state.garage] : state.garage.filter(c => c.rarity === state.rarityFilter);
       const sortBy = document.getElementById('sortSelect').value;
