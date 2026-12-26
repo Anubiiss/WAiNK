@@ -473,7 +473,7 @@
           rgba(255, 255, 255, 0) 92%
         );
     }
-    #modal-car-card.rarity-legendary .tilt-sheen-layer {
+    #modal-car-card .car-flip-face.rarity-legendary .tilt-sheen-layer {
       background:
         radial-gradient(
           120% 120% at var(--sheen-x, 50%) var(--sheen-y, 35%),
@@ -488,7 +488,7 @@
           rgba(251, 191, 36, 0) 94%
         );
     }
-    #modal-car-card.rarity-collectors .tilt-sheen-layer {
+    #modal-car-card .car-flip-face.rarity-collectors .tilt-sheen-layer {
       background:
         radial-gradient(
           125% 125% at var(--sheen-x, 50%) var(--sheen-y, 35%),
@@ -505,10 +505,10 @@
         );
     }
     /* Smoothly fade out auto-sheen ONLY while actively dragging; automatically resumes when finger lifts */
-    #modal-car-card::after {
+    #modal-car-card .car-flip-face::after {
       transition: opacity 0.35s ease;
     }
-    #modal-car-card.tilt-active::after {
+    #modal-car-card.tilt-active .car-flip-face::after {
       opacity: 0 !important;
     }
 
@@ -1038,6 +1038,151 @@
       text-shadow: 0 0 24px rgba(255, 46, 77, 0.85), 0 0 48px rgba(225, 29, 72, 0.45), 0 6px 24px rgba(0, 0, 0, 0.9);
       animation: wainkWinItBackPop 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+
+    /* v25.3 / v25.7: Swipe-to-Flip Card Back (Brand Logo SVG + Maroon Victories List) */
+    #modal-car-card {
+      overflow: visible !important;
+      contain: none !important;
+      perspective: 1200px;
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+    }
+    #modal-car-card::after {
+      display: none !important;
+      content: none !important;
+    }
+    .car-flip-inner {
+      position: relative;
+      width: 100%;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+      border-radius: 1.5rem;
+    }
+    .car-flip-inner.no-anim {
+      transition: none !important;
+    }
+    .car-flip-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .car-flip-face {
+      position: relative;
+      width: 100%;
+      border-radius: 1.5rem;
+      overflow: hidden;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: rgba(14, 15, 22, 0.92);
+      border: 1px solid var(--card-border-color, rgba(255, 255, 255, 0.14));
+    }
+    .car-flip-front {
+      z-index: 2;
+      transform: rotateY(0deg);
+    }
+    .car-flip-back {
+      position: absolute !important;
+      inset: 0;
+      transform: rotateY(180deg);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 18px 16px;
+      background: radial-gradient(circle at 50% 42%, rgba(28, 22, 34, 0.95) 0%, rgba(9, 10, 15, 0.98) 100%);
+      z-index: 1;
+    }
+    .car-flip-inner.is-flipped .car-flip-back {
+      z-index: 3;
+    }
+    .car-back-logo-bg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 0;
+      padding: 28px;
+      opacity: 0.28;
+    }
+    .car-back-logo-bg svg {
+      width: 78%;
+      height: 78%;
+      max-width: 240px;
+      max-height: 240px;
+      filter: drop-shadow(0 0 18px var(--brand-rarity-color, #fff));
+    }
+    body.theme-light-glass .car-back-logo-bg svg {
+      filter: none;
+    }
+    .car-back-wins-scroll {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding: 6px 4px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      touch-action: pan-y;
+    }
+    .car-win-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 4px 8px;
+    }
+    .car-win-name {
+      color: #b42343;
+      font-weight: 900;
+      font-size: 15px;
+      line-height: 1.25;
+      letter-spacing: 0.01em;
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+      text-decoration-color: rgba(180, 35, 67, 0.92);
+      text-align: center;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.85);
+    }
+    .car-win-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      height: 26px;
+      padding: 0 5px;
+      border-radius: 999px;
+      border: 1.5px solid #facc15;
+      background: rgba(250, 204, 21, 0.16);
+      color: #fde047;
+      font-size: 11px;
+      font-weight: 900;
+      flex-shrink: 0;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.3);
+    }
+    .car-flip-icon-btn {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      z-index: 18;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+    .car-flip-icon-btn:active { transform: scale(0.9); }
 
     .race-lane {
       position: relative;
@@ -2560,6 +2705,19 @@
     </div>
   </div>
 
+  <!-- DUPLICATE CAR CONFIRMATION MODAL (v26.0) -->
+  <div id="dupConfirmModal" class="edit-photos-backdrop hidden" style="z-index: 12000;" onclick="if(event.target===this) resolveDupConfirm(false)">
+    <div class="w-full max-w-sm glass-strong rounded-3xl p-5 border border-white/15 shadow-2xl text-center">
+      <div class="text-[10px] font-black uppercase tracking-[0.2em] text-amber-300">Duplicate Detected</div>
+      <h3 class="text-lg font-black text-white mt-1">Are these the same cars?</h3>
+      <div id="dupConfirmCards" class="flex items-center justify-center gap-3 my-4"></div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="resolveDupConfirm(false)" class="glass-pill hover:bg-white/10 py-3 rounded-2xl text-xs font-extrabold text-slate-200 cursor-pointer">No</button>
+        <button type="button" onclick="resolveDupConfirm(true)" class="embossed-glass-btn py-3 rounded-2xl text-xs font-extrabold text-emerald-200 cursor-pointer" style="border-color:rgba(52,211,153,0.55);background:rgba(16,185,129,0.18);">Yes</button>
+      </div>
+    </div>
+  </div>
+
   <!-- FLOATING GROUP CARDS MODAL (v22.20) -->
   <div id="groupCardsModal" class="edit-photos-backdrop hidden" onclick="if(event.target===this) closeGroupCardsModal()">
     <div class="w-full max-w-sm glass-strong rounded-3xl p-5 border border-white/15 shadow-2xl">
@@ -2670,7 +2828,9 @@
   <div id="modal-car" class="modal-backdrop" onclick="if(event.target===this || event.target.id==='modalStackStage') closeModal('modal-car')">
     <div id="modalStackStage">
       <div id="modalStackDeckBack"></div>
-      <div id="modal-car-card" class="modal-card max-w-md glass-strong rounded-3xl overflow-hidden border">
+      <div id="modal-car-card" class="modal-card max-w-md glass-strong rounded-3xl border">
+        <div id="modalCarFlipInner" class="car-flip-inner">
+        <div class="car-flip-face car-flip-front">
       <div id="modalTiltSheen" class="tilt-sheen-layer" aria-hidden="true"></div>
       <div id="modalImgStage" onclick="onModalImageClick(event)" class="relative aspect-[4/3] w-full bg-black overflow-hidden touch-pan-x cursor-zoom-in">
         <img id="modalCarImg" src="" alt="" class="w-full h-full object-cover transition-opacity duration-200" />
@@ -2728,6 +2888,24 @@
         <p id="modalCarMeta" class="text-xs text-slate-300/80 mb-4"></p>
         <div id="modalCarActions" class="flex items-center gap-2.5"></div>
       </div>
+        </div><!-- /.car-flip-front -->
+        <div id="modalCarBackFace" class="car-flip-face car-flip-back">
+          <div class="tilt-sheen-layer" aria-hidden="true"></div>
+          <div id="modalBackBrandLogo" class="car-back-logo-bg" aria-hidden="true"></div>
+          <div class="relative z-10 flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+            <div class="min-w-0">
+              <div id="modalBackWinsKicker" class="text-[9px] font-black uppercase tracking-[0.22em] text-white/55">Race Record</div>
+              <div id="modalBackCarTitle" class="text-sm font-black text-white truncate mt-0.5">Car Name</div>
+            </div>
+
+          </div>
+          <div id="modalBackWinsList" class="car-back-wins-scroll"></div>
+          <div class="relative z-10 pt-2 border-t border-white/10 flex items-center justify-between text-[10px] font-bold text-white/45">
+            <span id="modalBackWinsCount">0 victories</span>
+            <span>Swipe to flip back</span>
+          </div>
+        </div><!-- /.car-flip-back -->
+        </div><!-- /.car-flip-inner -->
         <!-- 3-Dot Dropdown Menu -->
         <div id="carMenuDropdown" class="car-menu-dropdown hidden" onclick="event.stopPropagation()">
           <button type="button" class="car-menu-item" onclick="toggleModalTagEditMode()">
@@ -3698,6 +3876,7 @@
       if (!el) return;
       el.classList.add('open');
       if (id === 'modal-car') {
+        if (typeof setModalCardFlipped === 'function') setModalCardFlipped(false, true);
         initModalCardTilt();
         const card = document.getElementById('modal-car-card');
         if (card) {
@@ -4015,7 +4194,21 @@
     /* CAR MODAL */
     function populateCarModal(car, mode = 'view', skipOpenAnim = false) {
       const r = RARITIES[car.rarity] || RARITIES.common;
-      document.getElementById('modal-car-card').className = `modal-card max-w-md glass-strong rounded-3xl overflow-hidden border ${r.cardClass}`;
+      const mCard = document.getElementById('modal-car-card');
+      mCard.className = 'modal-card max-w-md rounded-3xl';
+      mCard.style.setProperty('--brand-rarity-color', r.barColor || '#ffffff');
+      const frontFace = mCard.querySelector('.car-flip-front');
+      const backFace = mCard.querySelector('.car-flip-back');
+      if (frontFace) {
+        frontFace.className = `car-flip-face car-flip-front border ${r.cardClass}`;
+        frontFace.style.borderColor = r.barColor || 'rgba(255,255,255,0.16)';
+      }
+      if (backFace) {
+        backFace.className = `car-flip-face car-flip-back border ${r.cardClass}`;
+        backFace.style.borderColor = r.barColor || 'rgba(255,255,255,0.16)';
+      }
+      if (typeof renderCarBackSide === 'function') renderCarBackSide(car);
+      if (typeof setModalCardFlipped === 'function' && !skipOpenAnim) setModalCardFlipped(false, true);
       document.getElementById('modalCarImg').src = car.image;
       setupModalPhotosAndMenu(car, mode);
       loadModalLiveVideo(car, mode);
@@ -4390,6 +4583,8 @@
 
       stage.addEventListener('touchstart', (e) => {
         if (currentModalStack.length <= 1 || e.touches.length !== 1) return;
+        // Let swipes directly on the card rotate/flip it cleanly
+        if (e.target && e.target.closest && e.target.closest('#modal-car-card')) return;
         dragActive = true;
         lockedAxis = null;
         startX = e.touches[0].clientX;
@@ -4893,14 +5088,60 @@
         triggerPinkSlipBanAnimation(entry);
         return;
       }
+      const entryKey = getCarGroupKey(entry);
+      const existingDup = state.garage.find(c => !c.customUngrouped && getCarGroupKey(c) === entryKey);
+      if (existingDup) {
+        const shouldStack = await promptDuplicateStackModal(entry, existingDup);
+        if (shouldStack) {
+          if (existingDup.customGroupId) entry.customGroupId = existingDup.customGroupId;
+          entry.customUngrouped = false;
+        } else {
+          entry.customUngrouped = true;
+        }
+      }
       state.garage.unshift(entry);
       saveState();
       pendingSpotCar = null;
       state.rarityFilter = 'all';
       closeModal('modal-car');
-      showToast(`${entry.name} added to your Garage!`, 'bg-emerald-400');
+      showToast(existingDup && !entry.customUngrouped ? `${entry.name} stacked in your Garage!` : `${entry.name} added to your Garage!`, 'bg-emerald-400');
       switchPage('garage');
     }
+    let _dupConfirmResolver = null;
+    function renderDupMiniCard(car, tagText) {
+      const r = RARITIES[car.rarity] || RARITIES.common;
+      const safeName = String(car.name || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      return `
+        <div class="relative w-[132px] h-[184px] rounded-2xl overflow-hidden border ${r.cardClass} shrink-0" style="border-color:${r.barColor || 'rgba(255,255,255,0.28)'};">
+          <img src="${car.image}" alt="${safeName}" class="w-full h-full object-cover" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-transparent"></div>
+          <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider bg-black/65 border border-white/20 text-white">${tagText}</span>
+          <div class="absolute inset-x-2.5 bottom-2.5 text-left">
+            <div class="text-[8px] font-bold text-cyan-300 leading-tight truncate">${car.hp || '—'} HP · ${Number(car.accel || 0).toFixed(1)}s</div>
+            <div class="text-[11px] font-black text-white leading-tight truncate mt-0.5">${safeName}</div>
+            <div class="text-[8px] font-bold uppercase tracking-wider text-white/65 truncate mt-0.5">${car.year || ''}</div>
+          </div>
+        </div>`;
+    }
+    function promptDuplicateStackModal(newCar, existingCar) {
+      return new Promise((resolve) => {
+        _dupConfirmResolver = resolve;
+        const container = document.getElementById('dupConfirmCards');
+        if (container) {
+          container.innerHTML = renderDupMiniCard(existingCar, 'In Garage') + renderDupMiniCard(newCar, 'New Scan');
+        }
+        document.getElementById('dupConfirmModal')?.classList.remove('hidden');
+      });
+    }
+    function resolveDupConfirm(sameCar) {
+      document.getElementById('dupConfirmModal')?.classList.add('hidden');
+      if (typeof _dupConfirmResolver === 'function') {
+        const fn = _dupConfirmResolver;
+        _dupConfirmResolver = null;
+        fn(Boolean(sameCar));
+      }
+    }
+
     function removeCarFromGarage(uid) {
       const target = state.garage.find(c => c.uid === uid);
       if (target && target.livePhotoId) deleteLiveBlob(target.livePhotoId).catch(() => {});
@@ -8935,6 +9176,21 @@
       document.getElementById('raceResP2Car').textContent = raceBotCar ? raceBotCar.name : 'Rival Car';
       document.getElementById('raceResP2Time').textContent = rivalTime ? ((rivalTime / 1000).toFixed(2) + 's') : 'DNF';
 
+      // Record defeated rival car on this car's back-side victories list
+      if (won && myCar && raceBotCar && raceBotCar.name) {
+        const idx = state.garage.findIndex(c => c.uid === myCar.uid);
+        if (idx >= 0) {
+          const gCar = state.garage[idx];
+          if (!gCar.raceWins || typeof gCar.raceWins !== 'object' || Array.isArray(gCar.raceWins)) {
+            gCar.raceWins = {};
+          }
+          const rawName = String(raceBotCar.name).trim();
+          const matchKey = Object.keys(gCar.raceWins).find(k => k.toLowerCase() === rawName.toLowerCase()) || rawName;
+          gCar.raceWins[matchKey] = (Number(gCar.raceWins[matchKey]) || 0) + 1;
+          saveState();
+        }
+      }
+
       // Handle Pink Slip car transfer & show mini card!
       const psEl = document.getElementById('racePinkSlipResult');
       if (racePinkSlip && myCar && raceBotCar && psEl) {
@@ -8995,6 +9251,101 @@
       renderRaceCarPicker();
       renderRaceMods();
     }
+
+    /* v25.3: Card Back Brand Logo SVGs, Victories List & Swipe-to-Flip */
+    let modalCardIsFlipped = false;
+
+    function getBrandLogoSVG(carOrName, color) {
+      const carObj = (carOrName && typeof carOrName === 'object') ? carOrName : null;
+      const c = color || '#e2e8f0';
+      if (carObj && typeof carObj.brandLogoSvg === 'string' && carObj.brandLogoSvg.trim().toLowerCase().startsWith('<svg')) {
+        return `<span style="color:${c};display:contents;">${carObj.brandLogoSvg}</span>`;
+      }
+      return '';
+    }
+
+    function renderCarBackSide(car) {
+      if (!car) return;
+      const r = RARITIES[car.rarity] || RARITIES.common;
+      const logoEl = document.getElementById('modalBackBrandLogo');
+      const titleEl = document.getElementById('modalBackCarTitle');
+      const listEl = document.getElementById('modalBackWinsList');
+      const countEl = document.getElementById('modalBackWinsCount');
+      if (logoEl) logoEl.innerHTML = getBrandLogoSVG(car, r.barColor || '#ffffff');
+      if (titleEl) titleEl.textContent = car.name;
+      const winsObj = (car.raceWins && typeof car.raceWins === 'object' && !Array.isArray(car.raceWins)) ? car.raceWins : {};
+      const entries = Object.entries(winsObj).filter(([, c]) => Number(c) > 0);
+      const total = entries.reduce((sum, [, c]) => sum + Number(c), 0);
+      if (countEl) countEl.textContent = total === 1 ? '1 victory' : `${total} victories`;
+      if (!listEl) return;
+      if (!entries.length) {
+        listEl.innerHTML = `<div class="flex-1 flex flex-col items-center justify-center text-center px-4 opacity-70">
+          <div class="text-xs font-black uppercase tracking-widest text-white/60">No victories yet</div>
+          <div class="text-[10px] font-semibold text-white/40 mt-1">Win races in WAiNK OFF to stamp rivals here</div>
+        </div>`;
+        return;
+      }
+      listEl.innerHTML = entries
+        .sort((a, b) => Number(b[1]) - Number(a[1]) || a[0].localeCompare(b[0]))
+        .map(([name, cnt]) => {
+          const n = Number(cnt);
+          const safe = String(name).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+          const badge = n > 1 ? `<span class="car-win-count">×${n}</span>` : '';
+          return `<div class="car-win-row"><span class="car-win-name">${safe}</span>${badge}</div>`;
+        }).join('');
+    }
+
+    function setModalCardFlipped(flipped, instant = false) {
+      const inner = document.getElementById('modalCarFlipInner');
+      if (!inner) return;
+      modalCardIsFlipped = Boolean(flipped);
+      if (instant) {
+        inner.classList.add('no-anim');
+        inner.classList.toggle('is-flipped', modalCardIsFlipped);
+        void inner.offsetWidth;
+        inner.classList.remove('no-anim');
+      } else {
+        inner.classList.toggle('is-flipped', modalCardIsFlipped);
+      }
+      if (modalCardIsFlipped) {
+        const uid = document.getElementById('modal-car')?.dataset.uid;
+        const c = state.garage.find(x => x.uid === uid);
+        if (c) renderCarBackSide(c);
+      }
+    }
+
+    function toggleModalCardFlip() {
+      setModalCardFlipped(!modalCardIsFlipped);
+    }
+
+    (function initCardSwipeToFlip() {
+      const card = document.getElementById('modal-car-card');
+      if (!card || card.dataset.flipBound === '1') return;
+      card.dataset.flipBound = '1';
+      let sx = 0, sy = 0, tracking = false;
+      const onStart = (x, y, target) => {
+        if (target && (target.closest('button') || target.closest('#carMenuDropdown') || target.closest('input'))) return;
+        // Allow flipping any card (single or stacked) when swiped sideways
+        sx = x; sy = y; tracking = true;
+      };
+      const onEnd = (x, y) => {
+        if (!tracking) return;
+        tracking = false;
+        const dx = x - sx;
+        const dy = y - sy;
+        if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.45) {
+          setModalCardFlipped(!modalCardIsFlipped);
+        }
+      };
+      card.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+      }, { passive: true });
+      card.addEventListener('touchend', (e) => {
+        if (e.changedTouches.length !== 1) return;
+        onEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      }, { passive: true });
+    })();
 
     /* INIT — Ask for camera access from the get-go */
     window.addEventListener('DOMContentLoaded', () => {
