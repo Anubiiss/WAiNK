@@ -8225,7 +8225,10 @@
         }
       }
       if (raceRoom.status === 'finished' && raceRoom.winnerId && !raceHasFinished) {
-        finishRaceNow();
+        const me = raceRoom.players.find(p => p.id === racePlayerId);
+        if (me && me.finishMs && rival && rival.finishMs) {
+          finishRaceNow();
+        }
       }
     }
 
@@ -8587,6 +8590,11 @@
           }).catch(() => {});
         }
 
+        // Show rival finished notice if they cross first, or waiting banner if you cross first
+        if (!raceIsBotMatch && !raceLocalFinishMs && raceBotFinishMs && banner) {
+          banner.textContent = `RIVAL FINISHED (${(raceBotFinishMs / 1000).toFixed(2)}s) — FINISH!`;
+          banner.className = 'rounded-2xl py-2.5 text-center bg-cyan-500/20 border border-cyan-400/60 text-xs font-black tracking-widest text-cyan-200';
+        }
         // Show clean waiting banner when finished first in multiplayer (never fake a win!)
         if (raceLocalFinishMs && !raceIsBotMatch && !(raceRoom && raceRoom.winnerId)) {
           if (banner) {
@@ -8595,9 +8603,10 @@
           }
         }
 
-        const mpResolved = !!(raceRoom && raceRoom.winnerId && raceBotFinishMs);
-        const mpTimedOut = !!(raceLocalFinishMs && (now - raceStartMs) > raceLocalFinishMs + 12000);
-        if (!raceHasFinished && raceLocalFinishMs && (raceIsBotMatch ? (raceBotFinishMs || raceBotProg >= (raceMode === 'track' ? RACE_TRACK_LAPS - 0.01 : 0.99)) : (mpResolved || mpTimedOut))) {
+        const mpMe = (!raceIsBotMatch && raceRoom) ? raceRoom.players.find(p => p.id === racePlayerId) : null;
+        const mpRival = (!raceIsBotMatch && raceRoom) ? raceRoom.players.find(p => p.id !== racePlayerId) : null;
+        const mpResolved = !!(raceRoom && raceRoom.winnerId && mpMe && mpMe.finishMs && mpRival && mpRival.finishMs);
+        if (!raceHasFinished && raceLocalFinishMs && (raceIsBotMatch ? (raceBotFinishMs || raceBotProg >= (raceMode === 'track' ? RACE_TRACK_LAPS - 0.01 : 0.99)) : mpResolved)) {
           finishRaceNow();
         }
       }, 50);
@@ -8652,19 +8661,17 @@
       clearInterval(raceLoopTimer); raceLoopTimer = null;
       stopRaceEngineGrowl();
       const myCar = getSelectedRaceCar();
-      const myTime = raceLocalFinishMs || (raceMode === 'track' ? 42000 : 14000);
+      let myTime = raceLocalFinishMs;
       let rivalTime = raceBotFinishMs;
       let won;
-      if (!raceIsBotMatch && raceRoom && raceRoom.winnerId) {
-        won = raceRoom.winnerId === racePlayerId;
-        if (!rivalTime) {
-          const rObj = raceRoom.players.find(p => p.id !== racePlayerId);
-          if (rObj && rObj.finishMs) rivalTime = rObj.finishMs;
-        }
-      } else if (!raceIsBotMatch && !rivalTime) {
-        // Rival genuinely timed out (>12s DNF)
-        won = true;
+      if (!raceIsBotMatch && raceRoom) {
+        const meObj = raceRoom.players.find(p => p.id === racePlayerId);
+        const rObj = raceRoom.players.find(p => p.id !== racePlayerId);
+        if (meObj && meObj.finishMs) myTime = meObj.finishMs;
+        if (rObj && rObj.finishMs) rivalTime = rObj.finishMs;
+        won = raceRoom.winnerId ? (raceRoom.winnerId === racePlayerId) : (myTime <= rivalTime);
       } else {
+        myTime = myTime || (raceMode === 'track' ? 42000 : 14000);
         rivalTime = rivalTime || (myTime + 350);
         won = myTime <= rivalTime;
       }
