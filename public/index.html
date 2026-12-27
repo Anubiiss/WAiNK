@@ -9255,10 +9255,50 @@
     /* v25.3: Card Back Brand Logo SVGs, Victories List & Swipe-to-Flip */
     let modalCardIsFlipped = false;
 
+    const _logoFetchInflight = new Set();
+    function hasVerifiedBrandLogo(car) {
+      return !!(
+        car &&
+        car.brandLogoSource &&
+        car.brandLogoSource !== 'ai' &&
+        typeof car.brandLogoSvg === 'string' &&
+        car.brandLogoSvg.trim().toLowerCase().startsWith('<svg')
+      );
+    }
+    async function ensureAuthenticBrandLogo(car) {
+      if (!car || hasVerifiedBrandLogo(car)) return;
+      const make = String(car.make || (car.name || '').split(/\s+/)[0] || '').trim();
+      if (!make || _logoFetchInflight.has(car.uid)) return;
+      _logoFetchInflight.add(car.uid);
+      try {
+        const resp = await fetch('/api/brand-logo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ make })
+        });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (data && data.brandLogoSvg && data.brandLogoSource) {
+          const target = state.garage.find(c => c.uid === car.uid) || car;
+          target.brandLogoSvg = data.brandLogoSvg;
+          target.brandLogoSource = data.brandLogoSource;
+          target.make = target.make || make;
+          saveState();
+          const curUid = document.getElementById('modal-car')?.dataset.uid;
+          if (curUid === car.uid) {
+            const logoEl = document.getElementById('modalBackBrandLogo');
+            const r = RARITIES[target.rarity] || RARITIES.common;
+            if (logoEl) logoEl.innerHTML = getBrandLogoSVG(target, r.barColor || '#ffffff');
+          }
+        }
+      } catch (e) {} finally {
+        _logoFetchInflight.delete(car.uid);
+      }
+    }
     function getBrandLogoSVG(carOrName, color) {
       const carObj = (carOrName && typeof carOrName === 'object') ? carOrName : null;
       const c = color || '#e2e8f0';
-      if (carObj && typeof carObj.brandLogoSvg === 'string' && carObj.brandLogoSvg.trim().toLowerCase().startsWith('<svg')) {
+      if (hasVerifiedBrandLogo(carObj)) {
         return `<span style="color:${c};display:contents;">${carObj.brandLogoSvg}</span>`;
       }
       return '';
@@ -9272,6 +9312,7 @@
       const listEl = document.getElementById('modalBackWinsList');
       const countEl = document.getElementById('modalBackWinsCount');
       if (logoEl) logoEl.innerHTML = getBrandLogoSVG(car, r.barColor || '#ffffff');
+      if (!hasVerifiedBrandLogo(car)) ensureAuthenticBrandLogo(car);
       if (titleEl) titleEl.textContent = car.name;
       const winsObj = (car.raceWins && typeof car.raceWins === 'object' && !Array.isArray(car.raceWins)) ? car.raceWins : {};
       const entries = Object.entries(winsObj).filter(([, c]) => Number(c) > 0);
