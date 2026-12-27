@@ -50,7 +50,6 @@ app.post('/api/identify', async (req, res) => {
     '{',
     '  "name": "Make Model (e.g. Nissan Sunny, Hyundai H-1, Porsche 911 GT3 RS)",',
     '  "make": "Exact manufacturer/brand name (e.g. Nissan, Hyundai, Porsche)",',
-    '  "brandLogoSvg": "Clean monochrome inline <svg viewBox=\"0 0 120 120\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">...</svg> of that manufacturer emblem using ONLY currentColor for stroke/fill (no background rect, no image/script).",',
     '  "year": 2020,',
     '  "generation": "7th-gen-facelift-2015-2023",',
     '  "trim": "Short trim/engine summary",',
@@ -247,63 +246,9 @@ app.post('/api/identify', async (req, res) => {
 
     const rawMake = String(parsed.make || '').trim();
     const carMake = rawMake || (carName.split(/\s+/)[0] || '');
-    const sanitizeBrandLogoSvg = (input) => {
-      if (typeof input !== 'string') return null;
-      const trimmed = input.trim();
-      if (!trimmed.toLowerCase().startsWith('<svg') || !trimmed.toLowerCase().includes('</svg>')) return null;
-      if (/<(script|foreignobject|iframe|object|embed|image|link|style)/i.test(trimmed)) return null;
-      if (/on[a-z]+\s*=|javascript:|data:/i.test(trimmed)) return null;
-      return trimmed.slice(0, 24000);
-    };
-
-    const makeToSlug = (makeStr) => {
-      const base = String(makeStr || '')
-        .toLowerCase()
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-        .replace(/\bamg\b/g, 'mercedes')
-        .replace(/[^a-z0-9]/g, '');
-      const alias = {
-        mercedesbenz: 'mercedes',
-        merc: 'mercedes',
-        vw: 'volkswagen',
-        chevy: 'chevrolet',
-        rollsroycemotorcars: 'rollsroyce',
-        aston: 'astonmartin',
-        landroverrange: 'landrover',
-        rangerover: 'landrover',
-        alfaromeoautomobili: 'alfaromeo'
-      };
-      return alias[base] || base;
-    };
-
-    const fetchAuthenticBrandSvg = async (makeStr) => {
-      const slug = makeToSlug(makeStr);
-      if (!slug) return null;
-      const urls = [
-        `https://cdn.simpleicons.org/${encodeURIComponent(slug)}/ffffff`,
-        `https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/${encodeURIComponent(slug)}.svg`
-      ];
-      for (const u of urls) {
-        try {
-          const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 3500);
-          const resp = await fetch(u, { signal: ctrl.signal });
-          clearTimeout(timer);
-          if (!resp.ok) continue;
-          const raw = await resp.text();
-          const clean = sanitizeBrandLogoSvg(raw);
-          if (!clean) continue;
-          // Normalize fill to currentColor so the client tints it with the car's rarity color
-          return clean.replace(/<svg\b([^>]*)>/i, (m, attrs) => {
-            let a = attrs.replace(/\s*fill="[^"]*"/gi, '').replace(/\s*fill='[^']*'/gi, '');
-            return `<svg${a} fill="currentColor">`;
-          });
-        } catch (e) {}
-      }
-      return null;
-    };
-
-    const brandLogoSvg = (await fetchAuthenticBrandSvg(carMake)) || sanitizeBrandLogoSvg(parsed.brandLogoSvg);
+    const fetchedLogo = await fetchAuthenticBrandSvg(carMake);
+    const brandLogoSvg = fetchedLogo ? fetchedLogo.svg : null;
+    const brandLogoSource = fetchedLogo ? fetchedLogo.source : null;
 
     return res.json({
       mode: 'ai',
@@ -312,6 +257,7 @@ app.post('/api/identify', async (req, res) => {
         name: carName,
         make: carMake,
         brandLogoSvg,
+        brandLogoSource,
         year,
         generation: String(parsed.generation || '').trim().toLowerCase().replace(/[^a-z0-9\-_]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || null,
         trim: String(parsed.trim || 'Detected Spec'),
@@ -745,6 +691,128 @@ app.get('/api/race/state/:code', (req, res) => {
 // SPA fallback
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+function sanitizeBrandLogoSvg(input) {
+  if (typeof input !== 'string') return null;
+  const trimmed = input.trim();
+  const sIdx = trimmed.toLowerCase().indexOf('<svg');
+  const eIdx = trimmed.toLowerCase().lastIndexOf('</svg>');
+  if (sIdx < 0 || eIdx < 0 || eIdx <= sIdx) return null;
+  const slice = trimmed.slice(sIdx, eIdx + 6);
+  if (/<(script|foreignobject|iframe|object|embed|image|link|style)/i.test(slice)) return null;
+  if (/on[a-z]+\s*=|javascript:|data:/i.test(slice)) return null;
+  return slice.slice(0, 60000);
+}
+
+function normalizeSvgForTint(clean) {
+  return clean.replace(/<svg\b([^>]*)>/i, (m, attrs) => {
+    let a = attrs
+      .replace(/\s*(width|height)="[^"]*"/gi, '')
+      .replace(/\s*(width|height)='[^']*'/gi, '')
+      .replace(/\s*fill="[^"]*"/gi, '')
+      .replace(/\s*fill='[^']*'/gi, '');
+    return `<svg${a} fill="currentColor">`;
+  });
+}
+
+function buildBrandSlugs(makeStr) {
+  const raw = String(makeStr || '')
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .trim();
+  const hyph = raw.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const flat = hyph.replace(/-/g, '');
+  const set = new Set();
+  const add = (s) => { if (s) set.add(s); };
+  add(hyph); add(flat);
+  if (flat === 'mercedesbenz' || flat === 'merc' || flat === 'amg') { add('mercedes-benz'); add('mercedes'); add('mercedesbenz'); }
+  if (flat === 'vw') add('volkswagen');
+  if (flat === 'chevy' || flat === 'corvette' || flat === 'camaro') { add('chevrolet'); add('corvette'); }
+  if (flat === 'srt') add('dodge');
+  if (flat === 'rangerover') { add('land-rover'); add('landrover'); }
+  if (flat === 'rollsroycemotorcars') { add('rolls-royce'); add('rollsroyce'); }
+  if (flat === 'aston') { add('aston-martin'); add('astonmartin'); }
+  return [...set];
+}
+
+const brandLogoCache = new Map();
+
+async function fetchUrlWithTimeout(url, ms = 3500) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, {
+      signal: ctrl.signal,
+      headers: { 'User-Agent': 'WAiNK-App/1.0 (https://waink-3esc.onrender.com)' }
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchAuthenticBrandSvg(makeStr) {
+  const key = String(makeStr || '').trim().toLowerCase();
+  if (!key) return null;
+  if (brandLogoCache.has(key)) return brandLogoCache.get(key);
+
+  const slugs = buildBrandSlugs(makeStr);
+  const candidates = [];
+  for (const s of slugs) {
+    candidates.push({ source: 'thesvg', url: `https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/${encodeURIComponent(s)}/mono.svg` });
+    candidates.push({ source: 'thesvg', url: `https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/${encodeURIComponent(s)}/default.svg` });
+    candidates.push({ source: 'simpleicons', url: `https://cdn.simpleicons.org/${encodeURIComponent(s)}/ffffff` });
+    candidates.push({ source: 'simpleicons', url: `https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/${encodeURIComponent(s)}.svg` });
+  }
+
+  for (const c of candidates) {
+    try {
+      const resp = await fetchUrlWithTimeout(c.url, 3200);
+      if (!resp.ok) continue;
+      const raw = await resp.text();
+      const clean = sanitizeBrandLogoSvg(raw);
+      if (!clean) continue;
+      const out = { svg: normalizeSvgForTint(clean), source: c.source };
+      brandLogoCache.set(key, out);
+      return out;
+    } catch (e) {}
+  }
+
+  // Fallback: Wikimedia Commons real SVG search (still authentic vector, never AI-drawn shapes)
+  try {
+    const q = encodeURIComponent(`${makeStr} car logo svg`);
+    const wmUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${q}&gsrnamespace=6&gsrlimit=4&prop=imageinfo&iiprop=url|mime&format=json`;
+    const resp = await fetchUrlWithTimeout(wmUrl, 4000);
+    if (resp.ok) {
+      const data = await resp.json();
+      const pages = Object.values((data.query && data.query.pages) || {});
+      for (const p of pages) {
+        const info = p.imageinfo && p.imageinfo[0];
+        if (!info || info.mime !== 'image/svg+xml' || !info.url) continue;
+        const svgResp = await fetchUrlWithTimeout(info.url, 3500);
+        if (!svgResp.ok) continue;
+        const clean = sanitizeBrandLogoSvg(await svgResp.text());
+        if (!clean) continue;
+        const out = { svg: normalizeSvgForTint(clean), source: 'wikimedia' };
+        brandLogoCache.set(key, out);
+        return out;
+      }
+    }
+  } catch (e) {}
+
+  return null;
+}
+
+app.post('/api/brand-logo', async (req, res) => {
+  try {
+    const make = String((req.body && req.body.make) || '').trim();
+    if (!make) return res.status(400).json({ error: 'Missing make' });
+    const found = await fetchAuthenticBrandSvg(make);
+    if (!found) return res.status(404).json({ error: 'Authentic SVG not found' });
+    return res.json({ make, brandLogoSvg: found.svg, brandLogoSource: found.source });
+  } catch (e) {
+    return res.status(500).json({ error: 'Brand logo lookup failed' });
+  }
 });
 
 app.listen(PORT, () => {
