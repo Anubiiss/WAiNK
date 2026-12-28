@@ -10183,6 +10183,7 @@
           redline: Math.round(Number(car.redline)),
           finalDrive: Number(car.finalDrive) || 3.73,
           gearRatios: car.gearRatios.map(Number),
+          tireDiameterIn: Number(car.tireDiameterIn) || 26.5,
           aiReady: true
         };
       }
@@ -10194,6 +10195,7 @@
         redline: 6800,
         finalDrive: 3.73,
         gearRatios: [3.50, 2.10, 1.40, 1.00, 0.78],
+        tireDiameterIn: 26.5,
         aiReady: false
       };
     }
@@ -10228,11 +10230,13 @@
           target.redline = data.redline || target.redline;
           target.finalDrive = data.finalDrive || target.finalDrive;
           target.gearRatios = data.gearRatios;
+          if (data.tireDiameterIn) target.tireDiameterIn = data.tireDiameterIn;
           if (car !== target) {
             car.transmission = target.transmission;
             car.redline = target.redline;
             car.finalDrive = target.finalDrive;
             car.gearRatios = target.gearRatios;
+            if (data.tireDiameterIn) car.tireDiameterIn = data.tireDiameterIn;
           }
           _gearFetchRetryAt.delete(key);
           _gearFetchError.delete(key);
@@ -10294,6 +10298,23 @@
       return `${n}th`;
     }
 
+    // Real-time drivetrain physics directly from AI-determined specs (no fake exponents or fixed gear timings):
+    // v_max(gear) = (redline * tireCircumferenceM) / (60 * gearRatio * finalDrive)
+    // RPM(speed)  = (speedMs * 60 * gearRatio * finalDrive) / tireCircumferenceM
+    function getGearMaxKmh(gb, gearIdx) {
+      const ratio = gb.gearRatios[Math.min(gearIdx, gb.gearRatios.length - 1)] || 1.0;
+      const circM = (gb.tireDiameterIn || 26.5) * 0.0254 * Math.PI;
+      const vMs = (gb.redline * circM) / (60 * Math.max(0.25, ratio * gb.finalDrive));
+      return vMs * 3.6;
+    }
+
+    function getRpmForSpeedKmh(gb, gearIdx, speedKmh) {
+      const ratio = gb.gearRatios[Math.min(gearIdx, gb.gearRatios.length - 1)] || 1.0;
+      const circM = (gb.tireDiameterIn || 26.5) * 0.0254 * Math.PI;
+      const vMs = Math.max(0, speedKmh) / 3.6;
+      return (vMs * 60 * ratio * gb.finalDrive) / circM;
+    }
+
     function renderDragShiftTach(car) {
       const gb = getEffectiveGearbox(car);
       const segCount = getDragTachSegCount(gb.redline);
@@ -10317,7 +10338,8 @@
       if (gearBadge) gearBadge.textContent = totalGears === 1 ? 'EV · SINGLE GEAR' : `GEAR ${gIdx + 1} / ${totalGears}`;
       if (txLabel) txLabel.textContent = gb.transmission;
       if (rpmText) rpmText.textContent = `${Math.round(dragRpm).toLocaleString()} / ${gb.redline.toLocaleString()} RPM`;
-      if (ratioMeta) ratioMeta.textContent = gb.aiReady ? `${formatOrdinalGear(gIdx + 1)} · ${ratio.toFixed(3)} · FD ${gb.finalDrive.toFixed(2)}` : `${formatOrdinalGear(gIdx + 1)} · Pending AI`;
+      const gMaxKmh = Math.round(getGearMaxKmh(gb, gIdx));
+      if (ratioMeta) ratioMeta.textContent = gb.aiReady ? `${formatOrdinalGear(gIdx + 1)} · ${ratio.toFixed(3)} · MAX ${gMaxKmh} km/h` : `${formatOrdinalGear(gIdx + 1)} · Pending AI`;
       if (midTick) midTick.textContent = `${(gb.redline / 2000).toFixed(1)}k`;
       if (maxTick) maxTick.textContent = `${(gb.redline / 1000).toFixed(1)}k`;
       if (redEl) redEl.classList.toggle('is-stagnant', dragStagnant);
@@ -10379,9 +10401,9 @@
       const rpmPct = dragRpm / gb.redline;
       const wasStagnant = dragStagnant;
 
-      // Advance gear and apply authentic ratio-based RPM drop
+      // Advance gear — true continuous-speed drivetrain RPM drop (no artificial clamp!)
       dragGearIdx += 1;
-      dragRpm = Math.max(gb.redline * 0.34, Math.min(gb.redline * 0.90, dragRpm * (nextRatio / prevRatio)));
+      dragRpm = Math.min(gb.redline, dragRpm * (nextRatio / prevRatio));
       dragRedlineDwell = 0;
       dragStagnant = false;
       dragShiftFlashTimer = 0.75;
@@ -10452,7 +10474,7 @@
       const gb = getEffectiveGearbox(car);
       _lastDragShiftAt = 0;
       dragGearIdx = 0;
-      dragRpm = Math.max(gb.redline * 0.24, Math.min(gb.redline * 0.65, (dragNeedle / 100) * gb.redline * 0.62));
+      dragRpm = Math.max(gb.redline * 0.38, Math.min(gb.redline * 0.56, gb.redline * (0.38 + (dragNeedle / 100) * 0.18)));
       dragRedlineDwell = 0;
       dragStagnant = false;
       dragShiftBoostTimer = 0;
@@ -10723,7 +10745,20 @@
             const crashHazard = noTraction && myStats.hp >= 450;
             const crashChancePerSec = myStats.hp >= 650 ? 0.45 : 0.16;
 
-            if (dragCrashForfeit) {
+            if (raceLocalFinishMs) {
+              // Already crossed the finish line: park cleanly straight, zero sway/crash/disqualification!
+              dragPreCrashTimer = 0;
+              dragCrashForfeit = false;
+              dragSwayY = 0;
+              dragSpinDeg = 0;
+              botDragSwayY *= 0.85;
+              raceLocalSpeed = 0;
+              updateDragSuperchargerWhine(0, false);
+              if (banner && !raceBotFinishMs) {
+                banner.textContent = 'FINISHED! WAITING FOR RIVAL…';
+                banner.className = 'rounded-2xl py-2.5 text-center bg-amber-500/20 border border-amber-400/60 text-sm font-black tracking-widest text-amber-200';
+              }
+            } else if (dragCrashForfeit) {
               // Both cars stopped on impact — hold briefly then conclude match (opponent wins!)
               dragCrashConcludeTimer = Math.max(0, dragCrashConcludeTimer - dt);
               raceLocalSpeed = 0;
@@ -10795,10 +10830,15 @@
               // Recover slight speed-scale drift gently back toward 1.0
               dragShiftSpeedScale += (1.0 - dragShiftSpeedScale) * Math.min(1, dt * 0.45);
 
-              // RPM climb rate scaled by authentic gear ratio * final drive
-              const driveMult = (curRatio * gb.finalDrive) / 11.2;
-              const climbRate = gb.redline * (0.28 + 0.54 * Math.min(2.2, Math.max(0.28, driveMult))) * (1 + (turboSpooling ? 0.14 : 0) + (dragShiftBoostTimer > 0 ? 0.25 : 0));
-              dragRpm = Math.min(gb.redline, dragRpm + climbRate * dt);
+              // Real-time drivetrain physics: RPM is strictly coupled to actual vehicle speed
+              // through this car's AI gear ratio, final drive, and tire diameter!
+              const gMaxKmh = getGearMaxKmh(gb, dragGearIdx);
+              const gearTopCap = totalGears === 1 ? targetTopKmh : Math.min(Math.round(targetTopKmh * 1.08), gMaxKmh);
+              const computedSpeedRpm = getRpmForSpeedKmh(gb, dragGearIdx, Math.min(raceLocalSpeed, gearTopCap));
+              const launchFloorRpm = (dragGearIdx === 0 && dragLaunchTimeElapsed < 0.45)
+                ? gb.redline * (0.28 + (dragNeedle / 100) * 0.18)
+                : gb.redline * 0.12;
+              dragRpm = Math.min(gb.redline, Math.max(launchFloorRpm, computedSpeedRpm));
 
               if (totalGears > 1 && dragGearIdx < totalGears - 1) {
                 if (dragRpm >= gb.redline * 0.965) {
@@ -10826,7 +10866,8 @@
               } else {
                 raceLocalProg = Math.min(1, raceLocalProg + accelRate * effectiveMult * dt);
                 const rawSpd = Math.round(targetTopKmh * Math.min(1, Math.pow(raceLocalProg * 1.18, 0.56)) * launchMult * dragShiftSpeedScale * (dragShiftBoostTimer > 0 ? 1 + dragShiftBoostBonus * 0.35 : 1));
-                raceLocalSpeed = Math.min(Math.round(targetTopKmh * 1.08), rawSpd);
+                const gearCapForSpd = (totalGears > 1 && dragGearIdx < totalGears - 1) ? Math.round(getGearMaxKmh(gb, dragGearIdx)) : Math.round(targetTopKmh * 1.08);
+                raceLocalSpeed = Math.min(Math.round(targetTopKmh * 1.08), gearCapForSpd, rawSpd);
               }
 
               renderDragShiftTach(myCar);
@@ -10850,7 +10891,15 @@
                   lBtn.textContent = `SHIFT! (G${dragGearIdx + 1} → G${dragGearIdx + 2})`;
                 }
               }
-              if (raceLocalProg >= 1) raceLocalFinishMs = Math.round(elapsed * 1000);
+              if (raceLocalProg >= 1) {
+                raceLocalFinishMs = Math.round(elapsed * 1000);
+                dragPreCrashTimer = 0;
+                dragCrashForfeit = false;
+                dragSwayY = 0;
+                dragSpinDeg = 0;
+                raceLocalSpeed = 0;
+                updateDragSuperchargerWhine(0, false);
+              }
             }
           }
 
