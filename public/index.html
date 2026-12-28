@@ -1184,27 +1184,157 @@
     }
     .car-flip-icon-btn:active { transform: scale(0.9); }
 
-    .race-lane {
+    /* v27.0: Realistic 2-Lane Drag Strip with Colored SVG Car Models & Burnout Smoke */
+    .drag-strip-road {
       position: relative;
-      height: 54px;
-      border-radius: 16px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      height: 122px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #161822 0%, #0d0f16 50%, #161822 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       overflow: hidden;
+      box-shadow: inset 0 6px 20px rgba(0, 0, 0, 0.65);
     }
-    .race-racer {
+    .drag-strip-divider {
       position: absolute;
-      top: 5px;
-      bottom: 5px;
-      left: 6px;
-      width: 68px;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 2px solid #fff;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
-      transition: transform 0.12s linear;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 2px;
+      transform: translateY(-50%);
+      background: repeating-linear-gradient(90deg, rgba(255,255,255,0.42) 0 14px, transparent 14px 28px);
+      pointer-events: none;
     }
-    .race-racer img { width: 100%; height: 100%; object-fit: cover; }
+    .drag-start-line {
+      position: absolute;
+      left: 64px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(251, 191, 36, 0.72);
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.5);
+      pointer-events: none;
+    }
+    .drag-finish-line {
+      position: absolute;
+      right: 10px;
+      top: 0;
+      bottom: 0;
+      width: 18px;
+      background-color: #090b10;
+      background-image:
+        linear-gradient(45deg, #f8fafc 25%, transparent 25%),
+        linear-gradient(-45deg, #f8fafc 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #f8fafc 75%),
+        linear-gradient(-45deg, transparent 75%, #f8fafc 75%);
+      background-size: 12px 12px;
+      background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+      box-shadow: -3px 0 12px rgba(255, 255, 255, 0.25), 0 0 1px rgba(255,255,255,0.65);
+      border-left: 1.5px solid rgba(255,255,255,0.72);
+      border-right: 1.5px solid rgba(255,255,255,0.72);
+      z-index: 2;
+      pointer-events: none;
+    }
+    .drag-finish-label {
+      position: absolute;
+      right: 32px;
+      top: 50%;
+      transform: translateY(-50%) rotate(-90deg);
+      font-size: 8px;
+      font-weight: 900;
+      letter-spacing: 0.22em;
+      color: rgba(255, 255, 255, 0.55);
+      text-transform: uppercase;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .drag-tire-marks {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .drag-car-node {
+      position: absolute;
+      left: 6px;
+      width: 62px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform;
+      transform: translate3d(0px, 0px, 0px);
+      transition: transform 0.08s linear;
+      z-index: 3;
+    }
+    .drag-car-node.lane-p1 { top: 16px; }
+    .drag-car-node.lane-p2 { bottom: 16px; }
+    .drag-car-node svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.85));
+    }
+    @keyframes dragSmokePuff {
+      0%   { transform: translate(0, 0) scale(0.5); opacity: 0.88; }
+      100% { transform: translate(-26px, -6px) scale(2.1); opacity: 0; }
+    }
+    .drag-smoke {
+      position: absolute;
+      left: -6px;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      margin-top: -7px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(241,245,249,0.92) 0%, rgba(148,163,184,0.45) 60%, transparent 100%);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 2;
+    }
+    .drag-car-node.is-burnout .drag-smoke {
+      animation: dragSmokePuff 0.42s ease-out infinite;
+    }
+    .drag-boost-flame {
+      opacity: 0;
+      transition: opacity 0.14s ease;
+    }
+    .drag-car-node.is-boosting .drag-boost-flame {
+      opacity: 1;
+    }
+    .drag-launch-btn {
+      transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+    }
+    .drag-launch-btn.launch-ready {
+      background: rgba(34, 211, 238, 0.22) !important;
+      border-color: rgba(103, 232, 249, 0.95) !important;
+      color: #ecfeff !important;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.55) !important;
+    }
+    .drag-launch-btn.launch-early {
+      background: rgba(244, 63, 94, 0.28) !important;
+      border-color: rgba(251, 113, 133, 0.95) !important;
+      color: #ffe4e6 !important;
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.5) !important;
+    }
+    .drag-launch-btn.launch-perfect {
+      background: rgba(16, 185, 129, 0.30) !important;
+      border-color: rgba(52, 211, 153, 0.98) !important;
+      color: #d1fae5 !important;
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.65) !important;
+    }
+    .drag-launch-btn.launch-good {
+      background: rgba(245, 158, 11, 0.28) !important;
+      border-color: rgba(251, 191, 36, 0.95) !important;
+      color: #fef3c7 !important;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.5) !important;
+    }
+    .drag-launch-btn.launch-late {
+      background: rgba(249, 115, 22, 0.22) !important;
+      border-color: rgba(251, 146, 60, 0.85) !important;
+      color: #ffedd5 !important;
+      box-shadow: none !important;
+    }
 
     .pedal-btn {
       height: 88px;
@@ -2319,6 +2449,12 @@
       background: rgba(255, 255, 255, 0.10);
       border-color: rgba(255, 255, 255, 0.55);
     }
+      #raceReadyBtn.is-ready {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.92), rgba(5, 150, 105, 0.95)) !important;
+      border-color: rgba(110, 231, 183, 0.8) !important;
+      color: #022c22 !important;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-pink-500/40">
@@ -3000,17 +3136,17 @@
               <button type="button" onclick="joinRaceRoom()" class="glass-pill px-2.5 py-2 rounded-xl text-[11px] font-extrabold text-cyan-300 hover:bg-white/10 cursor-pointer">Join</button>
             </div>
             <div id="raceRoomConnected" class="hidden flex items-center justify-between gap-2 px-1">
-              <div>
-                <div class="text-[8px] uppercase tracking-widest text-slate-400 font-bold">Room</div>
+              <button type="button" onclick="copyRaceRoomCode()" title="Tap to copy room code" aria-label="Copy room code" class="text-left cursor-pointer active:scale-95 transition focus:outline-none">
+                <div class="text-[8px] uppercase tracking-widest text-slate-400 font-bold">Room · Tap to copy</div>
                 <div id="raceRoomCodeText" class="text-base font-black tracking-[0.18em] text-pink-300">----</div>
-              </div>
+              </button>
               <div id="raceRoomStatusText" class="text-[10px] font-bold text-slate-300 text-right truncate">Waiting…</div>
             </div>
           </div>
           <button id="raceStartBotBtn" type="button" onclick="startSoloBotRace()" title="Race vs AI Bot" aria-label="Race vs AI Bot" class="ai-circle-btn">
             Ai
           </button>
-          <button id="raceReadyBtn" type="button" onclick="toggleRaceReady()" class="hidden embossed-glass-btn py-3 px-4 rounded-2xl text-xs font-extrabold text-white cursor-pointer">Ready</button>
+          <button id="raceReadyBtn" type="button" aria-pressed="false" onclick="toggleRaceReady()" class="hidden embossed-glass-btn py-3 px-4 rounded-2xl text-xs font-extrabold text-white cursor-pointer transition-all duration-150">Ready</button>
         </div>
       </div>
 
@@ -3026,25 +3162,38 @@
           GET READY
         </div>
 
-        <!-- Drag Mode: 2-Lane Visualizer -->
-        <div id="raceDragViz" class="space-y-2.5">
-          <div>
-            <div class="flex items-center justify-between text-[10px] font-bold text-slate-300 mb-1">
-              <span id="raceP1Label">You</span>
-              <span id="raceP1Speed" class="tabular text-emerald-300">0 km/h</span>
+        <!-- Drag Mode: Unified 2-Lane Drag Strip with Colored SVG Car Models (v27.0) -->
+        <div id="raceDragViz" class="space-y-2">
+          <div class="flex items-center justify-between text-[10px] font-bold text-slate-300 px-0.5">
+            <span class="flex items-center gap-1.5 min-w-0 truncate">
+              <span id="raceP1ColorDot" class="w-2.5 h-2.5 rounded-full inline-block border border-white/50 shrink-0" style="background:#ff5db1;"></span>
+              <span id="raceP1Label" class="truncate">You</span>
+              <span id="raceP1BoostTag" class="hidden px-1.5 py-0.5 rounded-full text-[8px] font-black uppercase bg-cyan-500/25 border border-cyan-400/60 text-cyan-200">BOOST</span>
+            </span>
+            <span id="raceP1Speed" class="tabular text-emerald-300 shrink-0">0 km/h</span>
+          </div>
+          <div id="dragStripRoad" class="drag-strip-road">
+            <svg id="dragTireMarks" class="drag-tire-marks" preserveAspectRatio="none"></svg>
+            <div class="drag-start-line"></div>
+            <div class="drag-strip-divider"></div>
+            <div class="drag-finish-label">FINISH</div>
+            <div class="drag-finish-line"></div>
+            <div id="raceP1Bar" class="drag-car-node lane-p1">
+              <span class="drag-smoke"></span>
+              <span id="raceP1SvgMount" class="w-full h-full block"></span>
             </div>
-            <div class="race-lane">
-              <div id="raceP1Bar" class="race-racer"><img id="raceP1Img" src="" alt="" /></div>
+            <div id="raceP2Bar" class="drag-car-node lane-p2">
+              <span class="drag-smoke"></span>
+              <span id="raceP2SvgMount" class="w-full h-full block"></span>
             </div>
           </div>
-          <div>
-            <div class="flex items-center justify-between text-[10px] font-bold text-slate-300 mb-1">
-              <span id="raceP2Label">Rival</span>
-              <span id="raceP2Speed" class="tabular text-cyan-300">0 km/h</span>
-            </div>
-            <div class="race-lane">
-              <div id="raceP2Bar" class="race-racer"><img id="raceP2Img" src="" alt="" /></div>
-            </div>
+          <div class="flex items-center justify-between text-[10px] font-bold text-slate-300 px-0.5">
+            <span class="flex items-center gap-1.5 min-w-0 truncate">
+              <span id="raceP2ColorDot" class="w-2.5 h-2.5 rounded-full inline-block border border-white/50 shrink-0" style="background:#22d3ee;"></span>
+              <span id="raceP2Label" class="truncate">Rival</span>
+              <span id="raceP2ModsTag" class="hidden text-[8px] font-bold uppercase tracking-wider text-slate-400 truncate"></span>
+            </span>
+            <span id="raceP2Speed" class="tabular text-cyan-300 shrink-0">0 km/h</span>
           </div>
         </div>
 
@@ -3142,7 +3291,7 @@
 
         <!-- Drag mode controls -->
         <div id="raceDragControls" class="hidden pt-1">
-          <button id="raceLaunchBtn" type="button" onclick="onDragLaunchTap()" class="w-full py-4 rounded-2xl embossed-glass-btn text-sm font-black tracking-widest uppercase cursor-pointer">
+          <button id="raceLaunchBtn" type="button" onclick="onDragLaunchTap()" class="drag-launch-btn w-full py-4 rounded-2xl embossed-glass-btn text-sm font-black tracking-widest uppercase cursor-pointer">
             Tap on GREEN to Launch!
           </button>
           <p id="raceDragFeedback" class="text-center text-[11px] font-bold text-slate-400 mt-1.5">Wait for the green light…</p>
@@ -7762,8 +7911,8 @@
       { id: 'slicks', label: 'Traction Slicks', desc: '-1.0s 0–100' },
       { id: 'wing',   label: 'Rear Wing',       desc: '+50 HP' },
       { id: 'weight', label: 'Weight Reduct.',  desc: '-1.0s 0–100' },
-      { id: 'turbo',  label: 'Turbocharger',    desc: '+50 Torque' },
-      { id: 'super',  label: 'Supercharger',    desc: '+50 HP' }
+      { id: 'turbo',  label: 'Turbocharger',    desc: '+150 Torque' },
+      { id: 'super',  label: 'Supercharger',    desc: '+200 HP' }
     ];
     const F1_CIRCUITS = [
       {
@@ -8067,6 +8216,7 @@
     function startRaceEngineGrowl(p1Car, p2Car) {
       try {
         stopRaceEngineGrowl();
+      stopDragSuperchargerWhine();
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
         if (!rtAudioCtx) rtAudioCtx = new AC();
@@ -8280,6 +8430,7 @@
     let raceBotMods = [];
     let raceStartMs = 0;
     let raceLocalLaunched = false;
+      window._dragCrashForfeitFlag = false;
     let raceLocalReactionBonus = 0;
     let raceLocalProg = 0;
     let raceLocalSpeed = 0;
@@ -8654,24 +8805,78 @@
       }
     }
 
+    function updateRaceReadyBtnUI(isReady) {
+      const btn = document.getElementById('raceReadyBtn');
+      if (!btn) return;
+      const ready = Boolean(isReady);
+      btn.classList.toggle('is-ready', ready);
+      btn.setAttribute('aria-pressed', ready ? 'true' : 'false');
+    }
+
+    async function copyRaceRoomCode() {
+      const code = (raceRoom?.code || document.getElementById('raceRoomCodeText')?.textContent || '').trim();
+      if (!code || code === '----') return;
+      let copied = false;
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(code);
+          copied = true;
+        }
+      } catch (_) {}
+      if (!copied) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = code;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          copied = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (_) {}
+      }
+      if (copied) {
+        showToast(`Copied room code ${code}!`, 'bg-emerald-400');
+      } else {
+        showToast(`Room code: ${code}`, 'bg-pink-400');
+      }
+    }
+
     function showConnectedRoomUI() {
       document.getElementById('raceRoomDisconnected')?.classList.add('hidden');
       document.getElementById('raceRoomConnected')?.classList.remove('hidden');
       document.getElementById('raceReadyBtn')?.classList.remove('hidden');
       const codeEl = document.getElementById('raceRoomCodeText');
       if (codeEl && raceRoom) codeEl.textContent = raceRoom.code;
+      const me = raceRoom?.players?.find(p => p.id === racePlayerId);
+      updateRaceReadyBtnUI(Boolean(me && me.ready));
     }
 
     async function toggleRaceReady() {
       if (!raceRoom) return;
-      await syncRaceSelectionToServer();
-      const res = await fetch('/api/race/ready', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: raceRoom.code, playerId: racePlayerId, ready: true })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (data.room) raceRoom = data.room;
-      showToast('Ready! Waiting for rival…', 'bg-emerald-400');
+      const meBefore = raceRoom.players?.find(p => p.id === racePlayerId);
+      const prevReady = Boolean(meBefore && meBefore.ready);
+      const nextReady = !prevReady;
+      updateRaceReadyBtnUI(nextReady);
+      try {
+        if (nextReady) await syncRaceSelectionToServer();
+        const res = await fetch('/api/race/ready', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: raceRoom.code, playerId: racePlayerId, ready: nextReady })
+        });
+        if (!res.ok) throw new Error('ready failed');
+        const data = await res.json().catch(() => ({}));
+        if (data.room) raceRoom = data.room;
+        const meAfter = raceRoom?.players?.find(p => p.id === racePlayerId);
+        const serverReady = meAfter ? Boolean(meAfter.ready) : nextReady;
+        updateRaceReadyBtnUI(serverReady);
+        if (serverReady) showToast('Ready! Waiting for rival…', 'bg-emerald-400');
+        else showToast('Not ready', 'bg-slate-400');
+      } catch (_) {
+        updateRaceReadyBtnUI(prevReady);
+        showToast('Could not update ready state', 'bg-rose-500');
+      }
     }
 
     function applyLiveRoomUpdate(room) {
@@ -8680,6 +8885,8 @@
       if (typeof raceRoom.serverNow === 'number') {
         raceClockOffsetMs = raceRoom.serverNow - Date.now();
       }
+      const myLiveState = raceRoom.players?.find(p => p.id === racePlayerId);
+      updateRaceReadyBtnUI(Boolean(myLiveState && myLiveState.ready));
       if (typeof raceRoom.circuitIdx === 'number' && !isRaceHost() && raceRoom.status === 'lobby') {
         raceCircuitIdx = Math.max(0, Math.min(F1_CIRCUITS.length - 1, raceRoom.circuitIdx));
         RACE_TRACK_SEGMENTS = getActiveCircuit().sectors;
@@ -8793,8 +9000,8 @@
         if (mods.includes('slicks')) accel -= 1.0;
         if (mods.includes('weight')) accel -= 1.0;
         if (mods.includes('wing')) hp += 50;
-        if (mods.includes('super')) hp += 50;
-        if (mods.includes('turbo')) torqueBonus += 50;
+        if (mods.includes('super')) hp += 200;
+        if (mods.includes('turbo')) torqueBonus += 150;
       }
       return { hp, accel: Math.max(1.2, accel), torqueBonus };
     }
@@ -8820,7 +9027,14 @@
           priceSAR: 780000, priceUSD: 208000, rarity: 'legendary', modType: 'none', image: myCar.image
         };
       }
-      raceBotMods = raceMode === 'drag' ? ['slicks'] : [];
+      if (raceMode === 'drag') {
+        const modPool = ['slicks', 'wing', 'weight', 'turbo', 'super'];
+        const maxBotMods = raceBotCar.modType === 'drag' ? 3 : 2;
+        const shuffled = [...modPool].sort(() => Math.random() - 0.5);
+        raceBotMods = shuffled.slice(0, maxBotMods);
+      } else {
+        raceBotMods = [];
+      }
       beginLiveRace(raceBotCar, raceBotMods, 'AI Rival', Date.now() + 2800);
     }
 
@@ -8897,8 +9111,73 @@
       startRaceEngineGrowl(myCar, oppCar);
       document.getElementById('raceP1Label').textContent = getRacePlayerName();
       document.getElementById('raceP2Label').textContent = oppName || 'Rival';
-      document.getElementById('raceP1Img').src = myCar.image;
-      document.getElementById('raceP2Img').src = oppCar.image;
+      const buildDragCarSvg = (color, mods) => {
+        const safeColor = /^#[0-9a-fA-F]{6}$/.test(color || '') ? color : '#e2e8f0';
+        const m = Array.isArray(mods) ? mods : [];
+        const hasWing = m.includes('wing');
+        const hasSlicks = m.includes('slicks');
+        const rearWheelH = hasSlicks ? 5.2 : 3.2;
+        const rearWheelY = hasSlicks ? -12.6 : -11.4;
+        const wingSvg = hasWing
+          ? `<rect x="1.5" y="1" width="4" height="28" rx="1.4" fill="#0f172a" stroke="${safeColor}" stroke-width="1"/>`
+          : '';
+        return `<svg viewBox="0 0 64 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Headlight beams -->
+          <polygon points="56,7 64,2 64,12" fill="rgba(254,249,195,0.34)"/>
+          <polygon points="56,23 64,18 64,28" fill="rgba(254,249,195,0.34)"/>
+          <!-- Exhaust turbo/boost flame -->
+          <polygon class="drag-boost-flame" points="4,11 -6,15 4,19" fill="#38bdf8"/>
+          <polygon class="drag-boost-flame" points="4,12.5 -2,15 4,17.5" fill="#fef08a"/>
+          <!-- Wheels (fatter rear tires when Traction Slicks equipped) -->
+          <rect x="9" y="${15 + rearWheelY}" width="11" height="${rearWheelH}" rx="1.4" fill="#090b10" stroke="rgba(255,255,255,0.22)" stroke-width="0.6"/>
+          <rect x="9" y="${15 - rearWheelY - rearWheelH}" width="11" height="${rearWheelH}" rx="1.4" fill="#090b10" stroke="rgba(255,255,255,0.22)" stroke-width="0.6"/>
+          <rect x="42" y="3.6" width="9" height="3" rx="1.2" fill="#090b10" stroke="rgba(255,255,255,0.22)" stroke-width="0.6"/>
+          <rect x="42" y="23.4" width="9" height="3" rx="1.2" fill="#090b10" stroke="rgba(255,255,255,0.22)" stroke-width="0.6"/>
+          <!-- Car body painted in car.carColor -->
+          <path d="M5 6.5L44 5.2C51.5 5.4 58.2 9.4 58.5 15C58.2 20.6 51.5 24.6 44 24.8L5 23.5C2.8 23.1 2.6 6.9 5 6.5Z" fill="${safeColor}" stroke="rgba(255,255,255,0.72)" stroke-width="1.1"/>
+          <!-- Windshield & roof -->
+          <path d="M18 8.2L37 8.8C41.2 10.6 41.2 19.4 37 21.2L18 21.8C14.8 18.8 14.8 11.2 18 8.2Z" fill="#0b1220" opacity="0.88"/>
+          <!-- Center racing seam -->
+          <line x1="41" y1="15" x2="57" y2="15" stroke="rgba(255,255,255,0.28)" stroke-width="0.9"/>
+          <!-- Taillights -->
+          <rect x="3.2" y="7.5" width="1.8" height="4.2" rx="0.6" fill="#ff2e4d"/>
+          <rect x="3.2" y="18.3" width="1.8" height="4.2" rx="0.6" fill="#ff2e4d"/>
+          ${wingSvg}
+        </svg>`;
+      };
+      const p1Col = /^#[0-9a-fA-F]{6}$/.test(myCar.carColor || '') ? myCar.carColor : '#ff5db1';
+      const p2Col = /^#[0-9a-fA-F]{6}$/.test(oppCar.carColor || '') ? oppCar.carColor : '#22d3ee';
+      const p1Mount = document.getElementById('raceP1SvgMount');
+      const p2Mount = document.getElementById('raceP2SvgMount');
+      if (p1Mount) p1Mount.innerHTML = buildDragCarSvg(p1Col, raceSelectedMods);
+      if (p2Mount) p2Mount.innerHTML = buildDragCarSvg(p2Col, raceBotMods);
+      const p1Dot = document.getElementById('raceP1ColorDot');
+      const p2Dot = document.getElementById('raceP2ColorDot');
+      if (p1Dot) p1Dot.style.background = p1Col;
+      if (p2Dot) p2Dot.style.background = p2Col;
+      document.getElementById('raceP1BoostTag')?.classList.add('hidden');
+      const _tmEl = document.getElementById('dragTireMarks');
+      if (_tmEl) _tmEl.innerHTML = '';
+      const _p2ModsEl = document.getElementById('raceP2ModsTag');
+      if (_p2ModsEl) {
+        if (raceMode === 'drag' && raceBotMods.length) {
+          const shortNames = { slicks: 'Slicks', wing: 'Wing', weight: 'Light', turbo: 'Turbo', super: 'SC' };
+          _p2ModsEl.textContent = `· ${raceBotMods.map(m => shortNames[m] || m).join(' + ')}`;
+          _p2ModsEl.classList.remove('hidden');
+        } else {
+          _p2ModsEl.classList.add('hidden');
+        }
+      }
+      // ALWAYS reset both cars to the far LEFT start line before countdown!
+      const _p1El = document.getElementById('raceP1Bar');
+      const _p2El = document.getElementById('raceP2Bar');
+      if (_p1El) { _p1El.style.transform = 'translate3d(0px,0px,0px)'; _p1El.classList.remove('is-burnout', 'is-boosting'); }
+      if (_p2El) { _p2El.style.transform = 'translate3d(0px,0px,0px)'; _p2El.classList.remove('is-burnout', 'is-boosting'); }
+      const _lBtn = document.getElementById('raceLaunchBtn');
+      if (_lBtn) {
+        _lBtn.className = 'drag-launch-btn w-full py-4 rounded-2xl embossed-glass-btn text-sm font-black tracking-widest uppercase cursor-pointer';
+        _lBtn.textContent = 'Wait for Green…';
+      }
       const isTrack = raceMode === 'track';
       document.getElementById('raceDragControls').classList.toggle('hidden', isTrack);
       document.getElementById('raceTrackControls').classList.toggle('hidden', !isTrack);
@@ -8919,9 +9198,48 @@
 
       const myStats = computeModifiedStats(myCar, raceSelectedMods);
       const botStats = computeModifiedStats(oppCar, raceBotMods);
-      // Pace scaling: 1 mile feels thrilling in ~8-14s on phone
-      const myBaseRate = (0.068 + (myStats.hp / 2200) * 0.045 + (myStats.torqueBonus / 200) * 0.015 + Math.max(0, (8 - myStats.accel) * 0.008));
-      const botBaseRate = (0.068 + (botStats.hp / 2200) * 0.045 + (botStats.torqueBonus / 200) * 0.015 + Math.max(0, (8 - botStats.accel) * 0.008));
+      const hasSlicks = raceSelectedMods.includes('slicks');
+      const hasWing = raceSelectedMods.includes('wing');
+      const hasWeight = raceSelectedMods.includes('weight');
+      const hasTurbo = raceSelectedMods.includes('turbo');
+      const hasSuper = raceSelectedMods.includes('super');
+      const botHasTurbo = raceBotMods.includes('turbo');
+      const botHasSuper = raceBotMods.includes('super');
+      // Realistic top speed scaling: +50 HP (wing) adds +12 km/h; +200 HP (super) adds +48 km/h
+      const baseMyTopKmh = Math.round(180 + Math.min(240, (Number(myCar.hp) || 200) * 0.22));
+      const baseBotTopKmh = Math.round(180 + Math.min(240, (Number(oppCar.hp) || 200) * 0.22));
+      const myWingTopBonus = hasWing ? 12 : 0;
+      const myScTopBonus = hasSuper ? 48 : 0;
+      const botWingTopBonus = raceBotMods.includes('wing') ? 12 : 0;
+      const botScTopBonus = botHasSuper ? 48 : 0;
+      // 0-100 launch acceleration directly reflects -1.0s slicks & weight reduction!
+      // Calibrated 1-mile drag rates: ~8.5s (1000 HP hypercar) to ~13.5s (economy car)
+      const calcDragBaseRate = (stats, mods) => {
+        const hpTerm = Math.min(0.032, (Number(stats.hp) || 150) / 34000);
+        const accelTerm = Math.max(0, (10 - (Number(stats.accel) || 7.5)) * 0.0028);
+        const tqTerm = (Number(stats.torqueBonus) || 0) * 0.00009;
+        const wBonus = (Array.isArray(mods) && mods.includes('weight')) ? 0.004 : 0;
+        return Math.max(0.064, Math.min(0.118, 0.064 + hpTerm + accelTerm + tqTerm + wBonus));
+      };
+      const myBaseRate = calcDragBaseRate(myStats, raceSelectedMods);
+      const botBaseRate = calcDragBaseRate(botStats, raceBotMods);
+      const myLaunchRate = myBaseRate;
+      const botLaunchRate = botBaseRate;
+      let dragLaunchTimeElapsed = 0;
+      let dragTurboPlayed = false;
+      let dragBurnoutPlayed = false;
+      let dragBurnoutTimer = 0;
+      let dragPreCrashTimer = 0;
+      let dragCrashTimer = 0;
+      let dragCrashConcludeTimer = 0;
+      let dragCrashForfeit = false;
+      let dragHasCrashed = false;
+      let dragSwayY = 0;
+      let dragSpinDeg = 0;
+      let botDragSwayY = 0;
+      let dragBotLaunchDelay = 0.28 + Math.random() * 0.22;
+      let dragScOsc = null, dragScGain = null;
+      let prevP1MarkX = null, prevP1MarkY = null;
 
       clearInterval(raceLoopTimer);
       let lastTick = Date.now();
@@ -8946,22 +9264,143 @@
         if (clock) clock.textContent = elapsed.toFixed(2) + 's';
 
         if (raceMode === 'drag') {
-          if (banner) {
-            banner.textContent = raceLocalLaunched ? 'FULL THROTTLE!' : 'GREEN! TAP LAUNCH!';
-            banner.className = 'rounded-2xl py-2.5 text-center bg-emerald-500/20 border border-emerald-400/60 text-sm font-black tracking-widest text-emerald-300';
+          const lBtn = document.getElementById('raceLaunchBtn');
+          if (!raceLocalLaunched) {
+            // Stay planted at the start line (0 km/h) until user presses Launch!
+            raceLocalSpeed = 0;
+            if (banner) {
+              banner.textContent = 'GREEN! TAP LAUNCH!';
+              banner.className = 'rounded-2xl py-2.5 text-center bg-emerald-500/20 border border-emerald-400/60 text-sm font-black tracking-widest text-emerald-300';
+            }
+            if (lBtn && !lBtn.classList.contains('launch-ready')) {
+              lBtn.className = 'drag-launch-btn launch-ready w-full py-4 rounded-2xl text-sm font-black tracking-widest uppercase cursor-pointer';
+              lBtn.textContent = 'LAUNCH NOW!';
+            }
+          } else {
+            dragLaunchTimeElapsed += dt;
+            // Weight reduction + high torque/HP triggers visible tire burnout + screech SFX off the line!
+            const shouldBurnout = hasWeight && ((Number(myCar.hp) || 0) >= 380 || hasTurbo || hasSuper);
+            if (shouldBurnout && !dragBurnoutPlayed) {
+              dragBurnoutPlayed = true;
+              dragBurnoutTimer = 0.95;
+              playDragBurnoutSfx();
+            }
+            if (dragBurnoutTimer > 0) dragBurnoutTimer = Math.max(0, dragBurnoutTimer - dt);
+
+            // Turbocharger boost lag (2.4s) -> mid-race surge + turbo spool sound!
+            const turboSpooling = hasTurbo && dragLaunchTimeElapsed >= 2.4;
+            if (turboSpooling && !dragTurboPlayed) {
+              dragTurboPlayed = true;
+              playDragTurboSpoolSfx();
+            }
+            document.getElementById('raceP1BoostTag')?.classList.toggle('hidden', !turboSpooling);
+
+            // Supercharger gradual HP ramp across the run + subtle rising whine
+            const scRamp = hasSuper ? Math.min(1, dragLaunchTimeElapsed / 7.0) : 0;
+            if (hasSuper && raceLocalSpeed > 20 && !raceLocalFinishMs) {
+              updateDragSuperchargerWhine(raceLocalSpeed, true);
+            } else {
+              updateDragSuperchargerWhine(0, false);
+            }
+
+            // Compute top speed & dynamic acceleration (consistent 8.5s–13.5s 1-mile timing)
+            const torqueBonusMult = 1 + (myStats.torqueBonus / 700) + (turboSpooling ? 0.10 : 0);
+            const launchMult = 1.0 + raceLocalReactionBonus * 0.45;
+            const targetTopKmh = Math.round((baseMyTopKmh + myWingTopBonus + Math.round(myScTopBonus * scRamp)) * (turboSpooling ? 1.04 : 1));
+            const accelRate = myBaseRate * torqueBonusMult * launchMult * (1 + scRamp * 0.06);
+
+            // Traction thresholds without Slicks or Rear Wing:
+            //   < 450 HP -> full street-tire control (no crash risk)
+            //   450-649 HP -> mild wobble, low crash risk
+            //   >= 650 HP -> serious wheelspin danger, higher crash risk
+            const noTraction = !hasSlicks && !hasWing;
+            const crashHazard = noTraction && myStats.hp >= 450;
+            const crashChancePerSec = myStats.hp >= 650 ? 0.45 : 0.16;
+
+            if (dragCrashForfeit) {
+              // Both cars stopped on impact — hold briefly then conclude match (opponent wins!)
+              dragCrashConcludeTimer = Math.max(0, dragCrashConcludeTimer - dt);
+              raceLocalSpeed = 0;
+              raceBotSpeed = 0;
+              dragSwayY = 44; // pinned against opponent lane
+              dragSpinDeg = 22;
+              botDragSwayY = 6;
+              if (banner) {
+                banner.textContent = 'CRASHED INTO RIVAL — MATCH OVER!';
+                banner.className = 'rounded-2xl py-2.5 text-center bg-red-600/35 border border-red-500/85 text-xs font-black tracking-widest text-red-200';
+              }
+              if (dragCrashConcludeTimer <= 0 && !raceHasFinished) {
+                window._dragCrashForfeitFlag = true;
+                raceLocalFinishMs = Math.round(elapsed * 1000);
+                if (!raceBotFinishMs) raceBotFinishMs = Math.max(1000, raceLocalFinishMs - 10);
+                finishRaceNow();
+                return;
+              }
+            } else if (dragPreCrashTimer > 0) {
+              // Dramatic sway & drift ONLY right before crashing into opponent (no 360 spin!)
+              dragPreCrashTimer = Math.max(0, dragPreCrashTimer - dt);
+              const w = 1 - (dragPreCrashTimer / 0.90);
+              dragSwayY = Math.sin(w * Math.PI * 3.0) * (10 + w * 14) + w * 32;
+              dragSpinDeg = Math.cos(w * Math.PI * 3.0) * 16 + w * 10;
+              if (banner) {
+                banner.textContent = 'LOSING CONTROL!';
+                banner.className = 'rounded-2xl py-2.5 text-center bg-amber-500/25 border border-amber-400/75 text-xs font-black tracking-widest text-amber-200';
+              }
+              if (dragPreCrashTimer <= 0) {
+                dragCrashForfeit = true;
+                dragCrashConcludeTimer = 1.25;
+                raceLocalSpeed = 0;
+                raceBotSpeed = 0;
+                playCrashSfx();
+              }
+            } else {
+              botDragSwayY *= 0.85;
+              if (hasSlicks) {
+                dragSwayY = 0; dragSpinDeg = 0; // dead straight line!
+              } else if (hasWing) {
+                dragSwayY = Math.sin(dragLaunchTimeElapsed * 4.5) * 1.4; dragSpinDeg = 0; // planted!
+              } else if (myStats.hp >= 450) {
+                // Subtle realistic wiggle while gripping — NOT constant wild drifting
+                dragSwayY = Math.sin(dragLaunchTimeElapsed * 5.0) * 3.2;
+                dragSpinDeg = Math.cos(dragLaunchTimeElapsed * 5.0) * 2.5;
+                const gap = Math.abs(raceLocalProg - raceBotProg);
+                if (crashHazard && !dragHasCrashed && dragLaunchTimeElapsed > 1.4 && gap < 0.18 && Math.random() < dt * crashChancePerSec) {
+                  dragHasCrashed = true;
+                  dragPreCrashTimer = 0.90;
+                }
+              } else {
+                dragSwayY = 0; dragSpinDeg = 0; // < 450 HP has full control on street tires
+              }
+              if (banner) {
+                banner.textContent = turboSpooling ? 'TURBO BOOST!' : (dragBurnoutTimer > 0 ? 'BURNOUT LAUNCH!' : 'FULL THROTTLE!');
+                banner.className = turboSpooling
+                  ? 'rounded-2xl py-2.5 text-center bg-cyan-500/25 border border-cyan-400/70 text-sm font-black tracking-widest text-cyan-200'
+                  : 'rounded-2xl py-2.5 text-center bg-emerald-500/20 border border-emerald-400/60 text-sm font-black tracking-widest text-emerald-300';
+              }
+            }
+
+            if (!raceLocalFinishMs && !dragCrashForfeit) {
+              const effectiveMult = dragPreCrashTimer > 0 ? 0.65 : (dragBurnoutTimer > 0 ? 0.90 : 1.0);
+              raceLocalProg = Math.min(1, raceLocalProg + accelRate * effectiveMult * dt);
+              const rawSpd = Math.round(targetTopKmh * Math.min(1, Math.pow(raceLocalProg * 1.18, 0.56)) * launchMult);
+              raceLocalSpeed = Math.min(targetTopKmh, rawSpd);
+              if (raceLocalProg >= 1) raceLocalFinishMs = Math.round(elapsed * 1000);
+            }
           }
-          const launchMult = raceLocalLaunched ? (1.0 + raceLocalReactionBonus) : 0.72;
-          if (!raceLocalFinishMs) {
-            raceLocalProg = Math.min(1, raceLocalProg + myBaseRate * launchMult * dt);
-            raceLocalSpeed = Math.round((140 + (myStats.hp * 0.16) + myStats.torqueBonus * 0.35) * Math.min(1.05, 0.35 + raceLocalProg * 0.85) * launchMult);
-            if (raceLocalProg >= 1) raceLocalFinishMs = Math.round(elapsed * 1000);
-          }
-          updateDualRaceEngines(raceLocalSpeed, raceBotSpeed, raceLocalProg, raceBotProg, 'straight', dt, Math.floor(raceLocalProg * 4), false);
-          if (raceIsBotMatch && !raceBotFinishMs) {
-            raceBotProg = Math.min(1, raceBotProg + botBaseRate * 0.96 * dt);
-            raceBotSpeed = Math.round((140 + (botStats.hp * 0.16) + botStats.torqueBonus * 0.35) * Math.min(1.05, 0.35 + raceBotProg * 0.85));
+
+          // AI Rival drag progression (exact same formula as player)
+          if (raceIsBotMatch && !raceBotFinishMs && !dragCrashForfeit && elapsed >= dragBotLaunchDelay) {
+            const bElap = elapsed - dragBotLaunchDelay;
+            const bTurboOn = botHasTurbo && bElap >= 2.4;
+            const bScRamp = botHasSuper ? Math.min(1, bElap / 7.0) : 0;
+            const bTqMult = 1 + (botStats.torqueBonus / 700) + (bTurboOn ? 0.10 : 0);
+            const bTop = Math.round((baseBotTopKmh + botWingTopBonus + Math.round(botScTopBonus * bScRamp)) * (bTurboOn ? 1.04 : 1));
+            const bRate = botBaseRate * bTqMult * (1 + bScRamp * 0.06);
+            raceBotProg = Math.min(1, raceBotProg + bRate * dt);
+            raceBotSpeed = Math.min(bTop, Math.round(bTop * Math.min(1, Math.pow(raceBotProg * 1.18, 0.56))));
             if (raceBotProg >= 1) raceBotFinishMs = Math.round(elapsed * 1000);
           }
+          updateDualRaceEngines(raceLocalSpeed, raceBotSpeed, raceLocalProg, raceBotProg, 'straight', dt, Math.floor(raceLocalProg * 4), dragCrashTimer > 0);
         } else {
           // Track mode: alternate Straight & Corner segments across 10 sectors
           const curLap = Math.min(RACE_TRACK_LAPS, Math.floor(raceLocalProg) + 1);
@@ -9035,11 +9474,48 @@
           if (s1) s1.textContent = `G${rtP1Gear} · ${raceLocalSpeed} km/h`;
           if (s2) s2.textContent = `${raceBotSpeed} km/h`;
         } else {
-          const laneW = (document.querySelector('.race-lane')?.clientWidth || 300) - 80;
+          const roadW = (document.getElementById('dragStripRoad')?.clientWidth || 310) - 82;
           const p1Bar = document.getElementById('raceP1Bar');
           const p2Bar = document.getElementById('raceP2Bar');
-          if (p1Bar) p1Bar.style.transform = `translate3d(${(raceLocalProg * laneW).toFixed(1)}px,0,0)`;
-          if (p2Bar) p2Bar.style.transform = `translate3d(${(raceBotProg * laneW).toFixed(1)}px,0,0)`;
+          const p1X = Math.max(0, raceLocalProg) * roadW;
+          if (p1Bar) {
+            p1Bar.style.transform = `translate3d(${p1X.toFixed(1)}px, ${dragSwayY.toFixed(1)}px, 0) rotate(${dragSpinDeg.toFixed(1)}deg)`;
+            p1Bar.classList.toggle('is-burnout', dragBurnoutTimer > 0);
+            p1Bar.classList.toggle('is-boosting', hasTurbo && dragTurboPlayed && !raceLocalFinishMs);
+          }
+          // Leave twin dark rubber tire marks during burnout OR fishtail drifting/crash
+          const isSliding = dragBurnoutTimer > 0 || dragPreCrashTimer > 0;
+          if (raceLocalLaunched && isSliding && !raceLocalFinishMs) {
+            const tm = document.getElementById('dragTireMarks');
+            const curX = p1X + 14;
+            const curY = 31 + dragSwayY;
+            if (tm && prevP1MarkX !== null && Math.abs(curX - prevP1MarkX) > 1.2) {
+              const ns = 'http://www.w3.org/2000/svg';
+              const opacity = dragBurnoutTimer > 0 ? '0.68' : '0.50';
+              const width = dragBurnoutTimer > 0 ? '3.4' : '2.6';
+              [-7.5, 7.5].forEach(off => {
+                const ln = document.createElementNS(ns, 'line');
+                ln.setAttribute('x1', prevP1MarkX.toFixed(1));
+                ln.setAttribute('y1', (prevP1MarkY + off).toFixed(1));
+                ln.setAttribute('x2', curX.toFixed(1));
+                ln.setAttribute('y2', (curY + off).toFixed(1));
+                ln.setAttribute('stroke', `rgba(2, 4, 8, ${opacity})`);
+                ln.setAttribute('stroke-width', width);
+                ln.setAttribute('stroke-linecap', 'round');
+                tm.appendChild(ln);
+              });
+              while (tm.childNodes.length > 160) tm.removeChild(tm.firstChild);
+            }
+            prevP1MarkX = curX;
+            prevP1MarkY = curY;
+          } else if (raceLocalLaunched) {
+            prevP1MarkX = null;
+            prevP1MarkY = null;
+          }
+          if (p2Bar) {
+            p2Bar.style.transform = `translate3d(${(Math.max(0, raceBotProg) * roadW).toFixed(1)}px, ${botDragSwayY.toFixed(1)}px, 0)`;
+            p2Bar.classList.toggle('is-boosting', botHasTurbo && elapsed > 2.7 && !raceBotFinishMs);
+          }
           document.getElementById('raceP1Speed').textContent = `${raceLocalSpeed} km/h`;
           document.getElementById('raceP2Speed').textContent = `${raceBotSpeed} km/h`;
         }
@@ -9094,10 +9570,133 @@
         const mpMe = (!raceIsBotMatch && raceRoom) ? raceRoom.players.find(p => p.id === racePlayerId) : null;
         const mpRival = (!raceIsBotMatch && raceRoom) ? raceRoom.players.find(p => p.id !== racePlayerId) : null;
         const mpResolved = !!(raceRoom && raceRoom.winnerId && mpMe && mpMe.finishMs && mpRival && mpRival.finishMs);
-        if (!raceHasFinished && raceLocalFinishMs && (raceIsBotMatch ? (raceBotFinishMs || raceBotProg >= (raceMode === 'track' ? RACE_TRACK_LAPS - 0.01 : 0.99)) : mpResolved)) {
+        if (raceIsBotMatch && raceLocalFinishMs && !raceBotFinishMs && banner) {
+          banner.textContent = 'FINISHED! WAITING FOR RIVAL…';
+          banner.className = 'rounded-2xl py-2.5 text-center bg-amber-500/20 border border-amber-400/60 text-xs font-black tracking-widest text-amber-200';
+        }
+        if (!raceHasFinished && raceLocalFinishMs && (raceIsBotMatch ? Boolean(raceBotFinishMs) : mpResolved)) {
           finishRaceNow();
         }
       }, 50);
+    }
+
+    let _dragScCtx = null, _dragScOsc = null, _dragScGain = null;
+    function playDragBurnoutSfx() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = new AC();
+        const len = Math.floor(ctx.sampleRate * 0.95);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.65;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.value = 5.5;
+        bp.frequency.setValueAtTime(1450, ctx.currentTime);
+        bp.frequency.exponentialRampToValueAtTime(2150, ctx.currentTime + 0.55);
+        bp.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.92);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.01, ctx.currentTime);
+        g.gain.linearRampToValueAtTime(0.22, ctx.currentTime + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.94);
+        src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+        src.start(); src.stop(ctx.currentTime + 0.95);
+        setTimeout(() => { try { ctx.close(); } catch (e) {} }, 1100);
+      } catch (e) {}
+    }
+    function playDragTurboSpoolSfx() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = new AC();
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1850, t);
+        osc.frequency.exponentialRampToValueAtTime(5100, t + 0.85);
+        g.gain.setValueAtTime(0.005, t);
+        g.gain.linearRampToValueAtTime(0.085, t + 0.35);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.96);
+        // Subtle blow-off chirp
+        const len = Math.floor(ctx.sampleRate * 0.25);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        const ns = ctx.createBufferSource(); ns.buffer = buf;
+        const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3400;
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.001, t + 0.86);
+        ng.gain.linearRampToValueAtTime(0.09, t + 0.90);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 1.12);
+        ns.connect(hp); hp.connect(ng); ng.connect(ctx.destination);
+        ns.start(t + 0.86); ns.stop(t + 1.14);
+        setTimeout(() => { try { ctx.close(); } catch (e) {} }, 1300);
+      } catch (e) {}
+    }
+    let _dragScPrevGear = 1;
+    function updateDragSuperchargerWhine(speed, active) {
+      try {
+        if (!active || speed <= 10) {
+          if (_dragScGain && _dragScCtx) {
+            _dragScGain.gain.setTargetAtTime(0.0001, _dragScCtx.currentTime, 0.07);
+          }
+          return;
+        }
+        if (!_dragScCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          _dragScCtx = new AC();
+          _dragScOsc = _dragScCtx.createOscillator();
+          const filt = _dragScCtx.createBiquadFilter();
+          filt.type = 'lowpass';
+          filt.frequency.value = 1150;
+          filt.Q.value = 2.8;
+          _dragScGain = _dragScCtx.createGain();
+          _dragScOsc.type = 'sawtooth';
+          _dragScGain.gain.value = 0.0001;
+          _dragScOsc.connect(filt);
+          filt.connect(_dragScGain);
+          _dragScGain.connect(_dragScCtx.destination);
+          _dragScOsc.start();
+          _dragScPrevGear = 1;
+        }
+        // Sync blower whine pitch with virtual gear shifts (G1..G6) at a lower, realistic pitch
+        const gearStops = [0, 58, 114, 174, 238, 304, 440];
+        let gIdx = 0;
+        for (let i = 0; i < gearStops.length - 1; i++) {
+          if (speed >= gearStops[i]) gIdx = i;
+        }
+        const gNum = gIdx + 1;
+        const gLow = gearStops[gIdx];
+        const gHigh = gearStops[gIdx + 1];
+        const rpmFrac = Math.max(0, Math.min(1, (speed - gLow) / Math.max(1, gHigh - gLow)));
+        const t = _dragScCtx.currentTime;
+        const f = 210 + rpmFrac * 340 + gIdx * 18;
+        if (gNum !== _dragScPrevGear) {
+          _dragScPrevGear = gNum;
+          // Quick crisp pitch drop on upshift!
+          _dragScOsc.frequency.cancelScheduledValues(t);
+          _dragScOsc.frequency.setValueAtTime(f * 0.72, t);
+          _dragScGain.gain.cancelScheduledValues(t);
+          _dragScGain.gain.setValueAtTime(0.015, t);
+          _dragScGain.gain.linearRampToValueAtTime(0.052, t + 0.09);
+        } else {
+          _dragScOsc.frequency.setTargetAtTime(f, t, 0.05);
+          _dragScGain.gain.setTargetAtTime(0.052, t, 0.08);
+        }
+      } catch (e) {}
+    }
+    function stopDragSuperchargerWhine() {
+      try {
+        if (_dragScCtx) { _dragScCtx.close(); }
+      } catch (e) {}
+      _dragScCtx = null; _dragScOsc = null; _dragScGain = null;
     }
 
     function onDragLaunchTap() {
@@ -9105,20 +9704,43 @@
       const now = Date.now();
       const diff = (now - raceStartMs) / 1000;
       const fb = document.getElementById('raceDragFeedback');
+      const btn = document.getElementById('raceLaunchBtn');
       if (diff < 0) {
         if (fb) fb.textContent = 'Too early! Wait for GREEN!';
+        if (btn) {
+          btn.className = 'drag-launch-btn launch-early w-full py-4 rounded-2xl text-sm font-black tracking-widest uppercase cursor-pointer';
+          btn.textContent = 'TOO EARLY!';
+          setTimeout(() => {
+            if (!raceLocalLaunched && btn) {
+              btn.className = 'drag-launch-btn w-full py-4 rounded-2xl embossed-glass-btn text-sm font-black tracking-widest uppercase cursor-pointer';
+              btn.textContent = 'Wait for Green…';
+            }
+          }, 420);
+        }
         return;
       }
       raceLocalLaunched = true;
       if (diff <= 0.35) {
         raceLocalReactionBonus = 0.22;
-        if (fb) fb.textContent = `PERFECT LAUNCH! (+22% boost)`;
+        if (fb) fb.textContent = `PERFECT LAUNCH! (${diff.toFixed(2)}s · +22% boost)`;
+        if (btn) {
+          btn.className = 'drag-launch-btn launch-perfect w-full py-4 rounded-2xl text-sm font-black tracking-widest uppercase cursor-pointer';
+          btn.textContent = 'PERFECT LAUNCH!';
+        }
       } else if (diff <= 0.85) {
         raceLocalReactionBonus = 0.12;
-        if (fb) fb.textContent = `GOOD LAUNCH! (+12% boost)`;
+        if (fb) fb.textContent = `GOOD LAUNCH! (${diff.toFixed(2)}s · +12% boost)`;
+        if (btn) {
+          btn.className = 'drag-launch-btn launch-good w-full py-4 rounded-2xl text-sm font-black tracking-widest uppercase cursor-pointer';
+          btn.textContent = 'GOOD LAUNCH!';
+        }
       } else {
-        raceLocalReactionBonus = 0.04;
-        if (fb) fb.textContent = `Launched (${diff.toFixed(2)}s reaction)`;
+        raceLocalReactionBonus = 0.03;
+        if (fb) fb.textContent = `LATE LAUNCH (${diff.toFixed(2)}s reaction)`;
+        if (btn) {
+          btn.className = 'drag-launch-btn launch-late w-full py-4 rounded-2xl text-sm font-black tracking-widest uppercase cursor-pointer';
+          btn.textContent = 'LATE LAUNCH';
+        }
       }
     }
 
@@ -9163,14 +9785,19 @@
       } else {
         myTime = myTime || (raceMode === 'track' ? 42000 : 14000);
         rivalTime = rivalTime || (myTime + 350);
-        won = myTime <= rivalTime;
+        won = window._dragCrashForfeitFlag ? false : (myTime <= rivalTime);
+      }
+      if (window._dragCrashForfeitFlag) {
+        won = false;
       }
 
       document.getElementById('raceResultHeadline').textContent = won ? 'YOU WIN!' : 'DEFEATED';
       document.getElementById('raceResultHeadline').className = won
         ? 'text-2xl font-black tracking-tight you-win-neon'
         : 'text-2xl font-black tracking-tight text-rose-400';
-      document.getElementById('raceResultSub').textContent = raceMode === 'drag' ? '1-Mile Drag Strip Complete' : `${getActiveCircuit().name} • 3 Laps Complete`;
+      document.getElementById('raceResultSub').textContent = window._dragCrashForfeitFlag
+        ? 'Disqualified — Crashed into Rival'
+        : (raceMode === 'drag' ? '1-Mile Drag Strip Complete' : `${getActiveCircuit().name} • 3 Laps Complete`);
       document.getElementById('raceResP1Car').textContent = myCar ? myCar.name : 'Your Car';
       document.getElementById('raceResP1Time').textContent = (myTime / 1000).toFixed(2) + 's';
       document.getElementById('raceResP2Car').textContent = raceBotCar ? raceBotCar.name : 'Rival Car';
@@ -9247,6 +9874,7 @@
           body: JSON.stringify({ code: raceRoom.code })
         }).catch(() => {});
       }
+      updateRaceReadyBtnUI(false);
       showRaceView('lobby');
       renderRaceCarPicker();
       renderRaceMods();
