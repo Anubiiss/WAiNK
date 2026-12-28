@@ -2449,7 +2449,428 @@
       background: rgba(255, 255, 255, 0.10);
       border-color: rgba(255, 255, 255, 0.55);
     }
-      #raceReadyBtn.is-ready {
+  
+    /* === WAiNK v28.0: Duel Lobby Layout === */
+    .race-map-preview {
+      position: relative;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.85), rgba(6, 9, 18, 0.92));
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 8px 20px rgba(0,0,0,0.35);
+    }
+    .race-duel-card {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      border-radius: 20px;
+      overflow: hidden;
+      background: linear-gradient(160deg, rgba(18, 22, 34, 0.94), rgba(7, 10, 18, 0.98));
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      transition: box-shadow 0.28s ease, border-color 0.28s ease, transform 0.22s ease;
+    }
+    .race-duel-card img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .race-duel-card.is-ready {
+      border-color: #6ee7b7 !important;
+      box-shadow: 0 0 0 2px #34d399, 0 0 22px rgba(16, 185, 129, 0.8), 0 0 42px rgba(16, 185, 129, 0.4) !important;
+    }
+    .race-duel-card .race-ready-check {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #34d399, #059669);
+      border: 2px solid #d1fae5;
+      color: #022c22;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.85);
+      opacity: 0;
+      transform: scale(0.35);
+      transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 12;
+      pointer-events: none;
+    }
+    .race-duel-card.is-ready .race-ready-check {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .race-duel-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(3, 5, 10, 0.94) 0%, rgba(3, 5, 10, 0.32) 48%, rgba(3, 5, 10, 0.12) 100%);
+      pointer-events: none;
+      z-index: 3;
+    }
+    @keyframes aiShuffleLand {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.07); }
+      65% { transform: scale(0.97); }
+      100% { transform: scale(1); }
+    }
+    .ai-shuffle-land {
+      animation: aiShuffleLand 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .race-lobby-mods-bar {
+      width: 100%;
+      border-radius: 18px;
+      padding: 12px 14px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.15s ease, border-color 0.18s ease;
+    }
+    .race-lobby-mods-bar:active {
+      transform: scale(0.985);
+    }
+    .race-lobby-mods-bar:hover {
+      border-color: rgba(244, 114, 182, 0.5);
+    }
+    .race-code-box {
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 6px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+    .race-code-box:active { transform: scale(0.95); }
+    .race-code-box:hover { border-color: rgba(244, 114, 182, 0.55); }
+
+    /* Both-ready VS countdown mode */
+    #raceLobbyView.race-vs-countdown-mode .race-lobby-chrome {
+      display: none !important;
+    }
+    #raceModal.race-hide-header #raceModalHeader {
+      display: none !important;
+    }
+    #raceLobbyView.race-vs-countdown-mode #raceLobbyTopRow {
+      justify-content: center;
+    }
+    #raceLobbyView.race-vs-countdown-mode #raceMapPreviewWrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #raceLobbyView.race-vs-countdown-mode #raceMapPreviewBox {
+      width: 78%;
+      max-width: 240px;
+      height: 112px;
+      margin: 0 auto;
+    }
+    #raceLobbyView.race-vs-countdown-mode #raceVsMapTitle {
+      display: block !important;
+    }
+    @keyframes racePinkFlicker {
+      0%, 100% { opacity: 1; text-shadow: 0 0 12px rgba(255,62,165,0.95), 0 0 28px rgba(255,62,165,0.55); }
+      18% { opacity: 0.35; text-shadow: none; }
+      24% { opacity: 1; }
+      52% { opacity: 0.55; }
+      58% { opacity: 1; }
+      82% { opacity: 0.25; }
+      88% { opacity: 1; }
+    }
+    .race-vs-pinkslip-flicker {
+      animation: racePinkFlicker 0.9s infinite;
+    }
+    @keyframes raceReadyBreathe {
+      0%, 100% {
+        border-color: rgba(110, 231, 183, 0.72);
+        box-shadow: 0 0 0 1.5px rgba(52, 211, 153, 0.65), 0 0 16px rgba(16, 185, 129, 0.45), 0 0 30px rgba(16, 185, 129, 0.22);
+        transform: scale(1);
+      }
+      50% {
+        border-color: #a7f3d0;
+        box-shadow: 0 0 0 3.5px #34d399, 0 0 36px rgba(16, 185, 129, 0.95), 0 0 68px rgba(52, 211, 153, 0.65);
+        transform: scale(1.03);
+      }
+    }
+    .race-duel-card.is-breathing {
+      animation: raceReadyBreathe 0.72s ease-in-out 3 both !important;
+    }
+    #raceLobbyView.race-fade-out {
+      opacity: 0;
+      transform: scale(0.97);
+      transition: opacity 0.34s ease, transform 0.34s ease;
+    }
+
+    /* Vertical Car Carousel Overlay */
+    #raceVertPickerOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      background: rgba(4, 6, 12, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #raceVertPickerOverlay.hidden { display: none; }
+    .race-vert-track {
+      width: 100%;
+      max-width: 280px;
+      height: 70vh;
+      max-height: 540px;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      padding: 155px 0;
+      scrollbar-width: none;
+    }
+    .race-vert-track::-webkit-scrollbar { display: none; }
+    .race-vert-card {
+      position: relative;
+      width: 218px;
+      height: 274px;
+      flex: 0 0 274px;
+      border-radius: 24px;
+      overflow: hidden;
+      scroll-snap-align: center;
+      border: 2px solid rgba(255,255,255,0.16);
+      background: #0b0f1a;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+      transform: scale(0.84);
+      opacity: 0.55;
+      transition: transform 0.22s ease, opacity 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+      cursor: pointer;
+    }
+    .race-vert-card.is-center {
+      transform: scale(1.03);
+      opacity: 1;
+      border-color: #f472b6;
+      box-shadow: 0 0 0 2px rgba(244,114,182,0.55), 0 0 28px rgba(244,114,182,0.45), 0 18px 42px rgba(0,0,0,0.65);
+    }
+    .race-vert-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Mods Menu Overlay */
+    #raceModsMenuOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      background: rgba(4, 6, 12, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #raceModsMenuOverlay.hidden { display: none; }
+    .race-rarity-bubble {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -56%);
+      width: 72px;
+      height: 72px;
+      border-radius: 999px;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px;
+      background: rgba(8, 12, 22, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 2.5px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 0 0 4px rgba(4, 6, 12, 0.85), 0 0 22px rgba(255, 255, 255, 0.28);
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .race-rarity-bubble:active {
+      transform: translate(-50%, -56%) scale(0.92);
+    }
+    #raceLobbyView.race-vs-countdown-mode .race-rarity-bubble {
+      pointer-events: none;
+    }
+    @keyframes raceRematchPulse {
+      0%, 100% { box-shadow: 0 0 14px rgba(16,185,129,0.55), inset 0 1px 0 rgba(255,255,255,0.4); }
+      50% { box-shadow: 0 0 28px rgba(52,211,153,0.92), inset 0 1px 0 rgba(255,255,255,0.55); }
+    }
+    #raceRematchBtn.is-prompted {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.94), rgba(5, 150, 105, 0.96)) !important;
+      border-color: rgba(167, 243, 208, 0.9) !important;
+      color: #022c22 !important;
+      animation: raceRematchPulse 1.15s ease-in-out infinite;
+    }
+    #raceRematchBtn.is-waiting {
+      background: rgba(16, 185, 129, 0.22) !important;
+      border-color: rgba(52, 211, 153, 0.65) !important;
+      color: #a7f3d0 !important;
+    }
+    /* === WAiNK v28.4: Dynamic Gradient Drag Launch Gauge === */
+    .drag-gauge-text-grad {
+      background: linear-gradient(90deg, #ef4444 0%, #f97316 18%, #eab308 35%, #22c55e 50%, #eab308 65%, #f97316 82%, #ef4444 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .drag-gauge-track {
+      position: relative;
+      height: 14px;
+      border-radius: 999px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      margin-top: 6px;
+    }
+    .drag-gauge-sweet {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.94);
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.9);
+      pointer-events: none;
+    }
+    .drag-gauge-needle {
+      position: absolute;
+      top: -4px;
+      bottom: -4px;
+      width: 6px;
+      border-radius: 999px;
+      background: #ffffff;
+      box-shadow: 0 0 10px #fff, 0 0 20px rgba(255, 255, 255, 0.85);
+      transform: translateX(-50%);
+      left: 0%;
+    }
+    /* === WAiNK v29.0: 22-segment dashed RPM tachometer (no gradient) === */
+    .drag-tach-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 22px;
+      margin-top: 6px;
+    }
+    .drag-tach-segments {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 100%;
+    }
+    .drag-tach-seg {
+      flex: 1;
+      height: 12px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.11);
+      transition: background-color 0.04s linear, height 0.05s linear, box-shadow 0.05s linear;
+    }
+    .drag-tach-seg.zone-early {
+      height: 14px;
+      background: #f8fafc !important;
+      box-shadow: 0 0 7px rgba(255, 255, 255, 0.65);
+    }
+    .drag-tach-seg.zone-perfect {
+      height: 16px;
+      background: #22c55e !important;
+      box-shadow: 0 0 11px rgba(34, 197, 94, 0.92), 0 0 20px rgba(34, 197, 94, 0.45);
+    }
+    .drag-tach-seg.zone-late {
+      height: 18px;
+      background: #ff2e4d !important;
+      box-shadow: 0 0 12px rgba(255, 46, 77, 0.95), 0 0 22px rgba(255, 46, 77, 0.55);
+    }
+    .drag-tach-redline {
+      width: 5px;
+      height: 22px;
+      border-radius: 2px;
+      background: #ff2e4d;
+      box-shadow: 0 0 10px rgba(255, 46, 77, 0.85), 0 0 20px rgba(255, 46, 77, 0.45);
+      flex-shrink: 0;
+    }
+    .drag-tach-redline.is-stagnant {
+      background: #ff4d6d;
+      box-shadow: 0 0 14px #ff2e4d, 0 0 28px #ff2e4d;
+      animation: dragRedlinePulse 0.16s ease-in-out infinite alternate;
+    }
+    @keyframes dragRedlinePulse {
+      from { transform: scaleY(0.92); opacity: 0.72; }
+      to { transform: scaleY(1.08); opacity: 1; }
+    }
+    #raceLaunchBtn.shift-active {
+      border-color: rgba(255, 255, 255, 0.55) !important;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(30, 41, 59, 0.80)) !important;
+      box-shadow: 0 0 16px rgba(255, 255, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+      color: #f8fafc !important;
+    }
+    #raceLaunchBtn.shift-perfect {
+      border-color: rgba(52, 211, 153, 0.95) !important;
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.55), rgba(6, 78, 59, 0.85)) !important;
+      box-shadow: 0 0 26px rgba(52, 211, 153, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+      color: #ecfdf5 !important;
+    }
+    #raceLaunchBtn.shift-early {
+      border-color: rgba(249, 115, 22, 0.85) !important;
+      background: linear-gradient(145deg, rgba(234, 88, 12, 0.42), rgba(124, 45, 18, 0.78)) !important;
+      color: #ffedd5 !important;
+    }
+    #raceLaunchBtn.shift-stagnant {
+      border-color: rgba(255, 46, 77, 0.95) !important;
+      background: linear-gradient(145deg, rgba(225, 29, 72, 0.58), rgba(136, 19, 55, 0.88)) !important;
+      box-shadow: 0 0 26px rgba(255, 46, 77, 0.75) !important;
+      color: #ffe4e6 !important;
+    }
+    #raceLaunchBtn.shift-top {
+      border-color: rgba(56, 189, 248, 0.75) !important;
+      background: linear-gradient(145deg, rgba(14, 165, 233, 0.30), rgba(12, 74, 110, 0.72)) !important;
+      color: #e0f2fe !important;
+    }
+    #raceLaunchBtn.is-holding-throttle {
+      transform: scale(0.975);
+      border-color: rgba(52, 211, 153, 0.85) !important;
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.45), rgba(6, 78, 59, 0.78)) !important;
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+    }
+    #raceLaunchBtn,
+    #raceGasBtn,
+    #raceBrakeBtn,
+    #raceLiveView button,
+    #raceLiveView img {
+      -webkit-touch-callout: none !important;
+      -webkit-user-select: none !important;
+      user-select: none !important;
+      -webkit-user-drag: none !important;
+      touch-action: none !important;
+    }
+    #raceLiveView {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    #raceReadyBtn.is-ready {
       background: linear-gradient(135deg, rgba(16, 185, 129, 0.92), rgba(5, 150, 105, 0.95)) !important;
       border-color: rgba(110, 231, 183, 0.8) !important;
       color: #022c22 !important;
@@ -3066,88 +3487,152 @@
     </div>
   </div>
 
-  <!-- MODAL: WAiNK OFF — MULTIPLAYER RACE (v23.0) -->
+  <!-- MODAL: WAiNK OFF — MULTIPLAYER RACE (v28.0) -->
   <div id="raceModal" class="modal-backdrop" onclick="if(event.target===this) closeRaceModal()">
-    <div class="modal-card max-w-md glass-strong rounded-3xl p-5 border border-pink-500/30 shadow-2xl">
-      <div class="flex items-center justify-between mb-3">
+    <div class="modal-card max-w-md glass-strong rounded-3xl p-4 sm:p-5 border border-pink-500/30 shadow-2xl relative overflow-hidden">
+      <div id="raceModalHeader" class="flex items-center justify-between mb-2.5">
         <div>
-          <div class="text-lg font-black tracking-wider text-pink-400" style="text-shadow:0 0 12px rgba(255,62,165,0.55);">WAiNK OFF</div>
-          <p class="text-[11px] font-bold uppercase tracking-widest text-slate-400">Race • Multiplayer Arena</p>
+          <div class="text-base font-black tracking-wider text-pink-400" style="text-shadow:0 0 12px rgba(255,62,165,0.55);">WAiNK OFF</div>
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Race • Multiplayer Arena</p>
         </div>
         <button type="button" onclick="closeRaceModal()" aria-label="Close Race" class="w-8 h-8 rounded-full glass-pill flex items-center justify-center text-white hover:bg-white/15 cursor-pointer">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
-      <!-- STEP 1: LOBBY / ROOM SETUP -->
-      <div id="raceLobbyView" class="space-y-3.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <button id="raceModeDrag" type="button" onclick="setRaceMode('drag')" class="px-3 py-1.5 rounded-full text-[11px] font-extrabold bg-white text-black cursor-pointer">Drag (1 Mile)</button>
-            <button id="raceModeTrack" type="button" onclick="setRaceMode('track')" class="px-3 py-1.5 rounded-full text-[11px] font-extrabold glass-pill text-slate-300 cursor-pointer">Race Track</button>
+      <!-- STEP 1: LOBBY / ROOM SETUP (v28.0 Sketch Layout) -->
+      <div id="raceLobbyView" class="space-y-3 relative">
+        <!-- Top Row: Map Graphic + Map Name & Pink Slip -->
+        <div id="raceLobbyTopRow" class="flex items-center gap-3">
+          <div id="raceMapPreviewWrap" class="shrink-0">
+            <button id="raceMapPreviewBox" type="button" onclick="cycleLobbyMapQuick()" title="Tap to switch map" class="race-map-preview w-[124px] h-[84px] cursor-pointer">
+              <svg id="raceLobbyMapSvg" viewBox="0 0 360 206" class="w-full h-full block"></svg>
+            </button>
+            <div id="raceVsMapTitle" class="hidden text-center text-xs font-black uppercase tracking-widest text-cyan-300 mt-1.5"></div>
           </div>
-          <button id="pinkSlipToggleBtn" type="button" onclick="togglePinkSlip()" class="pink-slip-pill">
-            <span class="w-2 h-2 rounded-full bg-pink-400"></span>
-            <span id="pinkSlipLabel">Pink Slip: OFF</span>
-          </button>
+          <div class="race-lobby-chrome flex-1 min-w-0 space-y-2">
+            <div class="flex items-center gap-1">
+              <button id="circuitPrevBtn" type="button" onclick="cycleRaceCircuit(-1)" aria-label="Previous circuit" class="w-7 h-7 rounded-full glass-pill hover:bg-white/15 flex items-center justify-center text-white shrink-0 cursor-pointer">
+                <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+              </button>
+              <div class="min-w-0 flex-1 text-center px-0.5">
+                <div id="raceCircuitName" class="text-sm font-black tracking-wide text-white truncate">1-Mile Drag Strip</div>
+                <div id="raceCircuitMeta" class="text-[9px] font-bold uppercase tracking-wider text-cyan-300/90 truncate">1.609 km · Straight-Line</div>
+              </div>
+              <button id="circuitNextBtn" type="button" onclick="cycleRaceCircuit(1)" aria-label="Next circuit" class="w-7 h-7 rounded-full glass-pill hover:bg-white/15 flex items-center justify-center text-white shrink-0 cursor-pointer">
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5 justify-center">
+              <button id="raceModeDrag" type="button" onclick="setRaceMode('drag')" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-white text-black cursor-pointer">Drag</button>
+              <button id="raceModeTrack" type="button" onclick="setRaceMode('track')" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold glass-pill text-slate-300 cursor-pointer">Track</button>
+            </div>
+            <button id="pinkSlipToggleBtn" type="button" onclick="togglePinkSlip()" class="pink-slip-pill w-full justify-center">
+              <span class="w-2 h-2 rounded-full bg-pink-400"></span>
+              <span id="pinkSlipLabel">Pink Slip: OFF</span>
+            </button>
+          </div>
         </div>
-        <p id="pinkSlipWarn" class="hidden text-[11px] font-bold text-pink-300 bg-pink-500/10 border border-pink-500/30 rounded-xl px-3 py-1.5">
-          Winner steals the loser's car that lost!
+        <p id="pinkSlipWarn" class="race-lobby-chrome hidden text-[10px] font-bold text-pink-300 bg-pink-500/10 border border-pink-500/30 rounded-xl px-3 py-1 text-center">
+          Winner steals the loser's car!
         </p>
 
-        <!-- F1 Circuit Selector (replaces old Create Room slot) -->
-        <div id="raceCircuitBar" class="glass-pill rounded-2xl px-2.5 py-2.5 flex items-center justify-between gap-2">
-          <button id="circuitPrevBtn" type="button" onclick="cycleRaceCircuit(-1)" aria-label="Previous circuit" class="w-9 h-9 rounded-full glass-pill hover:bg-white/15 flex items-center justify-center text-white shrink-0 cursor-pointer">
-            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        <!-- Dual Car Cards Row: My Car (Left) vs Opponent Car (Right) -->
+        <div id="raceDuelCardsRow" class="relative grid grid-cols-2 gap-3 pt-0.5">
+          <!-- Center Rarity Lock Bubble (cycles rarities + Open Race) -->
+          <button id="raceRarityBubble" type="button" onclick="cycleRaceRarityLock()" title="Tap to change rarity lock" aria-label="Change race rarity lock" class="race-rarity-bubble">
+            <span id="raceRarityBubbleDot" class="w-2.5 h-2.5 rounded-full mb-1"></span>
+            <span id="raceRarityBubbleText" class="text-[9px] font-black uppercase tracking-wider leading-tight text-white">Open Race</span>
           </button>
-          <div class="text-center min-w-0 flex-1 px-1">
-            <div id="raceCircuitName" class="text-xs font-black tracking-wide text-white truncate">Jeddah Corniche</div>
-            <div id="raceCircuitMeta" class="text-[9px] font-bold uppercase tracking-wider text-cyan-300/90 truncate mt-0.5">6.174 km · 27 Turns · 79% Gas</div>
+          <!-- My Car Card -->
+          <div class="flex flex-col gap-1">
+            <button id="raceMyCardSlot" type="button" onclick="openRaceVertPicker()" class="race-duel-card w-full cursor-pointer text-left">
+              <img id="raceMyCardImg" src="" alt="Your car" class="hidden" />
+              <div class="race-duel-scrim"></div>
+              <div class="race-ready-check" aria-label="Ready">
+                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <span id="raceMyDragBadge" class="hidden absolute top-2 left-2 z-10 px-1.5 py-0.5 rounded-full bg-amber-400 text-black text-[7px] font-black tracking-wide">+1 MOD</span>
+              <div class="absolute inset-x-2.5 bottom-2.5 z-10 pointer-events-none">
+                <div id="raceMyCardStats" class="text-[9px] font-bold text-cyan-300 leading-tight truncate">-- HP · --s</div>
+                <div id="raceMyCardName" class="text-xs font-black text-white leading-tight truncate mt-0.5">Tap to Pick</div>
+                <div id="raceMyCardYear" class="text-[8px] font-bold uppercase tracking-wider text-white/60 truncate mt-0.5">Change Car</div>
+              </div>
+            </button>
+            <div class="text-center text-[10px] font-black uppercase tracking-widest text-rose-300">You</div>
           </div>
-          <button id="circuitNextBtn" type="button" onclick="cycleRaceCircuit(1)" aria-label="Next circuit" class="w-9 h-9 rounded-full glass-pill hover:bg-white/15 flex items-center justify-center text-white shrink-0 cursor-pointer">
-            <i data-lucide="chevron-right" class="w-4 h-4"></i>
-          </button>
-        </div>
 
-        <!-- Car Picker -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Pick Your Car</span>
-            <span id="racePickedCarLabel" class="text-[10px] font-bold text-cyan-300 truncate max-w-[190px]">None selected</span>
-          </div>
-          <div id="raceCarPicker" class="rc-stage"></div>
-        </div>
-
-        <!-- Drag Mods Picker (only shown in Drag mode) -->
-        <div id="raceDragModsSection">
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Drag Mods</span>
-            <span id="raceModsCountBadge" class="text-[10px] font-extrabold text-pink-300">0 / 2 mods</span>
-          </div>
-          <div id="raceModsGrid" class="grid grid-cols-2 gap-1.5"></div>
-        </div>
-
-        <!-- Bottom Row: Create Room Bar + Circular Ai Toggle -->
-        <div class="flex items-center gap-2 pt-1">
-          <div class="glass-pill rounded-2xl p-2 flex-1 min-w-0">
-            <div id="raceRoomDisconnected" class="flex items-center gap-1.5">
-              <button type="button" onclick="createRaceRoom()" class="embossed-glass-btn flex-1 py-2 px-2 rounded-xl text-[11px] font-extrabold whitespace-nowrap cursor-pointer">Create Room</button>
-              <input id="raceJoinInput" maxlength="4" placeholder="CODE" class="w-16 px-1.5 py-2 rounded-xl bg-black/40 border border-white/15 text-center text-[11px] font-black uppercase tracking-widest text-white focus:outline-none focus:border-pink-400" />
-              <button type="button" onclick="joinRaceRoom()" class="glass-pill px-2.5 py-2 rounded-xl text-[11px] font-extrabold text-cyan-300 hover:bg-white/10 cursor-pointer">Join</button>
+          <!-- Opponent Car Card -->
+          <div class="flex flex-col gap-1">
+            <div id="raceOppCardSlot" class="race-duel-card w-full text-left">
+              <img id="raceOppCardImg" src="" alt="Opponent car" class="hidden" />
+              <div class="race-duel-scrim"></div>
+              <div id="raceOppPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center p-3 text-center z-10">
+                <div class="w-10 h-10 rounded-full border border-cyan-400/40 bg-cyan-500/10 flex items-center justify-center text-cyan-300 font-black text-xs mb-1.5">VS</div>
+                <div class="text-[11px] font-black text-slate-200 leading-tight">No Rival</div>
+                <div class="text-[9px] font-bold text-slate-400 mt-0.5">Join room or tap Ai</div>
+              </div>
+              <div class="race-ready-check" aria-label="Opponent Ready">
+                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <div id="raceOppCardInfo" class="hidden absolute inset-x-2.5 bottom-2.5 z-10 pointer-events-none">
+                <div id="raceOppCardStats" class="text-[9px] font-bold text-cyan-300 leading-tight truncate">-- HP · --s</div>
+                <div id="raceOppCardName" class="text-xs font-black text-white leading-tight truncate mt-0.5">Rival</div>
+                <div id="raceOppCardYear" class="text-[8px] font-bold uppercase tracking-wider text-white/60 truncate mt-0.5"></div>
+              </div>
             </div>
-            <div id="raceRoomConnected" class="hidden flex items-center justify-between gap-2 px-1">
-              <button type="button" onclick="copyRaceRoomCode()" title="Tap to copy room code" aria-label="Copy room code" class="text-left cursor-pointer active:scale-95 transition focus:outline-none">
-                <div class="text-[8px] uppercase tracking-widest text-slate-400 font-bold">Room · Tap to copy</div>
-                <div id="raceRoomCodeText" class="text-base font-black tracking-[0.18em] text-pink-300">----</div>
-              </button>
-              <div id="raceRoomStatusText" class="text-[10px] font-bold text-slate-300 text-right truncate">Waiting…</div>
+            <div id="raceOppLabel" class="text-center text-[10px] font-black uppercase tracking-widest text-cyan-300">Opponent</div>
+          </div>
+        </div>
+
+        <!-- Flickering Pink Slip Banner (shown UNDER car cards during both-ready countdown if ON) -->
+        <div id="raceVsPinkSlipBanner" class="hidden text-center py-1.5">
+          <div class="inline-block px-4 py-1.5 rounded-full bg-pink-500/20 border border-pink-400/70 text-xs font-black uppercase tracking-[0.22em] text-pink-300 race-vs-pinkslip-flicker">
+            PINK SLIP ON THE LINE
+          </div>
+        </div>
+
+        <!-- Wide Mods Button -->
+        <div id="raceDragModsSection" class="race-lobby-chrome">
+          <button id="raceModsOpenBtn" type="button" onclick="openRaceModsMenu()" class="race-lobby-mods-bar">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-sm font-black uppercase tracking-[0.16em] text-white">Mods</span>
+              <span id="raceModsSummaryText" class="text-[10px] font-bold text-pink-300 truncate">Tap to equip</span>
+            </div>
+            <span id="raceModsCountBadge" class="px-2 py-0.5 rounded-full bg-pink-500/20 border border-pink-400/40 text-[10px] font-extrabold text-pink-200 shrink-0">0 / 2</span>
+          </button>
+        </div>
+
+        <!-- Bottom Control Grid (Create Game / Join Game | Code / Ready | Ai) -->
+        <div class="race-lobby-chrome grid grid-cols-[1.22fr_0.92fr_auto] gap-2 items-stretch pt-0.5">
+          <!-- Left Column: Create Game + Join Game -->
+          <div class="flex flex-col gap-1.5 min-w-0">
+            <button type="button" onclick="createRaceRoom()" class="embossed-glass-btn w-full py-2.5 px-2 rounded-2xl text-[11px] font-extrabold whitespace-nowrap cursor-pointer">Create Game</button>
+            <div class="flex items-center gap-1 rounded-2xl bg-black/40 border border-white/15 p-1">
+              <input id="raceJoinInput" maxlength="4" placeholder="CODE" class="w-full min-w-0 px-1.5 py-1.5 rounded-xl bg-transparent text-center text-[11px] font-black uppercase tracking-widest text-white focus:outline-none" />
+              <button type="button" onclick="joinRaceRoom()" class="shrink-0 px-2.5 py-1.5 rounded-xl glass-pill text-[10px] font-extrabold text-cyan-300 hover:bg-white/10 cursor-pointer whitespace-nowrap">Join</button>
             </div>
           </div>
-          <button id="raceStartBotBtn" type="button" onclick="startSoloBotRace()" title="Race vs AI Bot" aria-label="Race vs AI Bot" class="ai-circle-btn">
-            Ai
-          </button>
-          <button id="raceReadyBtn" type="button" aria-pressed="false" onclick="toggleRaceReady()" class="hidden embossed-glass-btn py-3 px-4 rounded-2xl text-xs font-extrabold text-white cursor-pointer transition-all duration-150">Ready</button>
+
+          <!-- Middle Column: Code (tap to copy) + Ready (toggles green) -->
+          <div class="flex flex-col gap-1.5 min-w-0">
+            <button type="button" onclick="copyRaceRoomCode()" title="Tap to copy room code" aria-label="Copy room code" class="race-code-box flex-1 flex flex-col items-center justify-center">
+              <div class="text-[8px] uppercase tracking-widest text-slate-400 font-bold leading-none">Code</div>
+              <div id="raceRoomCodeText" class="text-sm font-black tracking-[0.18em] text-pink-300 leading-tight mt-0.5">----</div>
+            </button>
+            <button id="raceReadyBtn" type="button" aria-pressed="false" onclick="toggleRaceReady()" class="embossed-glass-btn w-full py-2.5 px-2 rounded-2xl text-xs font-extrabold text-white cursor-pointer transition-all duration-150">Ready</button>
+          </div>
+
+          <!-- Right Column: Circular Ai Button -->
+          <div class="flex items-center justify-center">
+            <button id="raceStartBotBtn" type="button" onclick="startSoloBotRace()" title="Race vs AI Bot" aria-label="Race vs AI Bot" class="ai-circle-btn">
+              Ai
+            </button>
+          </div>
         </div>
+        <div id="raceRoomStatusText" class="race-lobby-chrome text-[9px] font-bold text-slate-400 text-center truncate hidden">Waiting…</div>
+        <div id="raceRoomDisconnected" class="hidden"></div>
+        <div id="raceRoomConnected" class="hidden"></div>
       </div>
 
       <!-- STEP 2: LIVE RACE VIEW -->
@@ -3160,6 +3645,44 @@
         <!-- Countdown / Launch banner -->
         <div id="raceBanner" class="rounded-2xl py-2.5 text-center bg-white/5 border border-white/15 text-lg font-black tracking-widest text-amber-300">
           GET READY
+        </div>
+        <!-- Dynamic Gradient Drag Launch Gauge (shown during drag countdown only) -->
+        <div id="dragLaunchGaugeWrap" class="hidden rounded-2xl px-3 py-2 bg-slate-900/80 border border-white/15 -mt-1.5">
+          <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-wider mb-0.5">
+            <span class="drag-gauge-text-grad">Hold Throttle · Hit Green</span>
+            <span id="dragGaugeMeta" class="text-slate-300 tabular">RPM 0%</span>
+          </div>
+          <div id="dragGaugeTrack" class="drag-gauge-track">
+            <div id="dragGaugeSweet" class="drag-gauge-sweet"></div>
+            <div id="dragGaugeNeedle" class="drag-gauge-needle"></div>
+          </div>
+          <div class="flex items-center justify-between text-[9px] font-extrabold uppercase tracking-wider mt-1.5">
+            <span id="dragGaugeDiff" class="text-slate-400">Easy</span>
+            <span id="dragGaugeZone" class="text-emerald-300">IDLE</span>
+          </div>
+        </div>
+        <!-- Dashed Redline Manual Shifting Tachometer (shown after launch in Drag mode) -->
+        <div id="dragShiftTachWrap" class="hidden rounded-2xl px-3 py-2 bg-slate-900/85 border border-white/15 -mt-1.5">
+          <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-wider">
+            <span class="flex items-center gap-1.5">
+              <span id="dragGearBadge" class="text-amber-300">GEAR 1 / 6</span>
+              <span id="dragTxLabel" class="text-slate-400 font-bold normal-case tracking-normal text-[9px]"></span>
+            </span>
+            <span id="dragRpmText" class="text-slate-200 tabular">1,200 / 7,000 RPM</span>
+          </div>
+          <div class="drag-tach-row">
+            <div id="dragTachSegments" class="drag-tach-segments"></div>
+            <div id="dragTachRedline" class="drag-tach-redline"></div>
+          </div>
+          <div id="dragTachScale" class="flex items-center justify-between text-[8px] font-bold text-slate-500 tabular mt-0.5 px-0.5">
+            <span>0</span>
+            <span id="dragTachMidTick">—</span>
+            <span id="dragTachMaxTick" class="text-rose-400/90">—</span>
+          </div>
+          <div class="flex items-center justify-between text-[9px] font-extrabold uppercase tracking-wider mt-1.5">
+            <span id="dragRatioMeta" class="text-slate-400 tabular">1st · 3.50</span>
+            <span id="dragShiftStatus" class="text-emerald-300">HIT THE RED LINE</span>
+          </div>
         </div>
 
         <!-- Drag Mode: Unified 2-Lane Drag Strip with Colored SVG Car Models (v27.0) -->
@@ -3291,8 +3814,8 @@
 
         <!-- Drag mode controls -->
         <div id="raceDragControls" class="hidden pt-1">
-          <button id="raceLaunchBtn" type="button" onclick="onDragLaunchTap()" class="drag-launch-btn w-full py-4 rounded-2xl embossed-glass-btn text-sm font-black tracking-widest uppercase cursor-pointer">
-            Tap on GREEN to Launch!
+          <button id="raceLaunchBtn" type="button" oncontextmenu="return false;" onselectstart="return false;" ontouchstart="if(event&&event.cancelable)event.preventDefault();" onpointerdown="setDragThrottleHold(true, event)" onpointerup="setDragThrottleHold(false)" onpointercancel="setDragThrottleHold(false)" onpointerleave="setDragThrottleHold(false)" class="drag-launch-btn w-full py-4 rounded-2xl embossed-glass-btn text-sm font-black tracking-widest uppercase cursor-pointer touch-none select-none">
+            Hold Throttle!
           </button>
           <p id="raceDragFeedback" class="text-center text-[11px] font-bold text-slate-400 mt-1.5">Wait for the green light…</p>
         </div>
@@ -3334,7 +3857,7 @@
           </div>
         </div>
         <div class="flex items-center gap-2 pt-1">
-          <button type="button" onclick="resetRaceToLobby()" class="flex-1 embossed-glass-btn py-3 rounded-2xl text-xs font-extrabold cursor-pointer">Rematch</button>
+          <button id="raceRematchBtn" type="button" onclick="resetRaceToLobby()" class="flex-1 embossed-glass-btn py-3 rounded-2xl text-xs font-extrabold cursor-pointer transition-all duration-150">Rematch</button>
           <button type="button" onclick="closeRaceModal()" class="flex-1 glass-pill hover:bg-white/10 py-3 rounded-2xl text-xs font-extrabold cursor-pointer">Back to Garage</button>
         </div>
       </div>
@@ -8059,13 +8582,44 @@
       if (raceMode !== 'track') setRaceMode('track');
       raceCircuitIdx = (raceCircuitIdx + delta + F1_CIRCUITS.length) % F1_CIRCUITS.length;
       RACE_TRACK_SEGMENTS = getActiveCircuit().sectors;
+      updateRaceRarityBubbleUI();
       updateCircuitSelectorUI();
       if (raceRoom && isRaceHost()) {
         fetch('/api/race/settings', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: raceRoom.code, playerId: racePlayerId, mode: raceMode, pinkSlip: racePinkSlip, circuitIdx: raceCircuitIdx })
+          body: JSON.stringify({ code: raceRoom.code, playerId: racePlayerId, mode: raceMode, pinkSlip: racePinkSlip, circuitIdx: raceCircuitIdx, rarityLock: raceRarityLock })
         }).catch(() => {});
       }
+    }
+
+    function renderLobbyMapSvg() {
+      const svg = document.getElementById('raceLobbyMapSvg');
+      const vsTitle = document.getElementById('raceVsMapTitle');
+      if (!svg) return;
+      if (raceMode === 'drag') {
+        if (vsTitle) vsTitle.textContent = '1-Mile Drag Strip';
+        svg.innerHTML = `
+          <rect x="22" y="76" width="316" height="54" rx="10" fill="rgba(30,41,59,0.75)" stroke="rgba(244,114,182,0.55)" stroke-width="3"/>
+          <line x1="36" y1="103" x2="306" y2="103" stroke="rgba(255,255,255,0.6)" stroke-width="3" stroke-dasharray="14 10"/>
+          <line x1="56" y1="76" x2="56" y2="130" stroke="#34d399" stroke-width="5"/>
+          <rect x="304" y="76" width="8" height="13.5" fill="#fff"/><rect x="312" y="76" width="8" height="13.5" fill="#000"/>
+          <rect x="304" y="89.5" width="8" height="13.5" fill="#000"/><rect x="312" y="89.5" width="8" height="13.5" fill="#fff"/>
+          <rect x="304" y="103" width="8" height="13.5" fill="#fff"/><rect x="312" y="103" width="8" height="13.5" fill="#000"/>
+          <rect x="304" y="116.5" width="8" height="13.5" fill="#000"/><rect x="312" y="116.5" width="8" height="13.5" fill="#fff"/>
+          <text x="180" y="160" text-anchor="middle" fill="#f472b6" font-size="22" font-weight="900" letter-spacing="4">1 MILE</text>`;
+      } else {
+        const c = getActiveCircuit();
+        if (vsTitle) vsTitle.textContent = c.name;
+        svg.innerHTML = `
+          <path d="${c.pathD}" fill="none" stroke="rgba(56,189,248,0.28)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="${c.pathD}" fill="none" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="${c.startX}" cy="${c.startY}" r="9" fill="#34d399" stroke="#022c22" stroke-width="3"/>`;
+      }
+    }
+
+    function cycleLobbyMapQuick() {
+      if (raceMode === 'drag') setRaceMode('track');
+      else cycleRaceCircuit(1);
     }
 
     function updateCircuitSelectorUI() {
@@ -8076,7 +8630,7 @@
       const nextBtn = document.getElementById('circuitNextBtn');
       if (raceMode === 'drag') {
         if (nameEl) nameEl.textContent = '1-Mile Drag Strip';
-        if (metaEl) metaEl.textContent = '1.609 km · Straight-Line Launch · 2–3 Mods';
+        if (metaEl) metaEl.textContent = '1.609 km · Straight-Line Launch';
         if (prevBtn) prevBtn.classList.add('opacity-40');
         if (nextBtn) nextBtn.classList.add('opacity-40');
       } else {
@@ -8085,6 +8639,7 @@
         if (prevBtn) prevBtn.classList.remove('opacity-40');
         if (nextBtn) nextBtn.classList.remove('opacity-40');
       }
+      renderLobbyMapSvg();
     }
 
     /* Dynamic dual-car Web Audio engine synth (v24.0: screaming RPM sweep, crisp upshifts & downshift blips, cylinders, Doppler) */
@@ -8441,6 +8996,12 @@
     let raceHasFinished = false;
     let raceEventSource = null;
     let raceBotCrashed = false;
+    let raceBotSwayY = 0;
+    let raceBotSpinDeg = 0;
+    let raceBotBurnout = false;
+    let raceBotBoosting = false;
+    let raceSyncInFlight = false;
+    let raceSyncSentAtMs = 0;
     let raceLastBotPacketMs = 0;
     let raceBotSpeed = 0;
     let raceBotFinishMs = null;
@@ -8462,9 +9023,15 @@
       if (!raceSelectedCarUid || !state.garage.find(c => c.uid === raceSelectedCarUid)) {
         raceSelectedCarUid = state.garage[0].uid;
       }
+      exitVsCountdownMode();
+      raceLocalReady = false;
+      raceBotReady = false;
+      stopAiShuffle();
       showRaceView('lobby');
       renderRaceCarPicker();
       renderRaceMods();
+      updateRaceOppCardUI(null, 'Opponent', false);
+      updateRaceReadyBtnUI(false);
       bindRacePedals();
       updateCircuitSelectorUI();
       syncAiButtonPinkSlipState();
@@ -8473,6 +9040,10 @@
 
     function closeRaceModal() {
       stopRaceTimers();
+      stopAiShuffle();
+      exitVsCountdownMode();
+      closeRaceVertPicker();
+      closeRaceModsMenu();
       closeModal('raceModal');
     }
 
@@ -8492,17 +9063,20 @@
     function setRaceMode(m) {
       raceMode = m === 'track' ? 'track' : 'drag';
       document.getElementById('raceModeDrag').className = raceMode === 'drag'
-        ? 'px-3 py-1.5 rounded-full text-[11px] font-extrabold bg-white text-black cursor-pointer'
-        : 'px-3 py-1.5 rounded-full text-[11px] font-extrabold glass-pill text-slate-300 cursor-pointer';
+        ? 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-white text-black cursor-pointer'
+        : 'px-2.5 py-1 rounded-full text-[10px] font-extrabold glass-pill text-slate-300 cursor-pointer';
       document.getElementById('raceModeTrack').className = raceMode === 'track'
-        ? 'px-3 py-1.5 rounded-full text-[11px] font-extrabold bg-white text-black cursor-pointer'
-        : 'px-3 py-1.5 rounded-full text-[11px] font-extrabold glass-pill text-slate-300 cursor-pointer';
-      document.getElementById('raceDragModsSection')?.classList.toggle('hidden', raceMode !== 'drag');
+        ? 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-white text-black cursor-pointer'
+        : 'px-2.5 py-1 rounded-full text-[10px] font-extrabold glass-pill text-slate-300 cursor-pointer';
+      const modsSec = document.getElementById('raceDragModsSection');
+      if (modsSec) {
+        modsSec.classList.toggle('opacity-45', raceMode !== 'drag');
+      }
       updateCircuitSelectorUI();
       if (raceRoom && isRaceHost()) {
         fetch('/api/race/settings', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: raceRoom.code, playerId: racePlayerId, mode: raceMode, pinkSlip: racePinkSlip, circuitIdx: raceCircuitIdx })
+          body: JSON.stringify({ code: raceRoom.code, playerId: racePlayerId, mode: raceMode, pinkSlip: racePinkSlip, circuitIdx: raceCircuitIdx, rarityLock: raceRarityLock })
         }).catch(() => {});
       }
     }
@@ -8528,7 +9102,7 @@
       if (raceRoom && isRaceHost()) {
         fetch('/api/race/settings', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: raceRoom.code, playerId: racePlayerId, mode: raceMode, pinkSlip: racePinkSlip, circuitIdx: raceCircuitIdx })
+          body: JSON.stringify({ code: raceRoom.code, playerId: racePlayerId, mode: raceMode, pinkSlip: racePinkSlip, circuitIdx: raceCircuitIdx, rarityLock: raceRarityLock })
         }).catch(() => {});
       }
     }
@@ -8538,7 +9112,12 @@
     }
 
     function getSelectedRaceCar() {
-      return state.garage.find(c => c.uid === raceSelectedCarUid) || state.garage[0] || null;
+      const found = state.garage.find(c => c.uid === raceSelectedCarUid);
+      if (raceRarityLock && raceRarityLock !== 'open') {
+        if (found && (found.rarity || 'common') === raceRarityLock) return found;
+        return getGarageCarsForRarity(raceRarityLock)[0] || null;
+      }
+      return found || state.garage[0] || null;
     }
 
     function getMaxModsForCar(car) {
@@ -8665,43 +9244,251 @@
       window.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse' && startX !== null) onUp(); });
     }
 
-    function renderRaceCarPicker() {
-      const wrap = document.getElementById('raceCarPicker');
-      const lbl = document.getElementById('racePickedCarLabel');
-      if (!wrap) return;
-      const sel = getSelectedRaceCar();
-      if (lbl && sel) lbl.textContent = `${sel.year} ${sel.name}`;
-      const cars = state.garage;
-      const selIdx = Math.max(0, cars.findIndex(c => c.uid === raceSelectedCarUid));
+    let raceLocalReady = false;
+    let raceBotReady = false;
+    let raceVertSelectedUid = null;
+    const RACE_RARITY_ORDER = ['open', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'collectors'];
+    const RACE_RARITY_STYLES = {
+      open:       { short: 'Open\nRace', label: 'Open Race', color: '#38bdf8', border: '#38bdf8', glow: 'rgba(56,189,248,0.48)', text: '#e0f2fe' },
+      common:     { short: 'Common',     label: 'Common',     color: '#94a3b8', border: '#94a3b8', glow: 'rgba(148,163,184,0.52)', text: '#e2e8f0' },
+      uncommon:   { short: 'Uncommon',   label: 'Uncommon',   color: '#10b981', border: '#34d399', glow: 'rgba(16,185,129,0.58)', text: '#d1fae5' },
+      rare:       { short: 'Rare',       label: 'Rare',       color: '#3b82f6', border: '#60a5fa', glow: 'rgba(59,130,246,0.62)', text: '#dbeafe' },
+      epic:       { short: 'Epic',       label: 'Epic',       color: '#c084fc', border: '#d8b4fe', glow: 'rgba(192,132,252,0.62)', text: '#f3e8ff' },
+      legendary:  { short: 'Legendary',  label: 'Legendary',  color: '#f59e0b', border: '#fde047', glow: 'rgba(245,158,11,0.65)', text: '#fef3c7' },
+      collectors: { short: "Collector's",label: "Collector's Item", color: '#e8a598', border: '#f3e0be', glow: 'rgba(232,165,152,0.65)', text: '#ffedd5' }
+    };
+    let raceRarityLock = 'open';
 
-      // Keep existing scroll position if already built for the same garage count
-      const rebuild = rcCardEls.length !== cars.length || wrap.children.length !== cars.length;
-      if (rebuild) {
-        rcStopMotion();
-        wrap.innerHTML = cars.map((c, i) => {
-          const r = RARITIES[c.rarity] || RARITIES.common;
-          const active = c.uid === raceSelectedCarUid;
-          return `
-          <div class="rc-card ${r.cardClass} ${active ? 'is-selected' : ''}" data-rc-uid="${c.uid}" onclick="onRaceCardTap('${c.uid}', ${i})">
+    function getGarageCarsForRarity(rarityKey) {
+      if (!rarityKey || rarityKey === 'open') return state.garage;
+      return state.garage.filter(c => (c.rarity || 'common') === rarityKey);
+    }
+
+    function updateRaceRarityBubbleUI() {
+      const btn = document.getElementById('raceRarityBubble');
+      const dot = document.getElementById('raceRarityBubbleDot');
+      const txt = document.getElementById('raceRarityBubbleText');
+      const st = RACE_RARITY_STYLES[raceRarityLock] || RACE_RARITY_STYLES.open;
+      if (btn) {
+        btn.style.borderColor = st.border;
+        btn.style.boxShadow = `0 0 0 4px rgba(4,6,12,0.88), 0 0 22px ${st.glow}, inset 0 0 12px ${st.glow}`;
+      }
+      if (dot) {
+        dot.style.background = st.color;
+        dot.style.boxShadow = `0 0 8px ${st.color}`;
+      }
+      if (txt) {
+        txt.style.color = st.text;
+        txt.innerHTML = st.short.replace('\n', '<br/>');
+      }
+    }
+
+    function applyRaceRarityLock(nextRarity, opts = {}) {
+      if (!RACE_RARITY_ORDER.includes(nextRarity)) nextRarity = 'open';
+      raceRarityLock = nextRarity;
+      updateRaceRarityBubbleUI();
+
+      // Ensure selected car matches the rarity lock
+      const eligible = getGarageCarsForRarity(raceRarityLock);
+      const cur = state.garage.find(c => c.uid === raceSelectedCarUid);
+      if (raceRarityLock !== 'open' && (!cur || (cur.rarity || 'common') !== raceRarityLock)) {
+        if (eligible.length) {
+          raceSelectedCarUid = eligible[0].uid;
+        } else {
+          raceSelectedCarUid = null;
+          if (raceLocalReady) updateRaceReadyBtnUI(false);
+        }
+      } else if (!cur && eligible.length) {
+        raceSelectedCarUid = eligible[0].uid;
+      }
+
+      renderRaceCarPicker();
+      renderRaceMods();
+      if (!opts.fromServer) {
+        syncRaceSelectionToServer();
+        if (raceRoom && isRaceHost()) {
+          fetch('/api/race/settings', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              code: raceRoom.code, playerId: racePlayerId,
+              mode: raceMode, pinkSlip: racePinkSlip, circuitIdx: raceCircuitIdx, rarityLock: raceRarityLock
+            })
+          }).catch(() => {});
+        }
+      }
+      if (raceIsBotMatch && raceBotCar && raceRarityLock !== 'open' && (raceBotCar.rarity || 'common') !== raceRarityLock) {
+        raceBotReady = false;
+        raceBotCar = null;
+        updateRaceOppCardUI(null, 'Opponent', false);
+      }
+    }
+
+    function cycleRaceRarityLock() {
+      if (raceVsCountdownActive) return;
+      if (raceRoom && !isRaceHost()) {
+        showToast('Only the host can change the rarity lock', 'bg-amber-400');
+        return;
+      }
+      const idx = RACE_RARITY_ORDER.indexOf(raceRarityLock);
+      const next = RACE_RARITY_ORDER[(idx + 1) % RACE_RARITY_ORDER.length];
+      applyRaceRarityLock(next);
+      const st = RACE_RARITY_STYLES[next];
+      showToast(next === 'open' ? 'Open Race — all rarities allowed' : `Rarity locked: ${st.label} only`, 'bg-cyan-400');
+    }
+    let raceAiShuffleTimer = null;
+    let raceVsCountdownTimer = null;
+    let raceVsCountdownActive = false;
+
+    function renderRaceCarPicker() {
+      const sel = getSelectedRaceCar();
+      const imgEl = document.getElementById('raceMyCardImg');
+      const nameEl = document.getElementById('raceMyCardName');
+      const statsEl = document.getElementById('raceMyCardStats');
+      const yearEl = document.getElementById('raceMyCardYear');
+      const badgeEl = document.getElementById('raceMyDragBadge');
+      const cardEl = document.getElementById('raceMyCardSlot');
+      if (!cardEl) return;
+      if (raceRarityLock !== 'open' && (!sel || (sel.rarity || 'common') !== raceRarityLock)) {
+        const st = RACE_RARITY_STYLES[raceRarityLock] || RACE_RARITY_STYLES.open;
+        cardEl.className = 'race-duel-card w-full cursor-pointer text-left';
+        cardEl.style.borderColor = st.border;
+        if (imgEl) { imgEl.classList.add('hidden'); imgEl.removeAttribute('src'); }
+        if (badgeEl) badgeEl.classList.add('hidden');
+        if (nameEl) nameEl.textContent = `No ${st.label}`;
+        if (statsEl) statsEl.textContent = `Locked: ${st.label}`;
+        if (yearEl) yearEl.textContent = 'Change rarity or spot one';
+        return;
+      }
+      if (!sel) return;
+      cardEl.style.borderColor = '';
+      const r = RARITIES[sel.rarity] || RARITIES.common;
+      cardEl.className = `race-duel-card w-full cursor-pointer text-left ${r.cardClass || ''} ${raceLocalReady ? 'is-ready' : ''}`;
+      if (imgEl && sel.image) {
+        imgEl.src = sel.image;
+        imgEl.classList.remove('hidden');
+      }
+      if (nameEl) nameEl.textContent = sel.name || 'Car';
+      if (statsEl) statsEl.textContent = `${sel.hp || 0} HP · ${Number(sel.accel || 6).toFixed(1)}s`;
+      if (yearEl) yearEl.textContent = sel.year ? `${sel.year} · Tap to change` : 'Tap to change';
+      if (badgeEl) badgeEl.classList.toggle('hidden', sel.modType !== 'drag');
+    }
+
+    function updateRaceOppCardUI(car, label, isReady) {
+      const slot = document.getElementById('raceOppCardSlot');
+      const img = document.getElementById('raceOppCardImg');
+      const ph = document.getElementById('raceOppPlaceholder');
+      const info = document.getElementById('raceOppCardInfo');
+      const nameEl = document.getElementById('raceOppCardName');
+      const statsEl = document.getElementById('raceOppCardStats');
+      const yearEl = document.getElementById('raceOppCardYear');
+      const lblEl = document.getElementById('raceOppLabel');
+      if (!slot) return;
+      if (lblEl) lblEl.textContent = label || 'Opponent';
+      if (!car) {
+        slot.className = 'race-duel-card w-full text-left';
+        if (img) { img.classList.add('hidden'); img.removeAttribute('src'); }
+        ph?.classList.remove('hidden');
+        info?.classList.add('hidden');
+        return;
+      }
+      const r = RARITIES[car.rarity] || RARITIES.common;
+      slot.className = `race-duel-card w-full text-left ${r.cardClass || ''} ${isReady ? 'is-ready' : ''}`;
+      if (img && car.image) {
+        img.src = car.image;
+        img.classList.remove('hidden');
+      }
+      ph?.classList.add('hidden');
+      info?.classList.remove('hidden');
+      if (nameEl) nameEl.textContent = car.name || 'Rival';
+      if (statsEl) statsEl.textContent = `${car.hp || 0} HP · ${Number(car.accel || 6).toFixed(1)}s`;
+      if (yearEl) yearEl.textContent = car.year ? `${car.year}` : '';
+    }
+
+    function openRaceVertPicker() {
+      if (raceVsCountdownActive) return;
+      const overlay = document.getElementById('raceVertPickerOverlay');
+      const track = document.getElementById('raceVertTrack');
+      if (!overlay || !track || !state.garage.length) return;
+      const cars = getGarageCarsForRarity(raceRarityLock);
+      if (!cars.length) {
+        const st = RACE_RARITY_STYLES[raceRarityLock] || RACE_RARITY_STYLES.open;
+        showToast(`No ${st.label} cars in your garage yet!`, 'bg-amber-400');
+        return;
+      }
+      raceVertSelectedUid = raceSelectedCarUid || cars[0].uid;
+      track.innerHTML = cars.map(c => {
+        const r = RARITIES[c.rarity] || RARITIES.common;
+        const active = c.uid === raceVertSelectedUid;
+        return `
+          <div class="race-vert-card ${r.cardClass || ''} ${active ? 'is-center' : ''}" data-vuid="${c.uid}" onclick="onVertCardTap('${c.uid}')">
             <img src="${c.image}" alt="${c.name}" draggable="false" />
-            <div class="rc-scrim"></div>
-            ${c.modType === 'drag' ? '<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded-full bg-amber-400 text-black text-[7px] font-black tracking-wide">+1 MOD</span>' : ''}
-            <div class="absolute inset-x-2 bottom-2 text-left pointer-events-none">
-              <div class="text-[8px] font-bold text-cyan-300 leading-tight truncate">${c.hp} HP · ${Number(c.accel || 6).toFixed(1)}s</div>
-              <div class="text-[10px] font-black text-white leading-tight truncate mt-0.5">${c.name}</div>
-              <div class="text-[7px] font-bold uppercase tracking-wider text-white/60 truncate mt-0.5">${c.year || ''}</div>
+            <div class="race-duel-scrim"></div>
+            ${c.modType === 'drag' ? '<span class="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded-full bg-amber-400 text-black text-[8px] font-black">+1 MOD</span>' : ''}
+            <div class="absolute inset-x-3 bottom-3 z-10 pointer-events-none">
+              <div class="text-[10px] font-bold text-cyan-300 leading-tight truncate">${c.hp} HP · ${Number(c.accel || 6).toFixed(1)}s</div>
+              <div class="text-sm font-black text-white leading-tight truncate mt-0.5">${c.name}</div>
+              <div class="text-[9px] font-bold uppercase tracking-wider text-white/65 truncate mt-0.5">${c.year || ''}</div>
             </div>
           </div>`;
-        }).join('');
-        rcCardEls = Array.from(wrap.querySelectorAll('.rc-card'));
-        rcFloatPos = selIdx;
-        bindRaceCarouselSwipe();
-      } else {
-        rcCardEls.forEach(el => {
-          el.classList.toggle('is-selected', el.dataset.rcUid === raceSelectedCarUid);
-        });
+      }).join('');
+      overlay.classList.remove('hidden');
+      track.onscroll = updateVertCenterHighlight;
+      requestAnimationFrame(() => {
+        const selEl = track.querySelector(`[data-vuid="${raceVertSelectedUid}"]`);
+        if (selEl) selEl.scrollIntoView({ block: 'center', behavior: 'instant' });
+        updateVertCenterHighlight();
+      });
+    }
+
+    function updateVertCenterHighlight() {
+      const track = document.getElementById('raceVertTrack');
+      if (!track) return;
+      const mid = track.scrollTop + track.clientHeight / 2;
+      let bestEl = null;
+      let bestDist = Infinity;
+      track.querySelectorAll('.race-vert-card').forEach(el => {
+        const c = el.offsetTop + el.offsetHeight / 2;
+        const d = Math.abs(c - mid);
+        if (d < bestDist) { bestDist = d; bestEl = el; }
+      });
+      track.querySelectorAll('.race-vert-card').forEach(el => {
+        el.classList.toggle('is-center', el === bestEl);
+      });
+      if (bestEl) raceVertSelectedUid = bestEl.dataset.vuid;
+    }
+
+    function onVertCardTap(uid) {
+      const track = document.getElementById('raceVertTrack');
+      const target = track?.querySelector(`[data-vuid="${uid}"]`);
+      if (raceVertSelectedUid === uid) {
+        confirmRaceVertPick();
+        return;
       }
-      applyRaceCarouselTransforms();
+      raceVertSelectedUid = uid;
+      target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+
+    function confirmRaceVertPick() {
+      if (raceVertSelectedUid) selectRaceCar(raceVertSelectedUid);
+      closeRaceVertPicker();
+    }
+
+    function closeRaceVertPicker() {
+      document.getElementById('raceVertPickerOverlay')?.classList.add('hidden');
+    }
+
+    function openRaceModsMenu() {
+      if (raceVsCountdownActive) return;
+      if (raceMode !== 'drag') {
+        showToast('Mods apply in Drag (1 Mile) mode!', 'bg-amber-400');
+        return;
+      }
+      renderRaceMods();
+      document.getElementById('raceModsMenuOverlay')?.classList.remove('hidden');
+    }
+
+    function closeRaceModsMenu() {
+      document.getElementById('raceModsMenuOverlay')?.classList.add('hidden');
     }
 
     function onRaceCardTap(uid, idx) {
@@ -8712,6 +9499,7 @@
     function selectRaceCar(uid) {
       raceSelectedCarUid = uid;
       const car = getSelectedRaceCar();
+      if (car && typeof ensureCarGearRatios === 'function') ensureCarGearRatios(car);
       const maxM = getMaxModsForCar(car);
       if (raceSelectedMods.length > maxM) raceSelectedMods = raceSelectedMods.slice(0, maxM);
       renderRaceCarPicker();
@@ -8719,12 +9507,100 @@
       syncRaceSelectionToServer();
     }
 
+    function stopAiShuffle() {
+      if (raceAiShuffleTimer) { clearTimeout(raceAiShuffleTimer); raceAiShuffleTimer = null; }
+    }
+
+    function exitVsCountdownMode() {
+      raceVsCountdownActive = false;
+      if (raceVsCountdownTimer) { clearTimeout(raceVsCountdownTimer); raceVsCountdownTimer = null; }
+      const lobby = document.getElementById('raceLobbyView');
+      lobby?.classList.remove('race-vs-countdown-mode', 'race-fade-out');
+      document.getElementById('raceModal')?.classList.remove('race-hide-header');
+      document.getElementById('raceVsPinkSlipBanner')?.classList.add('hidden');
+      document.getElementById('raceMyCardSlot')?.classList.remove('is-breathing');
+      document.getElementById('raceOppCardSlot')?.classList.remove('is-breathing');
+    }
+
+    function playCountdownBeep(isGo) {
+      try {
+        const ctx = rtAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        rtAudioCtx = ctx;
+        if (ctx.state === 'suspended') ctx.resume();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = isGo ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(isGo ? 880 : 440, ctx.currentTime);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (isGo ? 0.36 : 0.18));
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + (isGo ? 0.38 : 0.2));
+      } catch (_) {}
+    }
+
+    function triggerBothReadyCountdown(oppCar, oppMods, oppName, startTimestamp) {
+      if (raceVsCountdownActive) return;
+      raceVsCountdownActive = true;
+      closeRaceVertPicker();
+      closeRaceModsMenu();
+      renderLobbyMapSvg();
+      updateRaceReadyBtnUI(true);
+      const mySlot = document.getElementById('raceMyCardSlot');
+      const oppSlot = document.getElementById('raceOppCardSlot');
+      mySlot?.classList.add('is-ready');
+      updateRaceOppCardUI(oppCar, oppName || 'Rival', true);
+
+      const lobby = document.getElementById('raceLobbyView');
+      lobby?.classList.add('race-vs-countdown-mode');
+      lobby?.classList.remove('race-fade-out');
+      document.getElementById('raceModal')?.classList.add('race-hide-header');
+      document.getElementById('raceVsPinkSlipBanner')?.classList.toggle('hidden', !racePinkSlip);
+
+      // Restart 3-breath glowing border animation on both car cards (3 x 0.72s = 2.16s)
+      if (mySlot) {
+        mySlot.classList.remove('is-breathing');
+        void mySlot.offsetWidth;
+        mySlot.classList.add('is-breathing');
+      }
+      if (oppSlot) {
+        oppSlot.classList.remove('is-breathing');
+        void oppSlot.offsetWidth;
+        oppSlot.classList.add('is-breathing');
+      }
+
+      // After 3 breaths, smoothly fade into the live race where the regular countdown runs!
+      raceVsCountdownTimer = setTimeout(() => {
+        if (!raceVsCountdownActive) return;
+        lobby?.classList.add('race-fade-out');
+        raceVsCountdownTimer = setTimeout(() => {
+          if (!raceVsCountdownActive) return;
+          exitVsCountdownMode();
+          const targetStart = (typeof startTimestamp === 'number' && startTimestamp > Date.now() + 900)
+            ? startTimestamp
+            : Date.now() + 3000;
+          beginLiveRace(oppCar, oppMods, oppName, targetStart);
+        }, 340);
+      }, 2160);
+    }
+
     function renderRaceMods() {
       const grid = document.getElementById('raceModsGrid');
       const badge = document.getElementById('raceModsCountBadge');
+      const menuBadge = document.getElementById('raceModsMenuBadge');
+      const summaryEl = document.getElementById('raceModsSummaryText');
       const car = getSelectedRaceCar();
       const maxM = getMaxModsForCar(car);
-      if (badge) badge.textContent = `${raceSelectedMods.length} / ${maxM} mods${maxM === 3 ? ' (Drag Bonus!)' : ''}`;
+      if (badge) badge.textContent = `${raceSelectedMods.length} / ${maxM}`;
+      if (menuBadge) menuBadge.textContent = `${raceSelectedMods.length} / ${maxM} equipped${maxM === 3 ? ' (Drag Bonus!)' : ''}`;
+      if (summaryEl) {
+        if (!raceSelectedMods.length) summaryEl.textContent = raceMode === 'drag' ? 'Tap to equip' : 'Drag mode only';
+        else {
+          summaryEl.textContent = raceSelectedMods.map(id => (RACE_MODS.find(m => m.id === id)?.label || id)).join(' · ');
+        }
+      }
       if (!grid) return;
       grid.innerHTML = RACE_MODS.map(m => {
         const sel = raceSelectedMods.includes(m.id);
@@ -8769,7 +9645,7 @@
       try {
         const res = await fetch('/api/race/create', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ playerId: racePlayerId, playerName: getRacePlayerName(), mode: raceMode, pinkSlip: racePinkSlip })
+          body: JSON.stringify({ playerId: racePlayerId, playerName: getRacePlayerName(), mode: raceMode, pinkSlip: racePinkSlip, rarityLock: raceRarityLock })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Could not create room');
@@ -8807,10 +9683,13 @@
 
     function updateRaceReadyBtnUI(isReady) {
       const btn = document.getElementById('raceReadyBtn');
-      if (!btn) return;
       const ready = Boolean(isReady);
-      btn.classList.toggle('is-ready', ready);
-      btn.setAttribute('aria-pressed', ready ? 'true' : 'false');
+      raceLocalReady = ready;
+      if (btn) {
+        btn.classList.toggle('is-ready', ready);
+        btn.setAttribute('aria-pressed', ready ? 'true' : 'false');
+      }
+      document.getElementById('raceMyCardSlot')?.classList.toggle('is-ready', ready);
     }
 
     async function copyRaceRoomCode() {
@@ -8854,7 +9733,25 @@
     }
 
     async function toggleRaceReady() {
-      if (!raceRoom) return;
+      if (raceVsCountdownActive) return;
+      if (!raceLocalReady && !getSelectedRaceCar()) {
+        const st = RACE_RARITY_STYLES[raceRarityLock] || RACE_RARITY_STYLES.open;
+        showToast(`Pick a ${st.label} car to ready up!`, 'bg-amber-400');
+        return;
+      }
+      // AI Solo Mode: toggle local ready; if AI is already ready, start VS countdown!
+      if (raceIsBotMatch || !raceRoom) {
+        const nextReady = !raceLocalReady;
+        updateRaceReadyBtnUI(nextReady);
+        if (nextReady && raceIsBotMatch && raceBotCar && raceBotReady) {
+          triggerBothReadyCountdown(raceBotCar, raceBotMods, 'AI Rival', Date.now() + 3300);
+        } else if (nextReady) {
+          showToast(raceIsBotMatch ? 'Ready! Waiting for AI…' : 'Ready! Create/join a room or tap Ai', 'bg-emerald-400');
+        } else {
+          showToast('Not ready', 'bg-slate-400');
+        }
+        return;
+      }
       const meBefore = raceRoom.players?.find(p => p.id === racePlayerId);
       const prevReady = Boolean(meBefore && meBefore.ready);
       const nextReady = !prevReady;
@@ -8892,6 +9789,9 @@
         RACE_TRACK_SEGMENTS = getActiveCircuit().sectors;
         updateCircuitSelectorUI();
       }
+      if (typeof raceRoom.rarityLock === 'string' && raceRoom.rarityLock !== raceRarityLock && raceRoom.status === 'lobby') {
+        applyRaceRarityLock(raceRoom.rarityLock, { fromServer: true });
+      }
       const st = document.getElementById('raceRoomStatusText');
       if (st) {
         if (raceRoom.players.length < 2) st.textContent = 'Waiting for rival (1/2)…';
@@ -8899,16 +9799,25 @@
       }
       const rival = raceRoom.players.find(p => p.id !== racePlayerId);
       if (rival) {
+        if (!raceIsBotMatch) {
+          updateRaceOppCardUI(rival.car || null, rival.name || 'Opponent', Boolean(rival.ready));
+        }
         if (typeof rival.progress === 'number') {
           raceBotTargetProg = Math.max(raceBotTargetProg, rival.progress);
         }
         if (typeof rival.speed === 'number') raceBotSpeed = rival.speed;
         raceBotCrashed = Boolean(rival.crashed);
+        if (typeof rival.swayY === 'number') raceBotSwayY = rival.swayY;
+        if (typeof rival.spinDeg === 'number') raceBotSpinDeg = rival.spinDeg;
+        raceBotBurnout = Boolean(rival.burnout);
+        raceBotBoosting = Boolean(rival.boosting);
         if (rival.finishMs) raceBotFinishMs = rival.finishMs;
         raceLastBotPacketMs = Date.now();
+      } else if (!raceIsBotMatch) {
+        updateRaceOppCardUI(null, 'Opponent', false);
       }
       const resHidden = document.getElementById('raceResultView')?.classList.contains('hidden') !== false;
-      if (!raceHasFinished && resHidden && (raceRoom.status === 'countdown' || raceRoom.status === 'racing') && document.getElementById('raceLiveView').classList.contains('hidden')) {
+      if (!raceHasFinished && resHidden && !raceVsCountdownActive && (raceRoom.status === 'countdown' || raceRoom.status === 'racing') && document.getElementById('raceLiveView').classList.contains('hidden')) {
         if (typeof raceRoom.circuitIdx === 'number') {
           raceCircuitIdx = Math.max(0, Math.min(F1_CIRCUITS.length - 1, raceRoom.circuitIdx));
           RACE_TRACK_SEGMENTS = getActiveCircuit().sectors;
@@ -8916,13 +9825,22 @@
         }
         if (rival && rival.car) {
           const localStart = (raceRoom.raceStartMs || (Date.now() + raceClockOffsetMs + 2500)) - raceClockOffsetMs;
-          beginLiveRace(rival.car, rival.mods || [], rival.name, localStart);
+          triggerBothReadyCountdown(rival.car, rival.mods || [], rival.name, localStart);
         }
       }
       if (raceRoom.status === 'finished' && raceRoom.winnerId && !raceHasFinished) {
         const me = raceRoom.players.find(p => p.id === racePlayerId);
         if (me && me.finishMs && rival && rival.finishMs) {
           finishRaceNow();
+        }
+      }
+      const resVisible = document.getElementById('raceResultView')?.classList.contains('hidden') === false;
+      if (resVisible && !raceIsBotMatch) {
+        if (raceRoom.status === 'lobby') {
+          returnToSameRoomLobby();
+          showToast('Rematch accepted! Back in lobby.', 'bg-emerald-400');
+        } else {
+          updateRaceRematchBtnUI();
         }
       }
     }
@@ -8950,7 +9868,7 @@
       racePollTimer = setInterval(async () => {
         if (!raceRoom || raceIsBotMatch) return;
         // Skip heavy poll if live SSE stream delivered a packet within the last 1.2s
-        if (raceEventSource && raceEventSource.readyState === 1 && Date.now() - raceLastBotPacketMs < 1200) return;
+        if (raceEventSource && raceEventSource.readyState === 1 && Date.now() - raceLastBotPacketMs < 650) return;
         try {
           const res = await fetch(`/api/race/state/${raceRoom.code}`);
           const data = await res.json();
@@ -9011,31 +9929,67 @@
         showToast('Pink Slip is multiplayer only! Turn it OFF to race AI.', 'bg-amber-400');
         return;
       }
+      if (raceVsCountdownActive) return;
+      stopAiShuffle();
       document.getElementById('raceStartBotBtn')?.classList.add('is-active');
       setTimeout(() => document.getElementById('raceStartBotBtn')?.classList.remove('is-active'), 360);
       const myCar = getSelectedRaceCar();
       if (!myCar) return;
       raceIsBotMatch = true;
-      // Pick a competitive AI rival car from user's garage or fallback exotic
-      const pool = state.garage.filter(c => c.uid !== myCar.uid);
-      if (pool.length) {
-        raceBotCar = { ...pool[Math.floor(Math.random() * pool.length)] };
-      } else {
-        raceBotCar = {
-          uid: 'bot-' + Date.now(), name: 'Porsche 911 GT3', year: 2023, trim: '4.0L Flat-6',
-          hp: Math.round(myCar.hp * 0.98), accel: Math.max(2.6, Number(myCar.accel) + 0.15),
-          priceSAR: 780000, priceUSD: 208000, rarity: 'legendary', modType: 'none', image: myCar.image
-        };
+      raceBotReady = false;
+
+      // Build shuffle pool respecting rarity lock (matching-rarity fallback if garage has 1 car)
+      const eligibleAll = getGarageCarsForRarity(raceRarityLock);
+      let pool = eligibleAll.filter(c => c.uid !== myCar.uid);
+      if (!pool.length) {
+        const aiRarity = raceRarityLock === 'open' ? (myCar.rarity || 'legendary') : raceRarityLock;
+        pool = [{
+          uid: 'bot-' + Date.now(), name: `${(RACE_RARITY_STYLES[aiRarity]?.label || 'Rival')} Rival`, year: myCar.year || 2023, trim: myCar.trim || 'Spec',
+          hp: Math.max(120, Math.round((myCar.hp || 300) * 0.98)), accel: Math.max(2.4, Number(myCar.accel || 5.0) + 0.12),
+          priceSAR: myCar.priceSAR || 300000, priceUSD: myCar.priceUSD || 80000, rarity: aiRarity, modType: 'none', image: myCar.image
+        }, myCar];
       }
+      const chosenCar = { ...pool[Math.floor(Math.random() * pool.length)] };
+      raceBotCar = chosenCar;
       if (raceMode === 'drag') {
         const modPool = ['slicks', 'wing', 'weight', 'turbo', 'super'];
-        const maxBotMods = raceBotCar.modType === 'drag' ? 3 : 2;
+        const maxBotMods = chosenCar.modType === 'drag' ? 3 : 2;
         const shuffled = [...modPool].sort(() => Math.random() - 0.5);
         raceBotMods = shuffled.slice(0, maxBotMods);
       } else {
         raceBotMods = [];
       }
-      beginLiveRace(raceBotCar, raceBotMods, 'AI Rival', Date.now() + 2800);
+
+      // Decelerating card-shuffle animation on opponent slot
+      const delays = [55, 60, 70, 80, 95, 115, 135, 165, 200, 250, 310];
+      let step = 0;
+      const tick = () => {
+        if (step < delays.length) {
+          const preview = pool[Math.floor(Math.random() * pool.length)];
+          updateRaceOppCardUI(preview, 'AI Shuffling…', false);
+          raceAiShuffleTimer = setTimeout(tick, delays[step++]);
+        } else {
+          raceAiShuffleTimer = null;
+          raceBotReady = true;
+          updateRaceOppCardUI(chosenCar, 'AI Rival', true);
+          const oppSlot = document.getElementById('raceOppCardSlot');
+          if (oppSlot) {
+            oppSlot.classList.remove('ai-shuffle-land');
+            void oppSlot.offsetWidth;
+            oppSlot.classList.add('ai-shuffle-land');
+          }
+          if (raceLocalReady) {
+            setTimeout(() => {
+              if (raceIsBotMatch && raceLocalReady && raceBotReady) {
+                triggerBothReadyCountdown(raceBotCar, raceBotMods, 'AI Rival', Date.now() + 3300);
+              }
+            }, 420);
+          } else {
+            showToast(`AI picked ${chosenCar.name}! Tap Ready to race.`, 'bg-cyan-400');
+          }
+        }
+      };
+      tick();
     }
 
     let rtSectorPaths = [];
@@ -9094,6 +10048,424 @@
       });
     }
 
+    // === WAiNK v28.4: Dynamic Gradient Drag Launch State ===
+    let dragThrottleHeld = false;
+    let dragNeedle = 0;
+    let dragSweetCenter = 50;
+    let dragLaunchDiff = null;
+
+    function computeDragLaunchDifficulty(car) {
+      const rarityObj = RARITIES[car?.rarity || 'common'] || RARITIES.common;
+      const rank = Math.max(1, Math.min(6, Number(rarityObj.rank) || 1));
+      const hp = Number(car?.hp) || 200;
+      const accel = Number(car?.accel) || 7.0;
+      const hpNorm = Math.min(1, Math.max(0, (hp - 120) / 1450));
+      const accelNorm = Math.min(1, Math.max(0, (9.5 - accel) / 7.5));
+      const rarityNorm = (rank - 1) / 5;
+      const diff = Math.min(1, rarityNorm * 0.58 + hpNorm * 0.22 + accelNorm * 0.20);
+
+      const greenHalf = Math.max(4.5, 17 - diff * 12.5);
+      const yellowHalf = Math.max(greenHalf + 8, 34 - diff * 16);
+      const orangeHalf = Math.max(yellowHalf + 7, 45 - diff * 10);
+      const riseRate = 48 + diff * 86;
+      const dropRate = 24 + diff * 54;
+      const jitterAmp = diff > 0.55 ? (diff - 0.55) * 16 : 0;
+      const tier = diff < 0.22 ? 'EASY' : diff < 0.42 ? 'MEDIUM' : diff < 0.62 ? 'HARD' : diff < 0.80 ? 'EXPERT' : 'EXTREME';
+      return { diff, greenHalf, yellowHalf, orangeHalf, riseRate, dropRate, jitterAmp, tier };
+    }
+
+    function randomizeDragSweetSpot(car) {
+      const d = computeDragLaunchDifficulty(car);
+      const minC = Math.max(16, d.greenHalf + 8);
+      const maxC = Math.min(84, 100 - d.greenHalf - 8);
+      const anchors = [minC, 30, 50, 70, maxC].filter(v => v >= minC && v <= maxC);
+      const base = anchors[Math.floor(Math.random() * anchors.length)] || 50;
+      dragSweetCenter = Math.max(minC, Math.min(maxC, base + (Math.random() - 0.5) * 6));
+      dragLaunchDiff = d;
+    }
+
+    function renderDragLaunchGauge() {
+      const d = dragLaunchDiff || computeDragLaunchDifficulty(getSelectedRaceCar());
+      const c = dragSweetCenter;
+      const clampPct = (v) => Math.max(0, Math.min(100, v));
+      const gMin = clampPct(c - d.greenHalf);
+      const gMax = clampPct(c + d.greenHalf);
+      const yMin = clampPct(c - d.yellowHalf);
+      const yMax = clampPct(c + d.yellowHalf);
+      const oMin = clampPct(c - d.orangeHalf);
+      const oMax = clampPct(c + d.orangeHalf);
+
+      const track = document.getElementById('dragGaugeTrack');
+      const sweet = document.getElementById('dragGaugeSweet');
+      const needle = document.getElementById('dragGaugeNeedle');
+      const meta = document.getElementById('dragGaugeMeta');
+      const diffEl = document.getElementById('dragGaugeDiff');
+      const zoneEl = document.getElementById('dragGaugeZone');
+
+      if (track) {
+        const stops = ['#ef4444 0%'];
+        if (oMin > 2) stops.push(`#ef4444 ${clampPct(oMin - 5).toFixed(1)}%`);
+        if (yMin > 1) stops.push(`#f97316 ${oMin.toFixed(1)}%`);
+        if (gMin > 0.5) stops.push(`#eab308 ${yMin.toFixed(1)}%`);
+        stops.push(`#22c55e ${gMin.toFixed(1)}%`, `#22c55e ${gMax.toFixed(1)}%`);
+        if (gMax < 99.5) stops.push(`#eab308 ${yMax.toFixed(1)}%`);
+        if (yMax < 99) stops.push(`#f97316 ${oMax.toFixed(1)}%`);
+        if (oMax < 98) stops.push(`#ef4444 ${clampPct(oMax + 5).toFixed(1)}%`);
+        stops.push('#ef4444 100%');
+        track.style.background = `linear-gradient(90deg, ${stops.join(', ')})`;
+      }
+      if (sweet) {
+        sweet.style.left = `${gMin.toFixed(1)}%`;
+        sweet.style.width = `${(gMax - gMin).toFixed(1)}%`;
+      }
+      if (needle) needle.style.left = `${dragNeedle.toFixed(1)}%`;
+      if (meta) meta.textContent = `RPM ${Math.round(dragNeedle)}%`;
+      if (diffEl) diffEl.textContent = `${d.tier} · GREEN ${Math.round(c)}%`;
+
+      const dist = Math.abs(dragNeedle - c);
+      if (zoneEl) {
+        if (dragNeedle <= 1) { zoneEl.textContent = 'IDLE'; zoneEl.className = 'text-slate-400'; }
+        else if (dist <= d.greenHalf) { zoneEl.textContent = 'PERFECT GREEN'; zoneEl.className = 'text-emerald-300'; }
+        else if (dist <= d.yellowHalf) { zoneEl.textContent = 'GOOD YELLOW'; zoneEl.className = 'text-amber-300'; }
+        else if (dist <= d.orangeHalf) { zoneEl.textContent = dragNeedle < c ? 'LOW ORANGE' : 'HIGH ORANGE'; zoneEl.className = 'text-orange-300'; }
+        else { zoneEl.textContent = dragNeedle < c ? 'BOGGED RED' : 'REDLINE'; zoneEl.className = 'text-rose-400'; }
+      }
+    }
+
+    function setDragThrottleHold(held, ev) {
+      if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+      if (raceMode === 'drag' && raceLocalLaunched) {
+        dragThrottleHeld = false;
+        if (held) doDragUpshift(ev);
+        return;
+      }
+      if (raceMode !== 'drag') {
+        dragThrottleHeld = false;
+        return;
+      }
+      dragThrottleHeld = Boolean(held);
+      const btn = document.getElementById('raceLaunchBtn');
+      if (btn && Date.now() < raceStartMs) {
+        btn.classList.toggle('is-holding-throttle', dragThrottleHeld);
+      }
+    }
+
+    // === WAiNK v29.0: AI-Determined Gear Ratios & Dashed Redline Manual Shifting ===
+    const DRAG_TACH_SEGS = 22;
+    const _gearFetchInflight = new Set();
+    const _gearFetchRetryAt = new Map();
+    const _gearFetchError = new Map();
+    let _lastDragShiftAt = 0;
+    let dragGearIdx = 0;
+    let dragRpm = 0;
+    let dragRedlineDwell = 0;
+    let dragStagnant = false;
+    let dragShiftBoostTimer = 0;
+    let dragShiftBoostBonus = 0;
+    let dragEarlyBogTimer = 0;
+    let dragShiftFlashTimer = 0;
+    let dragShiftFlashCls = '';
+    let dragShiftFlashText = '';
+    let dragShiftFlashMsg = '';
+    let dragShiftSpeedScale = 1.0;
+
+    function hasAiGearRatios(car) {
+      return Boolean(car && Array.isArray(car.gearRatios) && car.gearRatios.length >= 1 && Number(car.redline) >= 4000);
+    }
+
+    function getEffectiveGearbox(car) {
+      if (hasAiGearRatios(car)) {
+        return {
+          transmission: car.transmission || `${car.gearRatios.length}-Speed`,
+          redline: Math.round(Number(car.redline)),
+          finalDrive: Number(car.finalDrive) || 3.73,
+          gearRatios: car.gearRatios.map(Number),
+          aiReady: true
+        };
+      }
+      const key = (car && (car.uid || car.name)) || '';
+      const errMsg = _gearFetchError.get(key) || '';
+      // Neutral temporary placeholder strictly until AI responds (zero per-model hardcoded tables!)
+      return {
+        transmission: errMsg ? `AI: ${errMsg}` : 'Syncing AI…',
+        redline: 6800,
+        finalDrive: 3.73,
+        gearRatios: [3.50, 2.10, 1.40, 1.00, 0.78],
+        aiReady: false
+      };
+    }
+
+    async function ensureCarGearRatios(car) {
+      if (!car || hasAiGearRatios(car)) return;
+      const key = car.uid || car.name;
+      if (!key || _gearFetchInflight.has(key)) return;
+      const retryAt = _gearFetchRetryAt.get(key) || 0;
+      if (Date.now() < retryAt) return;
+      _gearFetchInflight.add(key);
+      try {
+        const resp = await fetch('/api/gear-ratios', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: car.name || '',
+            year: car.year || '',
+            trim: car.trim || ''
+          })
+        });
+        if (!resp.ok) {
+          console.warn('[WAiNK] /api/gear-ratios HTTP', resp.status, car.name);
+          _gearFetchError.set(key, resp.status === 404 ? 'Redeploy server.js' : `HTTP ${resp.status}`);
+          _gearFetchRetryAt.set(key, Date.now() + 8000);
+          return;
+        }
+        const data = await resp.json();
+        if (data && data.ok && Array.isArray(data.gearRatios) && data.gearRatios.length >= 1) {
+          const target = state.garage.find(c => c.uid === car.uid) || car;
+          target.transmission = data.transmission || target.transmission;
+          target.redline = data.redline || target.redline;
+          target.finalDrive = data.finalDrive || target.finalDrive;
+          target.gearRatios = data.gearRatios;
+          if (car !== target) {
+            car.transmission = target.transmission;
+            car.redline = target.redline;
+            car.finalDrive = target.finalDrive;
+            car.gearRatios = target.gearRatios;
+          }
+          _gearFetchRetryAt.delete(key);
+          _gearFetchError.delete(key);
+          console.log('[WAiNK] AI gearbox loaded:', target.name, target.transmission, target.redline, 'RPM', target.gearRatios);
+          saveState();
+          if (raceMode === 'drag' && raceLocalLaunched && !raceHasFinished) {
+            renderDragShiftTach(target);
+          }
+        } else {
+          _gearFetchRetryAt.set(key, Date.now() + 8000);
+        }
+      } catch (e) {
+        console.warn('[WAiNK] /api/gear-ratios failed:', e);
+        _gearFetchError.set(key, 'Offline');
+        _gearFetchRetryAt.set(key, Date.now() + 8000);
+      } finally {
+        _gearFetchInflight.delete(key);
+      }
+    }
+
+    function getDragTachSegCount(redline) {
+      // Scale dash count directly by each car's authentic AI redline RPM (e.g. 5500->16, 7000->20, 9000->26, 9500+->28)
+      const r = Number(redline) || 6800;
+      return Math.max(16, Math.min(28, Math.round(r / 350)));
+    }
+
+    function initDragTachSegments(segCount) {
+      const mount = document.getElementById('dragTachSegments');
+      const count = segCount || DRAG_TACH_SEGS;
+      if (!mount || mount.children.length === count) return;
+      mount.innerHTML = Array.from({ length: count }, () => '<div class="drag-tach-seg"></div>').join('');
+    }
+
+    function playDragShiftSfx(kind) {
+      try {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = kind === 'perfect' ? 'sawtooth' : (kind === 'early' ? 'triangle' : 'square');
+        const startF = kind === 'perfect' ? 240 : (kind === 'early' ? 120 : 180);
+        const endF = kind === 'perfect' ? 520 : (kind === 'early' ? 75 : 130);
+        osc.frequency.setValueAtTime(startF, now);
+        osc.frequency.exponentialRampToValueAtTime(endF, now + 0.09);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } catch (e) {}
+    }
+
+    function formatOrdinalGear(n) {
+      if (n === 1) return '1st';
+      if (n === 2) return '2nd';
+      if (n === 3) return '3rd';
+      return `${n}th`;
+    }
+
+    function renderDragShiftTach(car) {
+      const gb = getEffectiveGearbox(car);
+      const segCount = getDragTachSegCount(gb.redline);
+      initDragTachSegments(segCount);
+      const totalGears = gb.gearRatios.length;
+      const gIdx = Math.min(dragGearIdx, totalGears - 1);
+      const ratio = gb.gearRatios[gIdx] || 1.0;
+      const pct = Math.max(0, Math.min(1, dragRpm / gb.redline));
+      const litCount = pct > 0.01 ? Math.max(1, Math.round(pct * segCount)) : 0;
+
+      const gearBadge = document.getElementById('dragGearBadge');
+      const txLabel = document.getElementById('dragTxLabel');
+      const rpmText = document.getElementById('dragRpmText');
+      const ratioMeta = document.getElementById('dragRatioMeta');
+      const statusEl = document.getElementById('dragShiftStatus');
+      const redEl = document.getElementById('dragTachRedline');
+      const segsWrap = document.getElementById('dragTachSegments');
+      const midTick = document.getElementById('dragTachMidTick');
+      const maxTick = document.getElementById('dragTachMaxTick');
+
+      if (gearBadge) gearBadge.textContent = totalGears === 1 ? 'EV · SINGLE GEAR' : `GEAR ${gIdx + 1} / ${totalGears}`;
+      if (txLabel) txLabel.textContent = gb.transmission;
+      if (rpmText) rpmText.textContent = `${Math.round(dragRpm).toLocaleString()} / ${gb.redline.toLocaleString()} RPM`;
+      if (ratioMeta) ratioMeta.textContent = gb.aiReady ? `${formatOrdinalGear(gIdx + 1)} · ${ratio.toFixed(3)} · FD ${gb.finalDrive.toFixed(2)}` : `${formatOrdinalGear(gIdx + 1)} · Pending AI`;
+      if (midTick) midTick.textContent = `${(gb.redline / 2000).toFixed(1)}k`;
+      if (maxTick) maxTick.textContent = `${(gb.redline / 1000).toFixed(1)}k`;
+      if (redEl) redEl.classList.toggle('is-stagnant', dragStagnant);
+
+      if (segsWrap) {
+        const kids = segsWrap.children;
+        for (let i = 0; i < kids.length; i++) {
+          const el = kids[i];
+          if (i < litCount) {
+            const frac = (i + 1) / segCount;
+            // Strictly WHITE (early, from segment 1) -> GREEN (perfect) -> RED (late/redline)
+            if (frac >= 0.965) {
+              el.className = 'drag-tach-seg zone-late';
+            } else if (frac >= 0.84) {
+              el.className = 'drag-tach-seg zone-perfect';
+            } else {
+              el.className = 'drag-tach-seg zone-early';
+            }
+          } else {
+            el.className = 'drag-tach-seg';
+          }
+        }
+      }
+
+      if (statusEl) {
+        if (totalGears === 1) {
+          statusEl.textContent = 'DIRECT DRIVE';
+          statusEl.className = 'text-cyan-300';
+        } else if (gIdx >= totalGears - 1) {
+          statusEl.textContent = dragStagnant ? 'TOP GEAR REDLINE!' : 'TOP GEAR — PULLING';
+          statusEl.className = dragStagnant ? 'text-rose-400' : 'text-cyan-300';
+        } else if (dragStagnant) {
+          statusEl.textContent = 'STAGNANT — SHIFT NOW!';
+          statusEl.className = 'text-rose-400';
+        } else if (pct >= 0.84) {
+          statusEl.textContent = 'PERFECT (GREEN)';
+          statusEl.className = 'text-emerald-400';
+        } else {
+          statusEl.textContent = 'EARLY (WHITE)';
+          statusEl.className = 'text-white/90';
+        }
+      }
+    }
+
+    function doDragUpshift(ev) {
+      if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+      if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+      if (raceMode !== 'drag' || !raceLocalLaunched || raceHasFinished || raceLocalFinishMs) return;
+      const nowMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      if (nowMs - _lastDragShiftAt < 220) return;
+      _lastDragShiftAt = nowMs;
+      const car = getSelectedRaceCar();
+      const gb = getEffectiveGearbox(car);
+      const totalGears = gb.gearRatios.length;
+      if (dragGearIdx >= totalGears - 1) return;
+
+      const prevRatio = gb.gearRatios[dragGearIdx] || 1.0;
+      const nextRatio = gb.gearRatios[dragGearIdx + 1] || prevRatio * 0.75;
+      const rpmPct = dragRpm / gb.redline;
+      const wasStagnant = dragStagnant;
+
+      // Advance gear and apply authentic ratio-based RPM drop
+      dragGearIdx += 1;
+      dragRpm = Math.max(gb.redline * 0.34, Math.min(gb.redline * 0.90, dragRpm * (nextRatio / prevRatio)));
+      dragRedlineDwell = 0;
+      dragStagnant = false;
+      dragShiftFlashTimer = 0.75;
+
+      if (wasStagnant || rpmPct >= 0.965) {
+        dragShiftBoostTimer = 0;
+        dragShiftBoostBonus = 0;
+        dragEarlyBogTimer = 0;
+        dragShiftFlashCls = 'shift-stagnant';
+        dragShiftFlashText = `LATE SHIFT · G${dragGearIdx + 1}`;
+        dragShiftFlashMsg = 'Too late! Stayed on red line (0% bonus)';
+        playDragShiftSfx('late');
+      } else if (rpmPct >= 0.84) {
+        // Closer to the red line = bigger bonus (+12% to +22%)
+        const closeness = Math.max(0, Math.min(1, (rpmPct - 0.84) / 0.12));
+        const bonusPct = Math.round(12 + closeness * 10);
+        dragShiftBoostBonus = bonusPct / 100;
+        dragShiftBoostTimer = 0.95;
+        dragEarlyBogTimer = 0;
+        dragShiftSpeedScale = Math.min(1.16, dragShiftSpeedScale + bonusPct * 0.0025);
+        dragShiftFlashCls = 'shift-perfect';
+        dragShiftFlashText = `PERFECT! +${bonusPct}%`;
+        dragShiftFlashMsg = `PERFECT SHIFT → Gear ${dragGearIdx + 1} (${Math.round(rpmPct * 100)}% · +${bonusPct}% boost!)`;
+        playDragShiftSfx('perfect');
+      } else {
+        // Early shift loses momentum
+        dragShiftBoostTimer = 0;
+        dragShiftBoostBonus = 0;
+        dragEarlyBogTimer = 0.55;
+        dragShiftSpeedScale = Math.max(0.84, dragShiftSpeedScale * 0.90);
+        dragShiftFlashCls = 'shift-early';
+        dragShiftFlashText = `EARLY SHIFT!`;
+        dragShiftFlashMsg = `Early shift (${Math.round(rpmPct * 100)}%) — lost momentum!`;
+        playDragShiftSfx('early');
+      }
+
+      const fb = document.getElementById('raceDragFeedback');
+      if (fb) fb.textContent = dragShiftFlashMsg;
+      renderDragShiftTach(car);
+    }
+
+    function finalizeDragGaugeLaunch() {
+      if (raceLocalLaunched) return;
+      const d = dragLaunchDiff || computeDragLaunchDifficulty(getSelectedRaceCar());
+      const dist = Math.abs(dragNeedle - dragSweetCenter);
+      const btn = document.getElementById('raceLaunchBtn');
+      const fb = document.getElementById('raceDragFeedback');
+      raceLocalLaunched = true;
+      dragThrottleHeld = false;
+      document.getElementById('dragLaunchGaugeWrap')?.classList.add('hidden');
+
+      let label, cls, bonus, msg;
+      if (dist <= d.greenHalf) {
+        label = 'PERFECT LAUNCH!'; cls = 'launch-perfect'; bonus = 0.22;
+        msg = `PERFECT LAUNCH! (${Math.round(dragNeedle)}% · +22% boost)`;
+      } else if (dist <= d.yellowHalf) {
+        label = 'GOOD LAUNCH!'; cls = 'launch-good'; bonus = 0.10;
+        msg = `Good launch (${Math.round(dragNeedle)}% · +10% boost)`;
+      } else if (dist <= d.orangeHalf) {
+        label = dragNeedle < dragSweetCenter ? 'UNDER-REV!' : 'OVER-REV!'; cls = 'launch-late'; bonus = 0.03;
+        msg = `${label} (${Math.round(dragNeedle)}% · +3% boost)`;
+      } else {
+        label = dragNeedle < dragSweetCenter ? 'BOGGED!' : 'REDLINE!'; cls = 'launch-early'; bonus = 0.0;
+        msg = `${label} (${Math.round(dragNeedle)}% · 0% boost)`;
+      }
+      raceLocalReactionBonus = bonus;
+      const car = getSelectedRaceCar();
+      const gb = getEffectiveGearbox(car);
+      _lastDragShiftAt = 0;
+      dragGearIdx = 0;
+      dragRpm = Math.max(gb.redline * 0.24, Math.min(gb.redline * 0.65, (dragNeedle / 100) * gb.redline * 0.62));
+      dragRedlineDwell = 0;
+      dragStagnant = false;
+      dragShiftBoostTimer = 0;
+      dragShiftBoostBonus = 0;
+      dragEarlyBogTimer = 0;
+      dragShiftFlashTimer = 0;
+      dragShiftSpeedScale = 1.0;
+      document.getElementById('dragShiftTachWrap')?.classList.remove('hidden');
+      renderDragShiftTach(car);
+      if (fb) fb.textContent = `${msg} · Tap SHIFT near the red line!`;
+      if (btn) {
+        btn.className = `drag-launch-btn ${cls} w-full py-4 rounded-2xl text-sm font-black tracking-widest uppercase cursor-pointer touch-none select-none`;
+        btn.textContent = gb.gearRatios.length > 1 ? `SHIFT! (G1 → G2)` : label;
+      }
+    }
+
     function beginLiveRace(oppCar, oppMods, oppName, startTimestamp) {
       const myCar = getSelectedRaceCar();
       if (!myCar) return;
@@ -9103,7 +10475,7 @@
       raceLocalLaunched = false;
       raceLocalReactionBonus = 0;
       raceLocalProg = 0; raceLocalSpeed = 0; raceLocalFinishMs = null;
-      raceBotProg = 0; raceBotTargetProg = 0; raceBotSpeed = 0; raceBotFinishMs = null; raceHasFinished = false; raceBotCrashed = false;
+      raceBotProg = 0; raceBotTargetProg = 0; raceBotSpeed = 0; raceBotFinishMs = null; raceHasFinished = false; raceBotCrashed = false; raceBotSwayY = 0; raceBotSpinDeg = 0; raceBotBurnout = false; raceBotBoosting = false; raceSyncInFlight = false; raceSyncSentAtMs = 0;
       raceGasHeld = false; raceBrakeHeld = false; raceBonusCount = 0;
 
       document.getElementById('raceLiveTitle').textContent = raceMode === 'drag' ? '1 Mile Drag Strip' : `${getActiveCircuit().name} • ${RACE_TRACK_LAPS} Laps`;
@@ -9173,10 +10545,26 @@
       const _p2El = document.getElementById('raceP2Bar');
       if (_p1El) { _p1El.style.transform = 'translate3d(0px,0px,0px)'; _p1El.classList.remove('is-burnout', 'is-boosting'); }
       if (_p2El) { _p2El.style.transform = 'translate3d(0px,0px,0px)'; _p2El.classList.remove('is-burnout', 'is-boosting'); }
+      dragThrottleHeld = false;
+      dragNeedle = 0;
+      const _gWrap = document.getElementById('dragLaunchGaugeWrap');
+      const _tWrap = document.getElementById('dragShiftTachWrap');
+      _tWrap?.classList.add('hidden');
+      dragGearIdx = 0; dragRpm = 0; dragRedlineDwell = 0; dragStagnant = false;
+      dragShiftBoostTimer = 0; dragShiftBoostBonus = 0; dragEarlyBogTimer = 0;
+      dragShiftFlashTimer = 0; dragShiftSpeedScale = 1.0;
+      if (raceMode === 'drag') {
+        ensureCarGearRatios(myCar);
+        randomizeDragSweetSpot(myCar);
+        renderDragLaunchGauge();
+        _gWrap?.classList.remove('hidden');
+      } else {
+        _gWrap?.classList.add('hidden');
+      }
       const _lBtn = document.getElementById('raceLaunchBtn');
       if (_lBtn) {
-        _lBtn.className = 'drag-launch-btn w-full py-4 rounded-2xl embossed-glass-btn text-sm font-black tracking-widest uppercase cursor-pointer';
-        _lBtn.textContent = 'Wait for Green…';
+        _lBtn.className = 'drag-launch-btn w-full py-4 rounded-2xl embossed-glass-btn text-sm font-black tracking-widest uppercase cursor-pointer touch-none select-none';
+        _lBtn.textContent = 'Hold Throttle!';
       }
       const isTrack = raceMode === 'track';
       document.getElementById('raceDragControls').classList.toggle('hidden', isTrack);
@@ -9252,7 +10640,20 @@
 
         if (now < raceStartMs) {
           const left = Math.ceil((raceStartMs - now) / 1000);
-          if (banner) {
+          if (raceMode === 'drag') {
+            const d = dragLaunchDiff || computeDragLaunchDifficulty(myCar);
+            if (dragThrottleHeld) {
+              const jitter = d.jitterAmp ? Math.sin(now * 0.019) * d.jitterAmp * dt : 0;
+              dragNeedle = Math.max(0, Math.min(100, dragNeedle + dt * d.riseRate + jitter));
+            } else {
+              dragNeedle = Math.max(0, dragNeedle - dt * d.dropRate);
+            }
+            renderDragLaunchGauge();
+            if (banner) {
+              banner.innerHTML = `<span class="drag-gauge-text-grad">FULL THROTTLE · ${left > 0 ? left : 'GO!'}</span>`;
+              banner.className = 'rounded-2xl py-2.5 text-center bg-slate-900/85 border border-white/20 text-base font-black tracking-widest';
+            }
+          } else if (banner) {
             banner.textContent = left > 0 ? `${left}` : 'GO!';
             banner.className = 'rounded-2xl py-2.5 text-center bg-amber-500/15 border border-amber-400/50 text-xl font-black tracking-widest text-amber-300';
           }
@@ -9266,7 +10667,9 @@
         if (raceMode === 'drag') {
           const lBtn = document.getElementById('raceLaunchBtn');
           if (!raceLocalLaunched) {
-            // Stay planted at the start line (0 km/h) until user presses Launch!
+            finalizeDragGaugeLaunch();
+          }
+          if (!raceLocalLaunched) {
             raceLocalSpeed = 0;
             if (banner) {
               banner.textContent = 'GREEN! TAP LAUNCH!';
@@ -9380,10 +10783,70 @@
             }
 
             if (!raceLocalFinishMs && !dragCrashForfeit) {
-              const effectiveMult = dragPreCrashTimer > 0 ? 0.65 : (dragBurnoutTimer > 0 ? 0.90 : 1.0);
-              raceLocalProg = Math.min(1, raceLocalProg + accelRate * effectiveMult * dt);
-              const rawSpd = Math.round(targetTopKmh * Math.min(1, Math.pow(raceLocalProg * 1.18, 0.56)) * launchMult);
-              raceLocalSpeed = Math.min(targetTopKmh, rawSpd);
+              const gb = getEffectiveGearbox(myCar);
+              const totalGears = gb.gearRatios.length;
+              const curRatio = gb.gearRatios[Math.min(dragGearIdx, totalGears - 1)] || 1.0;
+              if (dragShiftBoostTimer > 0) dragShiftBoostTimer = Math.max(0, dragShiftBoostTimer - dt);
+              if (dragEarlyBogTimer > 0) dragEarlyBogTimer = Math.max(0, dragEarlyBogTimer - dt);
+              if (dragShiftFlashTimer > 0) dragShiftFlashTimer = Math.max(0, dragShiftFlashTimer - dt);
+              // Recover slight speed-scale drift gently back toward 1.0
+              dragShiftSpeedScale += (1.0 - dragShiftSpeedScale) * Math.min(1, dt * 0.45);
+
+              // RPM climb rate scaled by authentic gear ratio * final drive
+              const driveMult = (curRatio * gb.finalDrive) / 11.2;
+              const climbRate = gb.redline * (0.28 + 0.54 * Math.min(2.2, Math.max(0.28, driveMult))) * (1 + (turboSpooling ? 0.14 : 0) + (dragShiftBoostTimer > 0 ? 0.25 : 0));
+              dragRpm = Math.min(gb.redline, dragRpm + climbRate * dt);
+
+              if (totalGears > 1 && dragGearIdx < totalGears - 1) {
+                if (dragRpm >= gb.redline * 0.965) {
+                  dragRedlineDwell += dt;
+                  if (dragRedlineDwell >= 0.25) dragStagnant = true;
+                } else {
+                  dragRedlineDwell = 0;
+                  dragStagnant = false;
+                }
+              } else {
+                dragStagnant = false;
+              }
+
+              const shiftBoostMult = dragShiftBoostTimer > 0 ? (1 + dragShiftBoostBonus) : 1.0;
+              const bogMult = dragEarlyBogTimer > 0 ? 0.72 : 1.0;
+              const stagnantMult = dragStagnant ? 0.0 : 1.0;
+              const effectiveMult = (dragPreCrashTimer > 0 ? 0.65 : (dragBurnoutTimer > 0 ? 0.90 : 1.0)) * shiftBoostMult * bogMult * stagnantMult;
+
+              if (dragStagnant) {
+                // Zero acceleration while pinned on red line
+                if (banner) {
+                  banner.textContent = 'RED LINE — SHIFT NOW!';
+                  banner.className = 'rounded-2xl py-2.5 text-center bg-rose-600/35 border border-rose-500/85 text-sm font-black tracking-widest text-rose-200';
+                }
+              } else {
+                raceLocalProg = Math.min(1, raceLocalProg + accelRate * effectiveMult * dt);
+                const rawSpd = Math.round(targetTopKmh * Math.min(1, Math.pow(raceLocalProg * 1.18, 0.56)) * launchMult * dragShiftSpeedScale * (dragShiftBoostTimer > 0 ? 1 + dragShiftBoostBonus * 0.35 : 1));
+                raceLocalSpeed = Math.min(Math.round(targetTopKmh * 1.08), rawSpd);
+              }
+
+              renderDragShiftTach(myCar);
+              if (lBtn) {
+                if (dragShiftFlashTimer > 0) {
+                  lBtn.className = `drag-launch-btn ${dragShiftFlashCls} w-full py-4 rounded-2xl text-sm font-black tracking-widest uppercase cursor-pointer touch-none select-none`;
+                  lBtn.textContent = dragShiftFlashText;
+                } else if (totalGears === 1) {
+                  lBtn.className = 'drag-launch-btn shift-top w-full py-4 rounded-2xl text-sm font-black tracking-widest uppercase cursor-pointer touch-none select-none';
+                  lBtn.textContent = 'EV DIRECT DRIVE';
+                } else if (dragGearIdx >= totalGears - 1) {
+                  lBtn.className = 'drag-launch-btn shift-top w-full py-4 rounded-2xl text-sm font-black tracking-widest uppercase cursor-pointer touch-none select-none';
+                  lBtn.textContent = `TOP GEAR (${totalGears}/${totalGears})`;
+                } else if (dragStagnant) {
+                  lBtn.className = 'drag-launch-btn shift-stagnant w-full py-4 rounded-2xl text-sm font-black tracking-widest uppercase cursor-pointer touch-none select-none';
+                  lBtn.textContent = `STAGNANT! SHIFT G${dragGearIdx + 2}`;
+                } else {
+                  const pct = dragRpm / gb.redline;
+                  const sCls = pct >= 0.84 ? 'shift-perfect' : 'shift-active';
+                  lBtn.className = `drag-launch-btn ${sCls} w-full py-4 rounded-2xl text-sm font-black tracking-widest uppercase cursor-pointer touch-none select-none`;
+                  lBtn.textContent = `SHIFT! (G${dragGearIdx + 1} → G${dragGearIdx + 2})`;
+                }
+              }
               if (raceLocalProg >= 1) raceLocalFinishMs = Math.round(elapsed * 1000);
             }
           }
@@ -9513,45 +10976,58 @@
             prevP1MarkY = null;
           }
           if (p2Bar) {
-            p2Bar.style.transform = `translate3d(${(Math.max(0, raceBotProg) * roadW).toFixed(1)}px, ${botDragSwayY.toFixed(1)}px, 0)`;
-            p2Bar.classList.toggle('is-boosting', botHasTurbo && elapsed > 2.7 && !raceBotFinishMs);
+            const p2Sway = raceIsBotMatch ? botDragSwayY : raceBotSwayY;
+            const p2Spin = raceIsBotMatch ? 0 : raceBotSpinDeg;
+            p2Bar.style.transform = `translate3d(${(Math.max(0, raceBotProg) * roadW).toFixed(1)}px, ${p2Sway.toFixed(1)}px, 0) rotate(${p2Spin.toFixed(1)}deg)`;
+            p2Bar.classList.toggle('is-burnout', !raceIsBotMatch && raceBotBurnout);
+            p2Bar.classList.toggle('is-boosting', raceIsBotMatch ? (botHasTurbo && elapsed > 2.7 && !raceBotFinishMs) : (raceBotBoosting && !raceBotFinishMs));
           }
           document.getElementById('raceP1Speed').textContent = `${raceLocalSpeed} km/h`;
           document.getElementById('raceP2Speed').textContent = `${raceBotSpeed} km/h`;
         }
 
-        // Smooth interpolation for opponent car in multiplayer (prevents clipping/teleporting)
+        // Dead-reckoning + frame-rate-independent smooth interpolation for ultra-live rival movement
         if (!raceIsBotMatch) {
           const maxP = raceMode === 'track' ? RACE_TRACK_LAPS : 1;
-          const target = Math.max(0, Math.min(maxP, raceBotTargetProg));
-          raceBotProg += (target - raceBotProg) * 0.28;
-          if (Math.abs(target - raceBotProg) < 0.002) raceBotProg = target;
+          const pktAgeSec = Math.min(0.28, Math.max(0, (Date.now() - raceLastBotPacketMs) / 1000));
+          const predictedStep = (!raceBotFinishMs && !raceBotCrashed && raceBotSpeed > 1)
+            ? (raceBotSpeed / (raceMode === 'track' ? 28000 : 3200)) * pktAgeSec
+            : 0;
+          const target = Math.max(0, Math.min(maxP, raceBotTargetProg + predictedStep));
+          const alpha = 1 - Math.exp(-16 * dt);
+          raceBotProg += (target - raceBotProg) * alpha;
+          if (Math.abs(target - raceBotProg) < 0.0008) raceBotProg = target;
         }
 
-        // Sync multiplayer room progress faster (120ms) and wait for authoritative server winnerId!
-        if (!raceIsBotMatch && raceRoom && now - raceLastSyncMs > (currentGlassTheme === 'light' ? 140 : 65)) {
+        // High-frequency non-overlapping sync (~20 Hz / 50ms) for both Drag & Race Track
+        const syncInterval = currentGlassTheme === 'light' ? 95 : 50;
+        if (raceSyncInFlight && now - raceSyncSentAtMs > 180) raceSyncInFlight = false;
+        if (!raceIsBotMatch && raceRoom && !raceSyncInFlight && now - raceLastSyncMs >= syncInterval) {
           raceLastSyncMs = now;
+          raceSyncInFlight = true;
+          raceSyncSentAtMs = now;
+          const dragLive = raceMode === 'drag';
           fetch('/api/race/progress', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               code: raceRoom.code, playerId: racePlayerId,
-              progress: raceLocalProg, speed: raceLocalSpeed, finishMs: raceLocalFinishMs, bonusCount: raceBonusCount, crashed: rtCrashTimer > 0
+              progress: raceLocalProg, speed: raceLocalSpeed, finishMs: raceLocalFinishMs, bonusCount: raceBonusCount,
+              crashed: dragLive ? dragCrashForfeit : (rtCrashTimer > 0),
+              swayY: dragLive ? dragSwayY : 0,
+              spinDeg: dragLive ? dragSpinDeg : 0,
+              burnout: dragLive ? (dragBurnoutTimer > 0) : false,
+              boosting: dragLive ? (hasTurbo && dragTurboPlayed && !raceLocalFinishMs) : false
             })
           }).then(r => r.json()).then(d => {
+            raceSyncInFlight = false;
             if (d && d.room) {
               applyLiveRoomUpdate(d.room);
               raceRoom = d.room;
               if (typeof raceRoom.serverNow === 'number') {
                 raceClockOffsetMs = raceRoom.serverNow - Date.now();
               }
-              const rival = raceRoom.players.find(p => p.id !== racePlayerId);
-              if (rival) {
-                raceBotTargetProg = Math.max(raceBotTargetProg, Number(rival.progress) || 0);
-                raceBotSpeed = rival.speed || 0;
-                if (rival.finishMs) raceBotFinishMs = rival.finishMs;
-              }
             }
-          }).catch(() => {});
+          }).catch(() => { raceSyncInFlight = false; });
         }
 
         // Show rival finished notice if they cross first, or waiting banner if you cross first
@@ -9864,20 +11340,75 @@
       } else if (psEl) {
         psEl.classList.add('hidden');
       }
+      updateRaceRematchBtnUI();
       showRaceView('result');
+    }
+
+    function updateRaceRematchBtnUI() {
+      const btn = document.getElementById('raceRematchBtn');
+      if (!btn) return;
+      if (raceIsBotMatch || !raceRoom) {
+        btn.classList.remove('is-prompted', 'is-waiting');
+        btn.textContent = 'Rematch';
+        return;
+      }
+      const me = raceRoom.players?.find(p => p.id === racePlayerId);
+      const rival = raceRoom.players?.find(p => p.id !== racePlayerId);
+      const meAsked = Boolean(me && me.rematchReady);
+      const rivalAsked = Boolean(rival && rival.rematchReady);
+      btn.classList.toggle('is-prompted', rivalAsked && !meAsked);
+      btn.classList.toggle('is-waiting', meAsked && !rivalAsked);
+      if (rivalAsked && !meAsked) btn.textContent = 'Accept Rematch';
+      else if (meAsked && !rivalAsked) btn.textContent = 'Waiting for Rival…';
+      else btn.textContent = 'Rematch';
+    }
+
+    function returnToSameRoomLobby() {
+      raceHasFinished = false;
+      raceLocalProg = 0;
+      raceBotProg = 0;
+      raceBotTargetProg = 0;
+      raceLocalFinishMs = null;
+      raceBotFinishMs = null;
+      exitVsCountdownMode();
+      raceBotReady = false;
+      updateRaceReadyBtnUI(false);
+      updateRaceRematchBtnUI();
+      if (raceRoom && !raceIsBotMatch) {
+        const rival = raceRoom.players?.find(p => p.id !== racePlayerId);
+        updateRaceOppCardUI(rival?.car || null, rival?.name || 'Opponent', Boolean(rival && rival.ready));
+        showConnectedRoomUI();
+      } else if (raceIsBotMatch && raceBotCar) {
+        updateRaceOppCardUI(raceBotCar, 'AI Rival', false);
+      }
+      renderRaceCarPicker();
+      renderRaceMods();
+      updateRaceRarityBubbleUI();
+      showRaceView('lobby');
     }
 
     async function resetRaceToLobby() {
       if (raceRoom && !raceIsBotMatch) {
-        await fetch('/api/race/rematch', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: raceRoom.code })
-        }).catch(() => {});
+        try {
+          const res = await fetch('/api/race/rematch', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: raceRoom.code, playerId: racePlayerId })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (data.room) raceRoom = data.room;
+          if (data.accepted || raceRoom?.status === 'lobby') {
+            returnToSameRoomLobby();
+            showToast('Rematch accepted! Back in lobby.', 'bg-emerald-400');
+          } else {
+            updateRaceRematchBtnUI();
+            showToast('Rematch request sent!', 'bg-emerald-400');
+          }
+        } catch (_) {
+          showToast('Could not send rematch request', 'bg-rose-500');
+        }
+        return;
       }
-      updateRaceReadyBtnUI(false);
-      showRaceView('lobby');
-      renderRaceCarPicker();
-      renderRaceMods();
+      returnToSameRoomLobby();
     }
 
     /* v25.3: Card Back Brand Logo SVGs, Victories List & Swipe-to-Flip */
@@ -9941,6 +11472,7 @@
       const countEl = document.getElementById('modalBackWinsCount');
       if (logoEl) logoEl.innerHTML = getBrandLogoSVG(car, r.barColor || '#ffffff');
       if (!hasVerifiedBrandLogo(car)) ensureAuthenticBrandLogo(car);
+      if (typeof hasAiGearRatios === 'function' && !hasAiGearRatios(car)) ensureCarGearRatios(car);
       if (titleEl) titleEl.textContent = car.name;
       const winsObj = (car.raceWins && typeof car.raceWins === 'object' && !Array.isArray(car.raceWins)) ? car.raceWins : {};
       const entries = Object.entries(winsObj).filter(([, c]) => Number(c) > 0);
@@ -10064,6 +11596,55 @@
 
       if (window.lucide) lucide.createIcons();
     });
-  </script>
+      document.addEventListener('contextmenu', (e) => {
+      if (e.target && e.target.closest && e.target.closest('#raceLiveView, #raceLaunchBtn, #raceGasBtn, #raceBrakeBtn')) {
+        e.preventDefault();
+      }
+    }, { capture: true });
+    window.addEventListener('pointerup', () => setDragThrottleHold(false));
+    window.addEventListener('pointercancel', () => setDragThrottleHold(false));
+    window.addEventListener('keydown', (e) => {
+      const liveVisible = document.getElementById('raceLiveView')?.classList.contains('hidden') === false;
+      if (!e.repeat && raceMode === 'drag' && liveVisible) {
+        if (e.code === 'Space' && !raceLocalLaunched) {
+          setDragThrottleHold(true, e);
+        } else if ((e.code === 'Space' || e.code === 'ArrowUp') && raceLocalLaunched) {
+          doDragUpshift(e);
+        }
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') setDragThrottleHold(false);
+    });
+    </script>
+
+  <!-- OVERLAY: Vertical Car Carousel Picker (v28.0) -->
+  <div id="raceVertPickerOverlay" class="hidden" onclick="if(event.target===this) closeRaceVertPicker()">
+    <div class="flex items-center justify-between w-full max-w-[280px] mb-2">
+      <div class="text-xs font-black uppercase tracking-widest text-pink-300">Pick Your Car</div>
+      <button type="button" onclick="closeRaceVertPicker()" class="w-8 h-8 rounded-full glass-pill flex items-center justify-center text-white cursor-pointer">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div id="raceVertTrack" class="race-vert-track"></div>
+    <button type="button" onclick="confirmRaceVertPick()" class="mt-2 px-6 py-2.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 text-white text-xs font-black uppercase tracking-widest shadow-lg cursor-pointer">Select Car</button>
+  </div>
+
+  <!-- OVERLAY: Mods Menu (v28.0) -->
+  <div id="raceModsMenuOverlay" class="hidden" onclick="if(event.target===this) closeRaceModsMenu()">
+    <div class="w-full max-w-sm glass-strong rounded-3xl p-5 border border-pink-500/35 shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-sm font-black uppercase tracking-widest text-pink-300">Drag Mods</div>
+          <div id="raceModsMenuBadge" class="text-[10px] font-bold text-slate-300 mt-0.5">0 / 2 equipped</div>
+        </div>
+        <button type="button" onclick="closeRaceModsMenu()" class="w-8 h-8 rounded-full glass-pill flex items-center justify-center text-white cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="raceModsGrid" class="grid grid-cols-2 gap-2"></div>
+      <button type="button" onclick="closeRaceModsMenu()" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white text-xs font-black uppercase tracking-widest cursor-pointer">Done</button>
+    </div>
+  </div>
 </body>
 </html>
