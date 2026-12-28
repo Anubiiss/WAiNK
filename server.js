@@ -64,11 +64,16 @@ function sanitizeGearboxSpecs(raw) {
     }
   }
   if (!gearRatios && !redline && !rawTx) return null;
+  const tdNum = parseSpecNumber(raw.tireDiameterIn);
+  const tireDiameterIn = (Number.isFinite(tdNum) && tdNum >= 20 && tdNum <= 36)
+    ? Math.round(tdNum * 10) / 10
+    : null;
   return {
     transmission: rawTx || null,
     redline,
     finalDrive,
-    gearRatios
+    gearRatios,
+    tireDiameterIn
   };
 }
 
@@ -108,6 +113,7 @@ app.post('/api/identify', async (req, res) => {
     '  "redline": 7000,',
     '  "finalDrive": 3.73,',
     '  "gearRatios": [3.643, 2.08, 1.361, 1.024, 0.83, 0.686],',
+    '  "tireDiameterIn": 26.5,',
     '  "rarity": "common | uncommon | rare | epic | legendary | collectors",',
     '  "rarityNote": "Short 2-3 word rarity tag",',
     '  "description": "One concise sentence describing the vehicle."',
@@ -934,7 +940,8 @@ app.post('/api/gear-ratios', async (req, res) => {
       '  "transmission": "Short transmission name (e.g. 7-Speed PDK, 6-Speed Manual, 8-Speed Auto, Single-Speed EV)",',
       '  "redline": 7000,',
       '  "finalDrive": 3.73,',
-      '  "gearRatios": [3.643, 2.08, 1.361, 1.024, 0.83, 0.686]',
+      '  "gearRatios": [3.643, 2.08, 1.361, 1.024, 0.83, 0.686],',
+      '  "tireDiameterIn": 26.5',
       '}',
       'gearRatios must be the forward gear ratios from 1st gear descending to top gear (numeric array, 1-10 gears). For single-speed EVs use gearRatios: [1.0] and redline: 10000.'
     ].join('\n');
