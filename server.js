@@ -31,6 +31,47 @@ app.get('/api/config', (req, res) => {
 });
 
 // AI Car Recognition Endpoint (Gemini Vision API)
+function parseSpecNumber(v) {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : NaN;
+  const s = String(v ?? '').replace(/,/g, '').trim();
+  const m = s.match(/-?\d+(?:\.\d+)?/);
+  return m ? parseFloat(m[0]) : NaN;
+}
+
+function sanitizeGearboxSpecs(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const rawTx = String(raw.transmission || '').trim().slice(0, 48);
+  const redlineNum = parseSpecNumber(raw.redline);
+  const redline = (Number.isFinite(redlineNum) && redlineNum >= 4000 && redlineNum <= 12500)
+    ? Math.round(redlineNum / 50) * 50
+    : null;
+  const fdNum = parseSpecNumber(raw.finalDrive);
+  const finalDrive = (Number.isFinite(fdNum) && fdNum >= 1.5 && fdNum <= 9.5)
+    ? Math.round(fdNum * 1000) / 1000
+    : null;
+  let gearRatios = null;
+  if (Array.isArray(raw.gearRatios) && raw.gearRatios.length >= 1 && raw.gearRatios.length <= 10) {
+    const cleaned = raw.gearRatios
+      .map(parseSpecNumber)
+      .filter(v => Number.isFinite(v) && v >= 0.35 && v <= 8.5)
+      .map(v => Math.round(v * 1000) / 1000);
+    if (cleaned.length === raw.gearRatios.length) {
+      let nonIncreasing = true;
+      for (let i = 1; i < cleaned.length; i++) {
+        if (cleaned[i] > cleaned[i - 1] + 0.05) { nonIncreasing = false; break; }
+      }
+      if (nonIncreasing) gearRatios = cleaned;
+    }
+  }
+  if (!gearRatios && !redline && !rawTx) return null;
+  return {
+    transmission: rawTx || null,
+    redline,
+    finalDrive,
+    gearRatios
+  };
+}
+
 app.post('/api/identify', async (req, res) => {
   const { imageBase64, mimeType } = req.body || {};
   if (!imageBase64) {
@@ -63,6 +104,10 @@ app.post('/api/identify', async (req, res) => {
     '  "inMotion": false,',
     '  "modType": "none | drag | drift | stance",',
     '  "carColor": "#ffffff",',
+    '  "transmission": "6-Speed Manual | 8-Speed DCT | Single-Speed EV | etc.",',
+    '  "redline": 7000,',
+    '  "finalDrive": 3.73,',
+    '  "gearRatios": [3.643, 2.08, 1.361, 1.024, 0.83, 0.686],',
     '  "rarity": "common | uncommon | rare | epic | legendary | collectors",',
     '  "rarityNote": "Short 2-3 word rarity tag",',
     '  "description": "One concise sentence describing the vehicle."',
@@ -78,6 +123,7 @@ app.post('/api/identify', async (req, res) => {
     '"stance" (extremely lowered/slammed, deep negative camber, stretched tires, tucked fitment/air suspension), or "none" ONLY if genuinely stock or minor cosmetic accents.',
     'engineSound rule: pick the single closest engine exhaust archetype: v8_muscle (naturally aspirated American muscle V8), v8_super (supercharged V8 like Hellcat/Demon/ZL1/GT500/C7 Z06), v8_turbo (turbo/twin-turbo V8 like AMG 63 biturbo/M5/M8/RS6/Ferrari 488/McLaren), v8_euro (NA European V8 like E92 M3, AMG 6.2, Ferrari 458, R8 V8), v10, v12, flat6 (Porsche 911/Cayman/Boxster), i6_turbo (turbo BMW M3/M4, Supra Turbo, Skyline GT-R), i6 (NA inline-6 like E46 M3, 240Z, NA Supra), v6_super (supercharged V6 like Audi S4/S5 B8, F-Type V6 S), v6_turbo (turbo/twin-turbo V6 like GT-R R35, Giulia QV, AMG 43, Ford GT, EcoBoost), v6 (NA V6 like Chrysler 300 3.6, Charger SXT, 350Z/370Z), i4_turbo (turbo hot hatch/Evo/WRX/A45), i4 (NA sport 4-cyl like S2000, Miata, Civic Si), rotary (RX-7/RX-8), ev (electric), or commuter (everyday economy sedan/van).',
     'carColor rule: dominant exterior paint color as a bright, readable 6-digit hex code (e.g. "#f8fafc" for white/silver, "#ef4444" for red, "#3b82f6" for blue, "#f59e0b" for yellow/orange; for black cars use "#cbd5e1" so glowing text stays visible).',
+    'gearbox rule: Provide authentic published manufacturer transmission specs for the EXACT identified model, year, and trim: transmission (short name), redline (integer RPM), finalDrive (ratio number), and gearRatios (array of forward gear ratios from 1st gear descending to top gear). For single-speed EVs, set transmission to "Single-Speed EV", redline to 10000, and gearRatios to [1.0].',
     'Rarity rules (be generous with vintage classics):',
     '- common: Everyday modern sedans, vans, hatchbacks, economy commuters.',
     '- uncommon: Sport trims, hot hatches, entry luxury, popular performance SUVs.',
@@ -273,6 +319,7 @@ app.post('/api/identify', async (req, res) => {
         modType,
         carColor,
         engineSound,
+        ...(sanitizeGearboxSpecs(parsed) || {}),
         rarity,
         rarityNote: String(parsed.rarityNote || 'AI Verified'),
         description
@@ -456,6 +503,7 @@ function sanitizeRaceCar(car) {
     theftRisk: Math.min(5, Math.max(1, Math.round(Number(car.theftRisk) || 2))),
     theftMethod: String(car.theftMethod || 'key_clone'),
     modType: String(car.modType || 'none'),
+    ...(sanitizeGearboxSpecs(car) || {}),
     description: String(car.description || '').slice(0, 220),
     generation: car.generation || null,
     image: typeof car.image === 'string' && car.image.length < 300000 ? car.image : ''
@@ -469,6 +517,7 @@ function sanitizeRoom(room) {
     pinkSlip: Boolean(room.pinkSlip),
     status: room.status,
     circuitIdx: Number(room.circuitIdx) || 0,
+    rarityLock: room.rarityLock || 'open',
     serverNow: Date.now(), // 'lobby' | 'countdown' | 'racing' | 'finished'
     raceStartMs: room.raceStartMs || null,
     winnerId: room.winnerId || null,
@@ -484,7 +533,13 @@ function sanitizeRoom(room) {
       progress: Number(p.progress) || 0,
       speed: Number(p.speed) || 0,
       finishMs: p.finishMs || null,
-      bonusCount: Number(p.bonusCount) || 0
+      bonusCount: Number(p.bonusCount) || 0,
+      crashed: Boolean(p.crashed),
+      swayY: Number(p.swayY) || 0,
+      spinDeg: Number(p.spinDeg) || 0,
+      burnout: Boolean(p.burnout),
+      boosting: Boolean(p.boosting),
+      rematchReady: Boolean(p.rematchReady)
     }))
   };
 }
@@ -498,6 +553,7 @@ app.post('/api/race/create', (req, res) => {
     code,
     mode: mode === 'track' ? 'track' : 'drag',
     pinkSlip: Boolean(pinkSlip),
+    rarityLock: 'open',
     status: 'lobby',
     createdAt: Date.now(),
     updatedAt: Date.now(),
@@ -544,7 +600,7 @@ app.post('/api/race/join', (req, res) => {
 });
 
 app.post('/api/race/settings', (req, res) => {
-  const { code, playerId, mode, pinkSlip, circuitIdx } = req.body || {};
+  const { code, playerId, mode, pinkSlip, circuitIdx, rarityLock } = req.body || {};
   const room = raceRooms.get(String(code || '').toUpperCase());
   if (!room) return res.status(404).json({ error: 'Room not found' });
   const p = room.players.find(x => x.id === playerId);
@@ -553,6 +609,18 @@ app.post('/api/race/settings', (req, res) => {
   if (typeof pinkSlip === 'boolean') room.pinkSlip = pinkSlip;
   if (typeof circuitIdx === 'number' && Number.isFinite(circuitIdx)) {
     room.circuitIdx = Math.max(0, Math.min(10, Math.floor(circuitIdx)));
+  }
+  const allowedRarities = new Set(['open', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'collectors']);
+  if (typeof rarityLock === 'string' && allowedRarities.has(rarityLock)) {
+    room.rarityLock = rarityLock;
+    // Unready players whose selected car no longer matches the new rarity lock
+    if (rarityLock !== 'open') {
+      room.players.forEach(x => {
+        if (x.car && (x.car.rarity || 'common') !== rarityLock) {
+          x.ready = false;
+        }
+      });
+    }
   }
   room.updatedAt = Date.now();
   broadcastRaceRoom(room);
@@ -566,7 +634,12 @@ app.post('/api/race/select', (req, res) => {
   const p = room.players.find(x => x.id === playerId);
   if (!p) return res.status(404).json({ error: 'Player not in room' });
   const safeCar = sanitizeRaceCar(car);
-  if (safeCar) p.car = safeCar;
+  if (safeCar) {
+    if (room.rarityLock && room.rarityLock !== 'open' && (safeCar.rarity || 'common') !== room.rarityLock) {
+      return res.status(400).json({ error: `Room is locked to ${room.rarityLock} cars only.` });
+    }
+    p.car = safeCar;
+  }
   const maxMods = (p.car && p.car.modType === 'drag') ? 3 : 2;
   const allowed = new Set(['slicks', 'wing', 'weight', 'turbo', 'super']);
   p.mods = Array.isArray(mods) ? [...new Set(mods.filter(m => allowed.has(m)))].slice(0, maxMods) : [];
@@ -581,12 +654,17 @@ app.post('/api/race/ready', (req, res) => {
   if (!room) return res.status(404).json({ error: 'Room not found' });
   const p = room.players.find(x => x.id === playerId);
   if (!p) return res.status(404).json({ error: 'Player not in room' });
+  if (Boolean(ready) && room.rarityLock && room.rarityLock !== 'open') {
+    if (!p.car || (p.car.rarity || 'common') !== room.rarityLock) {
+      return res.status(400).json({ error: `Select a ${room.rarityLock} car to ready up.` });
+    }
+  }
   p.ready = Boolean(ready);
   if (room.players.length === 2 && room.players.every(x => x.ready && x.car)) {
     room.status = 'countdown';
-    room.raceStartMs = Date.now() + 3400;
+    room.raceStartMs = Date.now() + 5600;
     room.winnerId = null;
-    room.players.forEach(x => { x.progress = 0; x.speed = 0; x.finishMs = null; x.bonusCount = 0; });
+    room.players.forEach(x => { x.progress = 0; x.speed = 0; x.finishMs = null; x.bonusCount = 0; x.rematchReady = false; });
   }
   room.updatedAt = Date.now();
   broadcastRaceRoom(room);
@@ -594,7 +672,7 @@ app.post('/api/race/ready', (req, res) => {
 });
 
 app.post('/api/race/progress', (req, res) => {
-  const { code, playerId, progress, speed, finishMs, bonusCount, crashed } = req.body || {};
+  const { code, playerId, progress, speed, finishMs, bonusCount, crashed, swayY, spinDeg, burnout, boosting } = req.body || {};
   const room = raceRooms.get(String(code || '').toUpperCase());
   if (!room) return res.status(404).json({ error: 'Room not found' });
   const p = room.players.find(x => x.id === playerId);
@@ -607,6 +685,10 @@ app.post('/api/race/progress', (req, res) => {
   }
   p.speed = Math.max(0, Math.round(Number(speed) || 0));
   p.crashed = Boolean(crashed);
+  if (typeof swayY === 'number') p.swayY = Math.max(-60, Math.min(60, swayY));
+  if (typeof spinDeg === 'number') p.spinDeg = Math.max(-90, Math.min(90, spinDeg));
+  p.burnout = Boolean(burnout);
+  p.boosting = Boolean(boosting);
   if (typeof bonusCount === 'number') p.bonusCount = bonusCount;
   if (finishMs && !p.finishMs) {
     p.finishMs = Math.max(100, Math.round(Number(finishMs)));
@@ -631,17 +713,37 @@ app.post('/api/race/progress', (req, res) => {
 });
 
 app.post('/api/race/rematch', (req, res) => {
-  const { code } = req.body || {};
+  const { code, playerId } = req.body || {};
   const room = raceRooms.get(String(code || '').toUpperCase());
   if (!room) return res.status(404).json({ error: 'Room not found' });
-  room.status = 'lobby';
-  room.raceStartMs = null;
-  room.winnerId = null;
-  room.trackSeed = Math.floor(Math.random() * 100000);
-  room.players.forEach(x => { x.ready = false; x.progress = 0; x.speed = 0; x.finishMs = null; x.bonusCount = 0; });
+  if (playerId) {
+    const p = room.players.find(x => x.id === playerId);
+    if (!p) return res.status(404).json({ error: 'Player not in room' });
+    p.rematchReady = true;
+  }
+  const allAccepted = room.players.length < 2 || !playerId || room.players.every(x => x.rematchReady);
+  if (allAccepted) {
+    room.status = 'lobby';
+    room.raceStartMs = null;
+    room.winnerId = null;
+    room.trackSeed = Math.floor(Math.random() * 100000);
+    room.players.forEach(x => {
+      x.ready = false;
+      x.rematchReady = false;
+      x.progress = 0;
+      x.speed = 0;
+      x.finishMs = null;
+      x.bonusCount = 0;
+      x.crashed = false;
+      x.swayY = 0;
+      x.spinDeg = 0;
+      x.burnout = false;
+      x.boosting = false;
+    });
+  }
   room.updatedAt = Date.now();
   broadcastRaceRoom(room);
-  res.json({ room: sanitizeRoom(room) });
+  res.json({ room: sanitizeRoom(room), accepted: allAccepted });
 });
 
 // v24.6: Real-time live SSE push hub (zero extra npm dependencies)
@@ -812,6 +914,62 @@ app.post('/api/brand-logo', async (req, res) => {
     return res.json({ make, brandLogoSvg: found.svg, brandLogoSource: found.source });
   } catch (e) {
     return res.status(500).json({ error: 'Brand logo lookup failed' });
+  }
+});
+
+app.post('/api/gear-ratios', async (req, res) => {
+  try {
+    if (!GEMINI_API_KEY) {
+      return res.status(503).json({ ok: false, error: 'GEMINI_API_KEY is not configured.' });
+    }
+    const name = String((req.body && req.body.name) || '').trim().slice(0, 80);
+    const year = Number((req.body && req.body.year) || 0) || '';
+    const trim = String((req.body && req.body.trim) || '').trim().slice(0, 60);
+    if (!name) return res.status(400).json({ ok: false, error: 'Missing car name' });
+
+    const prompt = [
+      `Return the authentic published manufacturer transmission specifications for: ${year ? year + ' ' : ''}${name}${trim ? ' (' + trim + ')' : ''}.`,
+      'Return ONLY a valid JSON object matching this exact schema (no markdown fences):',
+      '{',
+      '  "transmission": "Short transmission name (e.g. 7-Speed PDK, 6-Speed Manual, 8-Speed Auto, Single-Speed EV)",',
+      '  "redline": 7000,',
+      '  "finalDrive": 3.73,',
+      '  "gearRatios": [3.643, 2.08, 1.361, 1.024, 0.83, 0.686]',
+      '}',
+      'gearRatios must be the forward gear ratios from 1st gear descending to top gear (numeric array, 1-10 gears). For single-speed EVs use gearRatios: [1.0] and redline: 10000.'
+    ].join('\n');
+
+    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+    const response = await fetch(apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: 0.1
+        }
+      })
+    });
+    if (!response.ok) {
+      const errTxt = await response.text().catch(() => '');
+      console.error('Gear ratios Gemini error:', response.status, errTxt.slice(0, 300));
+      return res.status(502).json({ ok: false, error: `Gear ratio lookup failed (${response.status})` });
+    }
+    const data = await response.json();
+    let rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawText) return res.status(502).json({ ok: false, error: 'Empty AI response' });
+    rawText = rawText.trim().replace(/^```json\s*/i, '').replace(/```$/, '').trim();
+    const parsed = JSON.parse(rawText);
+    const specs = sanitizeGearboxSpecs(parsed);
+    if (!specs || !specs.gearRatios) {
+      console.error('Gear ratios invalid parsed JSON for', name, rawText.slice(0, 300));
+      return res.status(422).json({ ok: false, error: 'Could not determine valid gear ratios' });
+    }
+    return res.json({ ok: true, ...specs });
+  } catch (err) {
+    console.error('Gear ratios error:', err);
+    return res.status(500).json({ ok: false, error: 'Gear ratio lookup failed' });
   }
 });
 
