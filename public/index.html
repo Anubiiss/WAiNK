@@ -2790,8 +2790,8 @@
     }
     .drag-tach-seg.zone-early {
       height: 14px;
-      background: #f8fafc !important;
-      box-shadow: 0 0 7px rgba(255, 255, 255, 0.65);
+      background: #facc15 !important;
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.72);
     }
     .drag-tach-seg.zone-perfect {
       height: 16px;
@@ -2821,10 +2821,10 @@
       to { transform: scaleY(1.08); opacity: 1; }
     }
     #raceLaunchBtn.shift-active {
-      border-color: rgba(255, 255, 255, 0.55) !important;
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(30, 41, 59, 0.80)) !important;
-      box-shadow: 0 0 16px rgba(255, 255, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
-      color: #f8fafc !important;
+      border-color: rgba(250, 204, 21, 0.75) !important;
+      background: linear-gradient(145deg, rgba(250, 204, 21, 0.28), rgba(113, 63, 18, 0.72)) !important;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+      color: #fef9c3 !important;
     }
     #raceLaunchBtn.shift-perfect {
       border-color: rgba(52, 211, 153, 0.95) !important;
@@ -8959,6 +8959,7 @@
     }
 
     function stopRaceEngineGrowl() {
+      if (typeof stopDragSuperchargerWhine === 'function') stopDragSuperchargerWhine();
       const stopV = (v) => {
         if (!v || !rtAudioCtx) return;
         try {
@@ -9443,11 +9444,13 @@
     function updateVertCenterHighlight() {
       const track = document.getElementById('raceVertTrack');
       if (!track) return;
-      const mid = track.scrollTop + track.clientHeight / 2;
+      const tRect = track.getBoundingClientRect();
+      const mid = tRect.top + tRect.height / 2;
       let bestEl = null;
       let bestDist = Infinity;
       track.querySelectorAll('.race-vert-card').forEach(el => {
-        const c = el.offsetTop + el.offsetHeight / 2;
+        const r = el.getBoundingClientRect();
+        const c = r.top + r.height / 2;
         const d = Math.abs(c - mid);
         if (d < bestDist) { bestDist = d; bestEl = el; }
       });
@@ -10353,8 +10356,8 @@
           statusEl.textContent = 'PERFECT (GREEN)';
           statusEl.className = 'text-emerald-400';
         } else {
-          statusEl.textContent = 'EARLY (WHITE)';
-          statusEl.className = 'text-white/90';
+          statusEl.textContent = 'EARLY (YELLOW)';
+          statusEl.className = 'text-yellow-300';
         }
       }
     }
@@ -11248,6 +11251,7 @@
       clearInterval(racePollTimer); racePollTimer = null;
       if (raceEventSource) { try { raceEventSource.close(); } catch (e) {} raceEventSource = null; }
       stopRaceEngineGrowl();
+      stopDragSuperchargerWhine();
       const myCar = getSelectedRaceCar();
       let myTime = raceLocalFinishMs;
       let rivalTime = raceBotFinishMs;
