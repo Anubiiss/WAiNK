@@ -4074,7 +4074,9 @@
       engineSounds: true,
       rarityFilter: 'all',
       top5Sort: 'rarity',
-      garage: []
+      garage: [],
+      matchHistory: [],
+      lostPinkSlipFingerprints: []
     };
 
     try {
@@ -4084,6 +4086,8 @@
         if (s) {
           state.user = s.user || null;
           state.currency = s.currency || 'SAR';
+          if (typeof s.engineSounds === 'boolean') state.engineSounds = s.engineSounds;
+          if (Array.isArray(s.lostPinkSlipFingerprints)) state.lostPinkSlipFingerprints = s.lostPinkSlipFingerprints;
         }
       }
       // Also preserve session if upgrading directly from v2
@@ -4156,6 +4160,33 @@
           // One-time seamless migration from localStorage -> IndexedDB
           await idbSaveGarage(key, state.garage);
         }
+        // Hydrate Match History from IndexedDB (v30.3)
+        const idbMh = await idbLoadGarage(key + ':matchHistory');
+        if (Array.isArray(idbMh) && idbMh.length > 0) {
+          state.matchHistory = idbMh;
+          if (typeof renderRecentRaceBox === 'function') renderRecentRaceBox();
+        }
+        // Hydrate & merge Lost Pink Slip bans from IndexedDB + localStorage (v30.3)
+        let lsLost = [];
+        try {
+          const rawLost = localStorage.getItem(key + ':lostPinkSlips');
+          if (rawLost) lsLost = JSON.parse(rawLost) || [];
+        } catch (e) {}
+        const idbLost = await idbLoadGarage(key + ':lostPinkSlips');
+        const combined = []
+          .concat(Array.isArray(state.lostPinkSlipFingerprints) ? state.lostPinkSlipFingerprints : [])
+          .concat(Array.isArray(lsLost) ? lsLost : [])
+          .concat(Array.isArray(idbLost) ? idbLost : []);
+        const seen = new Set();
+        const deduped = [];
+        for (const rec of combined) {
+          if (!rec) continue;
+          const k = `${String(rec.name || '').toLowerCase().trim()}|${String(rec.year || '').trim()}|${rec.fp || ''}`;
+          if (seen.has(k)) continue;
+          seen.add(k);
+          deduped.push(rec);
+        }
+        state.lostPinkSlipFingerprints = deduped;
       } catch (e) {}
     }
 
@@ -4187,20 +4218,26 @@
     }
 
     function saveState() {
+      const lostList = Array.isArray(state.lostPinkSlipFingerprints) ? state.lostPinkSlipFingerprints : [];
+      const mhList = Array.isArray(state.matchHistory) ? state.matchHistory : [];
       try {
         localStorage.setItem(SESSION_KEY, JSON.stringify({
           user: state.user,
           currency: state.currency,
-          engineSounds: state.engineSounds
+          engineSounds: state.engineSounds,
+          lostPinkSlipFingerprints: lostList
         }));
       } catch (e) {}
       if (state.user && state.user.email) {
         const key = garageKeyFor(state.user.email);
-        // Primary storage: IndexedDB (hundreds of MB, never drops cars!)
+        // Primary storage: IndexedDB (hundreds of MB, never drops cars or match history!)
         idbSaveGarage(key, state.garage).catch((err) => {
           console.error('IndexedDB save failed:', err);
           showToast('Storage save warning — please export a backup.', 'bg-amber-400');
         });
+        idbSaveGarage(key + ':matchHistory', mhList).catch(() => {});
+        idbSaveGarage(key + ':lostPinkSlips', lostList).catch(() => {});
+        try { localStorage.setItem(key + ':lostPinkSlips', JSON.stringify(lostList)); } catch (e) {}
         // Best-effort secondary mirror to localStorage (ignore quota error if garage > 5MB)
         try {
           localStorage.setItem(key, JSON.stringify(state.garage));
