@@ -2629,6 +2629,93 @@
       padding: 20px;
     }
     #raceVertPickerOverlay.hidden { display: none; }
+    /* === WAiNK v30.0: Match History Preview & Full Page === */
+    .mh-card {
+      display: grid;
+      grid-template-columns: 92px 1fr 78px;
+      align-items: center;
+      gap: 10px;
+      background: rgba(20, 18, 34, 0.86);
+      border: 1.5px solid rgba(168, 85, 247, 0.36);
+      border-radius: 22px;
+      padding: 10px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .mh-card:active { transform: scale(0.985); }
+    .mh-card.is-win { border-color: rgba(34, 197, 94, 0.45); }
+    .mh-card.is-loss { border-color: rgba(251, 113, 133, 0.42); }
+    .mh-card.is-pink { border-color: rgba(192, 132, 252, 0.62); }
+    .mh-track-box {
+      width: 92px;
+      height: 92px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: transparent;
+      border: none;
+    }
+    .mh-track-svg {
+      width: 86px;
+      height: 66px;
+      overflow: visible;
+    }
+    .mh-track-path {
+      fill: none;
+      stroke: #facc15;
+      stroke-width: 11;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.72));
+    }
+    .mh-track-path-drag {
+      fill: none;
+      stroke: #facc15;
+      stroke-width: 3.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.78));
+    }
+    .mh-car-slot {
+      width: 78px;
+      height: 104px;
+      border-radius: 14px;
+      position: relative;
+      overflow: hidden;
+      border: 2px solid #22d3ee;
+      background: rgba(15, 23, 42, 0.9);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 6px;
+    }
+    .mh-car-slot.lost { border-color: rgba(251, 113, 133, 0.85); filter: saturate(0.7); }
+    .mh-car-slot.claimed { border-color: #22d3ee; box-shadow: 0 0 14px rgba(34, 211, 238, 0.4); }
+    .mh-car-slot.none {
+      border-color: rgba(255, 255, 255, 0.16);
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .mh-tab {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .mh-tab.active {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.38), rgba(255, 62, 165, 0.32));
+      border-color: rgba(255, 62, 165, 0.72);
+      color: #fff;
+    }
     .race-vert-track {
       width: 100%;
       max-width: 280px;
@@ -3102,6 +3189,15 @@
           <div id="statFastest" class="text-2xl font-black tabular">—</div>
         </div>
       </div>
+
+      <!-- Recent Race / Match History Preview (tappable -> full Match History page) -->
+      <button id="recentRaceBox" type="button" onclick="openMatchHistoryModal()" class="w-full text-left mb-4 cursor-pointer block focus:outline-none">
+        <div class="flex items-center justify-between px-1 mb-1.5">
+          <span class="text-xs font-black uppercase tracking-widest text-pink-300">Recent Race</span>
+          <span class="text-[10px] font-bold text-slate-400">Match History ›</span>
+        </div>
+        <div id="recentRaceBoxBody"></div>
+      </button>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="glass rounded-3xl p-5">
@@ -8088,6 +8184,150 @@
       }
     }
 
+    // === WAiNK v30.0: Match History Storage & Renderer ===
+    let matchHistoryFilter = 'all';
+
+    function getMatchHistoryList() {
+      if (!Array.isArray(state.matchHistory)) state.matchHistory = [];
+      return state.matchHistory;
+    }
+
+    function recordMatchHistoryEntry(entry) {
+      const list = getMatchHistoryList();
+      list.unshift(entry);
+      if (list.length > 40) state.matchHistory = list.slice(0, 40);
+      saveState();
+      renderRecentRaceBox();
+    }
+
+    function formatMhRelativeTime(ts) {
+      if (!ts) return '';
+      const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (diffSec < 60) return 'Just now';
+      if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+      return `${Math.floor(diffSec / 86400)}d ago`;
+    }
+
+    function buildMhTrackSvg(m) {
+      if (m.mode === 'drag') {
+        return `<svg class="mh-track-svg" viewBox="0 0 64 48">
+          <path class="mh-track-path-drag" d="M8 24 L54 24 M45 15 L54 24 L45 33" />
+        </svg>`;
+      }
+      const c = (typeof F1_CIRCUITS !== 'undefined' && F1_CIRCUITS[m.circuitIdx]) ? F1_CIRCUITS[m.circuitIdx] : (typeof F1_CIRCUITS !== 'undefined' ? F1_CIRCUITS[0] : null);
+      const d = (c && c.pathD) ? c.pathD : 'M 40 160 L 320 160 L 320 50 L 40 50 Z';
+      return `<svg class="mh-track-svg" viewBox="0 0 380 210">
+        <path class="mh-track-path" d="${d}" />
+      </svg>`;
+    }
+
+    function buildMhCardHtml(m) {
+      const trackLabel = m.trackName || (m.mode === 'drag' ? '1-Mile Drag' : 'Circuit');
+      const cardCls = m.pinkSlip ? 'is-pink' : (m.won ? 'is-win' : 'is-loss');
+      const oppTimeStr = m.oppTimeMs ? (m.oppTimeMs / 1000).toFixed(2) + 's' : 'DNF';
+      const myTimeStr = m.myTimeMs ? (m.myTimeMs / 1000).toFixed(2) + 's' : 'DNF';
+      const car = m.car || null;
+
+      let rightHtml = `<div class="mh-car-slot none"><div class="text-[8px] font-extrabold uppercase tracking-wider text-slate-400 leading-tight">No Pink<br/>Slip</div></div>`;
+      if (car && (m.cardStatus === 'claimed' || m.cardStatus === 'lost' || m.cardStatus === 'won')) {
+        const badgeCls = m.cardStatus === 'claimed'
+          ? 'bg-emerald-400 text-emerald-950'
+          : m.cardStatus === 'lost'
+            ? 'bg-rose-500 text-white'
+            : 'bg-cyan-400 text-cyan-950';
+        const badgeTxt = m.cardStatus === 'claimed' ? 'CLAIMED' : (m.cardStatus === 'lost' ? 'LOST' : 'WON');
+        const imgTag = car.image ? `<img src="${car.image}" alt="${car.name || ''}" class="absolute inset-0 w-full h-full object-cover" />` : '';
+        rightHtml = `
+          <div class="mh-car-slot ${m.cardStatus}">
+            ${imgTag}
+            <div class="rc-scrim"></div>
+            <span class="absolute top-1.5 left-1.5 right-1.5 z-10 text-center text-[7px] font-black uppercase tracking-wider py-0.5 rounded-full ${badgeCls}">${badgeTxt}</span>
+            <div class="relative z-10 text-left">
+              <div class="text-[7px] font-extrabold text-cyan-300 leading-tight truncate">${car.hp || ''} HP</div>
+              <div class="text-[8.5px] font-black text-white leading-tight line-clamp-2 mt-0.5">${car.name || ''}</div>
+            </div>
+          </div>`;
+      }
+
+      return `
+        <div class="mh-card ${cardCls}">
+          <div class="mh-track-box">
+            ${buildMhTrackSvg(m)}
+            <div class="text-[8px] font-black uppercase tracking-wider text-yellow-300/95 text-center truncate max-w-[88px]">${trackLabel}</div>
+          </div>
+          <div class="flex flex-col items-center justify-center text-center gap-1.5 min-w-0">
+            <div class="text-[11.5px] font-extrabold text-slate-200 truncate max-w-full">${m.oppName || 'Rival'} — <span class="text-cyan-300 tabular font-black">${oppTimeStr}</span></div>
+            <div class="text-[10px] font-black tracking-widest text-white px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15">VS</div>
+            <div class="text-[11.5px] font-extrabold text-white truncate max-w-full">${m.myName || 'You'} — <span class="${m.won ? 'text-emerald-400' : 'text-rose-400'} tabular font-black">${myTimeStr}</span></div>
+            <div class="text-[9px] font-bold text-slate-400">${m.pinkSlip ? 'Pink Slip • ' : ''}${formatMhRelativeTime(m.playedAt)}</div>
+          </div>
+          ${rightHtml}
+        </div>`;
+    }
+
+    function renderRecentRaceBox() {
+      const body = document.getElementById('recentRaceBoxBody');
+      if (!body) return;
+      const list = getMatchHistoryList();
+      if (!list.length) {
+        body.innerHTML = `<div class="glass rounded-2xl p-4 text-center border border-white/10">
+          <div class="text-xs font-extrabold text-slate-200">No races yet</div>
+          <div class="text-[10px] font-semibold text-slate-400 mt-0.5">Complete a race in WAiNK OFF to see it here</div>
+        </div>`;
+        return;
+      }
+      body.innerHTML = buildMhCardHtml(list[0]);
+    }
+
+    function openMatchHistoryModal() {
+      renderMatchHistoryFull();
+      document.getElementById('matchHistoryOverlay')?.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeMatchHistoryModal() {
+      document.getElementById('matchHistoryOverlay')?.classList.add('hidden');
+      syncBodyScrollLock();
+    }
+
+    function setMatchHistoryFilter(f) {
+      matchHistoryFilter = f;
+      document.querySelectorAll('#matchHistoryOverlay .mh-tab').forEach(b => {
+        b.classList.toggle('active', b.dataset.mhf === f);
+      });
+      renderMatchHistoryFull();
+    }
+
+    function renderMatchHistoryFull() {
+      const list = getMatchHistoryList();
+      const statsEl = document.getElementById('mhStatsBar');
+      const fullEl = document.getElementById('mhFullList');
+      if (statsEl) {
+        const wins = list.filter(m => m.won).length;
+        const losses = list.filter(m => !m.won).length;
+        const claimed = list.filter(m => m.cardStatus === 'claimed').length;
+        const lost = list.filter(m => m.cardStatus === 'lost').length;
+        statsEl.innerHTML = `
+          <div class="glass rounded-2xl py-2.5 text-center"><div class="text-base font-black text-emerald-400 tabular">${wins}</div><div class="text-[9px] font-bold uppercase text-slate-400">Wins</div></div>
+          <div class="glass rounded-2xl py-2.5 text-center"><div class="text-base font-black text-rose-400 tabular">${losses}</div><div class="text-[9px] font-bold uppercase text-slate-400">Losses</div></div>
+          <div class="glass rounded-2xl py-2.5 text-center"><div class="text-base font-black text-cyan-300 tabular">${claimed}</div><div class="text-[9px] font-bold uppercase text-slate-400">Claimed</div></div>
+          <div class="glass rounded-2xl py-2.5 text-center"><div class="text-base font-black text-pink-400 tabular">${lost}</div><div class="text-[9px] font-bold uppercase text-slate-400">Lost</div></div>`;
+      }
+      if (!fullEl) return;
+      const filtered = list.filter(m => {
+        if (matchHistoryFilter === 'win') return m.won;
+        if (matchHistoryFilter === 'loss') return !m.won;
+        if (matchHistoryFilter === 'pink') return m.pinkSlip;
+        return true;
+      });
+      if (!filtered.length) {
+        fullEl.innerHTML = `<div class="glass rounded-2xl p-8 text-center text-xs font-bold text-slate-400">No matches in this filter yet.</div>`;
+        return;
+      }
+      fullEl.innerHTML = filtered.map(buildMhCardHtml).join('');
+    }
+
     function renderProfile() {
       const outEl = document.getElementById('profileSignedOut');
       const inEl = document.getElementById('profileSignedIn');
@@ -8133,6 +8373,7 @@
       document.getElementById('statScore').textContent = score.toLocaleString('en-US');
       document.getElementById('statPeakHp').textContent = count ? `${Math.max(...state.garage.map(c => c.hp))} HP` : '—';
       document.getElementById('statFastest').textContent = count ? `${Math.min(...state.garage.map(c => c.accel)).toFixed(1)} s` : '—';
+      if (typeof renderRecentRaceBox === 'function') renderRecentRaceBox();
 
       const tiers = ['collectors', 'legendary', 'epic', 'rare', 'uncommon', 'common'];
       document.getElementById('rarityProgressList').innerHTML = tiers.map(t => {
@@ -11426,6 +11667,28 @@
       } else if (psEl) {
         psEl.classList.add('hidden');
       }
+      // Record match in Match History (v30.0)
+      try {
+        const oppObj = (!raceIsBotMatch && raceRoom) ? raceRoom.players.find(p => p.id !== racePlayerId) : null;
+        const oppNameVal = oppObj ? (oppObj.name || 'Rival') : 'AI Rival';
+        const myNameVal = getRacePlayerName();
+        const cardObj = isPinkSlipMatch ? (won ? raceBotCar : myCar) : (won ? myCar : null);
+        recordMatchHistoryEntry({
+          id: 'mh-' + Date.now(),
+          mode: raceMode,
+          circuitIdx: raceMode === 'track' ? raceCircuitIdx : 0,
+          trackName: raceMode === 'drag' ? '1-Mile Drag' : getActiveCircuit().name,
+          oppName: oppNameVal,
+          oppTimeMs: rivalTime || null,
+          myName: myNameVal,
+          myTimeMs: myTime || null,
+          won: Boolean(won),
+          pinkSlip: Boolean(isPinkSlipMatch),
+          cardStatus: isPinkSlipMatch ? (won ? 'claimed' : 'lost') : (won ? 'won' : 'none'),
+          car: cardObj ? { name: cardObj.name, hp: cardObj.hp, year: cardObj.year, rarity: cardObj.rarity, image: (typeof cardObj.image === 'string' && cardObj.image.length < 300000) ? cardObj.image : '' } : null,
+          playedAt: Date.now()
+        });
+      } catch (e) {}
       updateRaceRematchBtnUI();
       showRaceView('result');
     }
@@ -11737,5 +12000,26 @@
       <button type="button" onclick="closeRaceModsMenu()" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white text-xs font-black uppercase tracking-widest cursor-pointer">Done</button>
     </div>
   </div>
+  <!-- FULL-PAGE OVERLAY: Match History (v30.0) -->
+  <div id="matchHistoryOverlay" class="hidden fixed inset-0 z-[120] bg-[#06060b]/95 backdrop-blur-xl overflow-y-auto px-4 pt-5 pb-24">
+    <div class="max-w-md mx-auto space-y-3.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-black tracking-tight text-pink-400">MATCH HISTORY</h2>
+          <p class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">WAiNK OFF • Races &amp; Pink Slips</p>
+        </div>
+        <button type="button" onclick="closeMatchHistoryModal()" class="w-9 h-9 rounded-full glass-pill flex items-center justify-center text-white text-lg font-bold cursor-pointer">×</button>
+      </div>
+      <div id="mhStatsBar" class="grid grid-cols-4 gap-2"></div>
+      <div class="flex gap-1.5">
+        <button type="button" class="mh-tab active" data-mhf="all" onclick="setMatchHistoryFilter('all')">All</button>
+        <button type="button" class="mh-tab" data-mhf="win" onclick="setMatchHistoryFilter('win')">Wins</button>
+        <button type="button" class="mh-tab" data-mhf="loss" onclick="setMatchHistoryFilter('loss')">Losses</button>
+        <button type="button" class="mh-tab" data-mhf="pink" onclick="setMatchHistoryFilter('pink')">Pink Slips</button>
+      </div>
+      <div id="mhFullList" class="space-y-3"></div>
+    </div>
+  </div>
+
 </body>
 </html>
