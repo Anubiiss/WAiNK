@@ -537,6 +537,7 @@ function sanitizeRoom(room) {
       car: p.car,
       mods: Array.isArray(p.mods) ? p.mods : [],
       progress: Number(p.progress) || 0,
+      progressAtMs: Number(p.progressAtMs) || 0,
       speed: Number(p.speed) || 0,
       finishMs: p.finishMs || null,
       bonusCount: Number(p.bonusCount) || 0,
@@ -689,6 +690,7 @@ app.post('/api/race/progress', (req, res) => {
   if (!p.finishMs) {
     p.progress = Math.max(p.progress || 0, incomingProg);
   }
+  p.progressAtMs = Date.now();
   p.speed = Math.max(0, Math.round(Number(speed) || 0));
   p.crashed = Boolean(crashed);
   if (typeof swayY === 'number') p.swayY = Math.max(-60, Math.min(60, swayY));
@@ -737,6 +739,7 @@ app.post('/api/race/rematch', (req, res) => {
       x.ready = false;
       x.rematchReady = false;
       x.progress = 0;
+      x.progressAtMs = 0;
       x.speed = 0;
       x.finishMs = null;
       x.bonusCount = 0;
