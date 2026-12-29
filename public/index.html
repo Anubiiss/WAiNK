@@ -5748,9 +5748,30 @@
       return d;
     }
 
-    function isPinkSlipLostMatch(fp) {
-      if (!fp || !Array.isArray(state.lostPinkSlipFingerprints)) return null;
-      return state.lostPinkSlipFingerprints.find(rec => fingerprintDistance(fp, rec.fp) <= 10) || null;
+    function normalizeLostCarKey(name, year) {
+      const n = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const y = String(year || '').trim();
+      return n ? `${n}|${y}` : '';
+    }
+
+    function isPinkSlipLostMatch(fp, carObj) {
+      const list = Array.isArray(state.lostPinkSlipFingerprints) ? state.lostPinkSlipFingerprints : [];
+      if (fp && list.length) {
+        const fpHit = list.find(rec => rec && rec.fp && fingerprintDistance(fp, rec.fp) <= 14);
+        if (fpHit) return fpHit;
+      }
+      if (carObj && carObj.name) {
+        const key = normalizeLostCarKey(carObj.name, carObj.year);
+        if (key) {
+          const nameHit = list.find(rec => rec && normalizeLostCarKey(rec.name, rec.year) === key);
+          if (nameHit) return nameHit;
+          // Also check Match History for any Pink Slip LOST car (covers cars lost before v30.2!)
+          const mh = Array.isArray(state.matchHistory) ? state.matchHistory : [];
+          const mhHit = mh.find(m => m && m.pinkSlip && m.cardStatus === 'lost' && m.car && normalizeLostCarKey(m.car.name, m.car.year) === key);
+          if (mhHit) return mhHit.car;
+        }
+      }
+      return null;
     }
 
     function playVanishPopSfx() {
@@ -5852,7 +5873,7 @@
         pendingLiveBlob = null;
       }
       const scanFp = await computeImageFingerprint(entry.image);
-      if (scanFp && isPinkSlipLostMatch(scanFp)) {
+      if (isPinkSlipLostMatch(scanFp, entry)) {
         triggerPinkSlipBanAnimation(entry);
         return;
       }
@@ -11644,6 +11665,10 @@
         if (won) {
           const stolen = { ...raceBotCar, uid: 'ps-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), spottedAt: Date.now(), pinkSlipClaimed: true, description: 'THIS CAR HAS BEEN CLAIMED THROUGH PINK SLIPS 🎟️🎟️🎟️' };
           state.garage.unshift(stolen);
+          if (Array.isArray(state.lostPinkSlipFingerprints) && stolen.name) {
+            const wonKey = normalizeLostCarKey(stolen.name, stolen.year);
+            state.lostPinkSlipFingerprints = state.lostPinkSlipFingerprints.filter(rec => normalizeLostCarKey(rec.name, rec.year) !== wonKey);
+          }
           saveState();
           renderGarage();
           psEl.className = 'flex justify-center py-0.5';
@@ -11651,11 +11676,14 @@
           playClaimedChaChing();
           showToast(`Pink Slip won: ${stolen.name}!`, 'bg-pink-400');
         } else {
+          if (!Array.isArray(state.lostPinkSlipFingerprints)) state.lostPinkSlipFingerprints = [];
+          const lostRec = { fp: null, name: myCar.name, year: myCar.year || '', rarity: myCar.rarity, lostAt: Date.now() };
+          state.lostPinkSlipFingerprints.push(lostRec);
           computeImageFingerprint(myCar.image).then(fp => {
-            if (!fp) return;
-            if (!Array.isArray(state.lostPinkSlipFingerprints)) state.lostPinkSlipFingerprints = [];
-            state.lostPinkSlipFingerprints.push({ fp, name: myCar.name, rarity: myCar.rarity, lostAt: Date.now() });
-            saveState();
+            if (fp) {
+              lostRec.fp = fp;
+              saveState();
+            }
           }).catch(() => {});
           state.garage = state.garage.filter(c => c.uid !== myCar.uid);
           saveState();
