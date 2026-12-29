@@ -9796,6 +9796,19 @@
       if (typeof raceRoom.rarityLock === 'string' && raceRoom.rarityLock !== raceRarityLock && raceRoom.status === 'lobby') {
         applyRaceRarityLock(raceRoom.rarityLock, { fromServer: true });
       }
+      if (typeof raceRoom.pinkSlip === 'boolean' && raceRoom.pinkSlip !== racePinkSlip) {
+        racePinkSlip = raceRoom.pinkSlip;
+        document.getElementById('pinkSlipToggleBtn')?.classList.toggle('is-on', racePinkSlip);
+        const _psLbl = document.getElementById('pinkSlipLabel');
+        if (_psLbl) _psLbl.textContent = racePinkSlip ? 'Pink Slip: ON' : 'Pink Slip: OFF';
+        document.getElementById('pinkSlipWarn')?.classList.toggle('hidden', !racePinkSlip);
+        if (typeof syncAiButtonPinkSlipState === 'function') syncAiButtonPinkSlipState();
+      }
+      if ((raceRoom.mode === 'drag' || raceRoom.mode === 'track') && raceRoom.mode !== raceMode && raceRoom.status === 'lobby' && !isRaceHost()) {
+        raceMode = raceRoom.mode;
+        document.getElementById('raceModeDrag')?.classList.toggle('bg-pink-500/30', raceMode === 'drag');
+        document.getElementById('raceModeTrack')?.classList.toggle('bg-pink-500/30', raceMode === 'track');
+      }
       const st = document.getElementById('raceRoomStatusText');
       if (st) {
         if (raceRoom.players.length < 2) st.textContent = 'Waiting for rival (1/2)…';
@@ -11368,7 +11381,8 @@
 
       // Handle Pink Slip car transfer & show mini card!
       const psEl = document.getElementById('racePinkSlipResult');
-      if (racePinkSlip && myCar && raceBotCar && psEl) {
+      const isPinkSlipMatch = (!raceIsBotMatch && raceRoom) ? Boolean(raceRoom.pinkSlip) : Boolean(racePinkSlip);
+      if (isPinkSlipMatch && myCar && raceBotCar && psEl) {
         psEl.classList.remove('hidden');
         const renderSlipMiniCard = (car, badgeText, badgeCls, dim) => {
           const r = RARITIES[car.rarity] || RARITIES.common;
