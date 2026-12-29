@@ -5749,8 +5749,8 @@
     }
 
     function isPinkSlipLostMatch(fp) {
-      if (!fp || !Array.isArray(state.lostPinkSlipFingerprints)) return null;
-      return state.lostPinkSlipFingerprints.find(rec => fingerprintDistance(fp, rec.fp) <= 10) || null;
+      // Disabled in v30.1: players are allowed to re-spot/add cars lost in Pink Slips
+      return null;
     }
 
     function playVanishPopSfx() {
@@ -5851,11 +5851,7 @@
         saveLiveBlob(lpId, pendingLiveBlob).catch(() => {});
         pendingLiveBlob = null;
       }
-      const scanFp = await computeImageFingerprint(entry.image);
-      if (scanFp && isPinkSlipLostMatch(scanFp)) {
-        triggerPinkSlipBanAnimation(entry);
-        return;
-      }
+      // v30.1: Pink Slip re-spot ban removed — lost cars can be added back freely
       const entryKey = getCarGroupKey(entry);
       const existingDup = state.garage.find(c => !c.customUngrouped && getCarGroupKey(c) === entryKey);
       if (existingDup) {
@@ -11651,12 +11647,7 @@
           playClaimedChaChing();
           showToast(`Pink Slip won: ${stolen.name}!`, 'bg-pink-400');
         } else {
-          computeImageFingerprint(myCar.image).then(fp => {
-            if (!fp) return;
-            if (!Array.isArray(state.lostPinkSlipFingerprints)) state.lostPinkSlipFingerprints = [];
-            state.lostPinkSlipFingerprints.push({ fp, name: myCar.name, rarity: myCar.rarity, lostAt: Date.now() });
-            saveState();
-          }).catch(() => {});
+          // v30.1: Do not ban fingerprint when losing a car in Pink Slips
           state.garage = state.garage.filter(c => c.uid !== myCar.uid);
           saveState();
           renderGarage();
