@@ -8993,6 +8993,7 @@
     let raceLocalFinishMs = null;
     let raceBotProg = 0;
     let raceBotTargetProg = 0;
+    let raceBotProgressAtMs = 0;
     let raceClockOffsetMs = 0;
     let raceHasFinished = false;
     let raceEventSource = null;
@@ -9806,7 +9807,12 @@
           updateRaceOppCardUI(rival.car || null, rival.name || 'Opponent', Boolean(rival.ready));
         }
         if (typeof rival.progress === 'number') {
-          raceBotTargetProg = Math.max(raceBotTargetProg, rival.progress);
+          if (rival.progress >= raceBotTargetProg) {
+            raceBotTargetProg = rival.progress;
+            if (typeof rival.progressAtMs === 'number' && rival.progressAtMs > 0) {
+              raceBotProgressAtMs = rival.progressAtMs;
+            }
+          }
         }
         if (typeof rival.speed === 'number') raceBotSpeed = rival.speed;
         raceBotCrashed = Boolean(rival.crashed);
@@ -10500,7 +10506,7 @@
       raceLocalLaunched = false;
       raceLocalReactionBonus = 0;
       raceLocalProg = 0; raceLocalSpeed = 0; raceLocalFinishMs = null;
-      raceBotProg = 0; raceBotTargetProg = 0; raceBotSpeed = 0; raceBotFinishMs = null; raceHasFinished = false; raceBotCrashed = false; raceBotSwayY = 0; raceBotSpinDeg = 0; raceBotBurnout = false; raceBotBoosting = false; raceSyncInFlight = false; raceSyncSentAtMs = 0;
+      raceBotProg = 0; raceBotTargetProg = 0; raceBotProgressAtMs = 0; raceBotSpeed = 0; raceBotFinishMs = null; raceHasFinished = false; raceBotCrashed = false; raceBotSwayY = 0; raceBotSpinDeg = 0; raceBotBurnout = false; raceBotBoosting = false; raceSyncInFlight = false; raceSyncSentAtMs = 0;
       raceGasHeld = false; raceBrakeHeld = false; raceBonusCount = 0;
 
       document.getElementById('raceLiveTitle').textContent = raceMode === 'drag' ? '1 Mile Drag Strip' : `${getActiveCircuit().name} • ${RACE_TRACK_LAPS} Laps`;
@@ -11041,12 +11047,19 @@
         // Dead-reckoning + frame-rate-independent smooth interpolation for ultra-live rival movement
         if (!raceIsBotMatch) {
           const maxP = raceMode === 'track' ? RACE_TRACK_LAPS : 1;
-          const pktAgeSec = Math.min(0.28, Math.max(0, (Date.now() - raceLastBotPacketMs) / 1000));
+          const serverNowEst = Date.now() + (raceClockOffsetMs || 0);
+          const pktAgeSec = (raceBotProgressAtMs > 0)
+            ? Math.min(0.45, Math.max(0, (serverNowEst - raceBotProgressAtMs) / 1000))
+            : Math.min(0.28, Math.max(0, (Date.now() - raceLastBotPacketMs) / 1000));
+          // Exact 1-mile drag conversion: (km/h / 3.6) m/s / 1609.34 m = progress per second
+          const progPerSec = raceMode === 'track'
+            ? (raceBotSpeed / 28000)
+            : ((raceBotSpeed / 3.6) / 1609.34);
           const predictedStep = (!raceBotFinishMs && !raceBotCrashed && raceBotSpeed > 1)
-            ? (raceBotSpeed / (raceMode === 'track' ? 28000 : 3200)) * pktAgeSec
+            ? progPerSec * pktAgeSec
             : 0;
           const target = Math.max(0, Math.min(maxP, raceBotTargetProg + predictedStep));
-          const alpha = 1 - Math.exp(-16 * dt);
+          const alpha = 1 - Math.exp(-26 * dt);
           raceBotProg += (target - raceBotProg) * alpha;
           if (Math.abs(target - raceBotProg) < 0.0008) raceBotProg = target;
         }
@@ -11297,8 +11310,14 @@
       if (raceHasFinished) return;
       raceHasFinished = true;
       clearInterval(raceLoopTimer); raceLoopTimer = null;
-      clearInterval(racePollTimer); racePollTimer = null;
-      if (raceEventSource) { try { raceEventSource.close(); } catch (e) {} raceEventSource = null; }
+      if (raceIsBotMatch) {
+        clearInterval(racePollTimer); racePollTimer = null;
+        if (raceEventSource) { try { raceEventSource.close(); } catch (e) {} raceEventSource = null; }
+      } else {
+        // Keep SSE & polling alive on the result screen so mutual Rematch triggers immediately!
+        if (!raceEventSource) connectRaceLiveStream();
+        if (!racePollTimer) startRacePolling();
+      }
       stopRaceEngineGrowl();
       stopDragSuperchargerWhine();
       const myCar = getSelectedRaceCar();
@@ -11421,6 +11440,7 @@
       raceLocalProg = 0;
       raceBotProg = 0;
       raceBotTargetProg = 0;
+      raceBotProgressAtMs = 0;
       raceLocalFinishMs = null;
       raceBotFinishMs = null;
       exitVsCountdownMode();
@@ -11431,6 +11451,8 @@
         const rival = raceRoom.players?.find(p => p.id !== racePlayerId);
         updateRaceOppCardUI(rival?.car || null, rival?.name || 'Opponent', Boolean(rival && rival.ready));
         showConnectedRoomUI();
+        if (!raceEventSource) connectRaceLiveStream();
+        if (!racePollTimer) startRacePolling();
       } else if (raceIsBotMatch && raceBotCar) {
         updateRaceOppCardUI(raceBotCar, 'AI Rival', false);
       }
@@ -11454,6 +11476,8 @@
             showToast('Rematch accepted! Back in lobby.', 'bg-emerald-400');
           } else {
             updateRaceRematchBtnUI();
+            if (!raceEventSource) connectRaceLiveStream();
+            if (!racePollTimer) startRacePolling();
             showToast('Rematch request sent!', 'bg-emerald-400');
           }
         } catch (_) {
