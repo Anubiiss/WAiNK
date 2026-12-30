@@ -4374,7 +4374,7 @@
             garage: Array.isArray(state.garage) ? state.garage : [],
             matchHistory: Array.isArray(state.matchHistory) ? state.matchHistory : [],
             lostPinkSlips: Array.isArray(state.lostPinkSlipFingerprints) ? state.lostPinkSlipFingerprints : [],
-            replaceAll
+            replaceAll: Boolean(replaceAll && Array.isArray(state.garage) && state.garage.length > 0)
           })
         });
         _cloudSyncInFlight = false;
@@ -8170,13 +8170,17 @@
               state.user = newUser;
               state.garage = loadGarageForUser(state.user).map(applyCustomCarRules);
               state.rarityFilter = 'all';
-              saveState();
-              _cloudSyncHydrated = true;
               closeModal('modal-auth');
               syncHeaderAuth();
               renderGarage();
               renderProfile();
-              cloudSyncPull({ pushAfter: true });
+              // CRITICAL: hydrate from IndexedDB BEFORE calling saveState() so >5MB garages are NEVER wiped!
+              _cloudSyncHydrated = false;
+              hydrateGarageFromIndexedDB().then(() => {
+                saveState();
+                renderGarage();
+                renderProfile();
+              });
               showToast(
                 migrated > 0
                   ? `Signed in as ${name} · Migrated ${migrated} guest car${migrated === 1 ? '' : 's'}!`
@@ -8209,11 +8213,16 @@
       state.user = newUser;
       state.garage = loadGarageForUser(state.user).map(applyCustomCarRules);
       state.rarityFilter = 'all';
-      saveState();
       closeModal('modal-auth');
       syncHeaderAuth();
       renderGarage();
       renderProfile();
+      _cloudSyncHydrated = false;
+      hydrateGarageFromIndexedDB().then(() => {
+        saveState();
+        renderGarage();
+        renderProfile();
+      });
       showToast(
         migrated > 0
           ? `Signed in as ${name} · Migrated ${migrated} guest car${migrated === 1 ? '' : 's'}!`
@@ -8239,9 +8248,13 @@
     }
 
     function signOut() {
+      clearTimeout(_cloudSyncTimer);
+      _cloudSyncHydrated = false;
       setCloudToken('');
-      if (state.user && state.user.email) {
-        try { localStorage.setItem(garageKeyFor(state.user.email), JSON.stringify(state.garage)); } catch (e) {}
+      if (state.user && state.user.email && Array.isArray(state.garage) && state.garage.length > 0) {
+        const key = garageKeyFor(state.user.email);
+        idbSaveGarage(key, state.garage).catch(() => {});
+        try { localStorage.setItem(key, JSON.stringify(state.garage)); } catch (e) {}
       }
       state.user = null;
       state.garage = [];
