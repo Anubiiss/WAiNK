@@ -220,9 +220,35 @@ async function fetchAuthenticBrandSvg(makeStr) {
 /* ============================================================
    AI ENDPOINT HANDLERS
 ============================================================ */
+
+async function callGeminiWithFallback(env, payload) {
+  const apiKey = (env.GEMINI_API_KEY || '').trim();
+  const primary = (env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+  const candidates = [...new Set([primary, 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'])];
+  let lastResponse = null;
+  let lastModel = primary;
+  for (const m of candidates) {
+    lastModel = m;
+    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const response = await fetch(apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (response.ok) return { response, model: m };
+    lastResponse = response;
+    // Retry next fallback model on temporary overload (503), rate limit (429), or retired model (404)
+    if (response.status === 503 || response.status === 429 || response.status === 404) {
+      continue;
+    }
+    return { response, model: m };
+  }
+  return { response: lastResponse, model: lastModel };
+}
+
 async function handleIdentify(request, env) {
   const apiKey = (env.GEMINI_API_KEY || '').trim();
-  const model = (env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+  const model = (env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
   const { imageBase64, mimeType } = await readJson(request);
   if (!imageBase64) return jsonResponse({ error: 'No image data received.' }, 400);
   if (!apiKey) {
@@ -274,19 +300,14 @@ async function handleIdentify(request, env) {
 
   try {
     const cleanBase64 = imageBase64.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
-    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const response = await fetch(apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{
-          parts: [
-            { text: prompt },
-            { inline_data: { mime_type: mimeType || 'image/jpeg', data: cleanBase64 } },
-          ],
-        }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0.15 },
-      }),
+    const { response, model: usedModel } = await callGeminiWithFallback(env, {
+      contents: [{
+        parts: [
+          { text: prompt },
+          { inline_data: { mime_type: mimeType || 'image/jpeg', data: cleanBase64 } },
+        ],
+      }],
+      generationConfig: { responseMimeType: 'application/json' },
     });
 
     if (!response.ok) {
@@ -294,9 +315,11 @@ async function handleIdentify(request, env) {
       if (response.status === 400 || response.status === 403) {
         friendly = 'Invalid or unauthorized GEMINI_API_KEY. Check your Worker Secrets in Cloudflare.';
       } else if (response.status === 404) {
-        friendly = `Model "${model}" not found. Try setting GEMINI_MODEL=gemini-2.5-flash.`;
+        friendly = `Model "${usedModel}" not found. Try setting GEMINI_MODEL=gemini-3.5-flash-lite.`;
       } else if (response.status === 429) {
         friendly = 'Gemini API rate limit or quota exceeded. Please try again shortly.';
+      } else if (response.status === 503) {
+        friendly = 'Gemini AI is temporarily busy (503). Please try again in a few seconds.';
       }
       return jsonResponse({ error: friendly }, 502);
     }
@@ -411,7 +434,7 @@ async function handleIdentify(request, env) {
 
 async function handleSpecChange(request, env) {
   const apiKey = (env.GEMINI_API_KEY || '').trim();
-  const model = (env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+  const model = (env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
   const { imageBase64, mimeType, currentCar } = await readJson(request);
   if (!imageBase64) return jsonResponse({ error: 'Missing imageBase64' }, 400);
   if (!apiKey) return jsonResponse({ error: 'GEMINI_API_KEY is not configured.' }, 503);
@@ -429,19 +452,14 @@ async function handleSpecChange(request, env) {
 
   try {
     const cleanBase64 = imageBase64.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
-    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const response = await fetch(apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{
-          parts: [
-            { text: prompt },
-            { inline_data: { mime_type: mimeType || 'image/jpeg', data: cleanBase64 } },
-          ],
-        }],
-        generationConfig: { temperature: 0.15, response_mime_type: 'application/json' },
-      }),
+    const { response } = await callGeminiWithFallback(env, {
+      contents: [{
+        parts: [
+          { text: prompt },
+          { inline_data: { mime_type: mimeType || 'image/jpeg', data: cleanBase64 } },
+        ],
+      }],
+      generationConfig: { response_mime_type: 'application/json' },
     });
     if (!response.ok) {
       const errText = await response.text().catch(() => '');
@@ -488,7 +506,7 @@ async function handleSpecChange(request, env) {
 
 async function handleVerifyCarPhoto(request, env) {
   const apiKey = (env.GEMINI_API_KEY || '').trim();
-  const model = (env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+  const model = (env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
   const { imageBase64, mimeType, currentCar } = await readJson(request);
   if (!imageBase64) return jsonResponse({ error: 'Missing imageBase64' }, 400);
   if (!apiKey) return jsonResponse({ error: 'GEMINI_API_KEY is not configured.' }, 503);
@@ -503,19 +521,14 @@ async function handleVerifyCarPhoto(request, env) {
 
   try {
     const cleanBase64 = imageBase64.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
-    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const response = await fetch(apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{
-          parts: [
-            { text: prompt },
-            { inline_data: { mime_type: mimeType || 'image/jpeg', data: cleanBase64 } },
-          ],
-        }],
-        generationConfig: { temperature: 0.1, response_mime_type: 'application/json' },
-      }),
+    const { response } = await callGeminiWithFallback(env, {
+      contents: [{
+        parts: [
+          { text: prompt },
+          { inline_data: { mime_type: mimeType || 'image/jpeg', data: cleanBase64 } },
+        ],
+      }],
+      generationConfig: { response_mime_type: 'application/json' },
     });
     if (!response.ok) {
       const errText = await response.text().catch(() => '');
@@ -548,7 +561,7 @@ async function handleBrandLogo(request) {
 
 async function handleGearRatios(request, env) {
   const apiKey = (env.GEMINI_API_KEY || '').trim();
-  const model = (env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+  const model = (env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
   if (!apiKey) return jsonResponse({ ok: false, error: 'GEMINI_API_KEY is not configured.' }, 503);
 
   try {
@@ -571,14 +584,9 @@ async function handleGearRatios(request, env) {
       'gearRatios must be the forward gear ratios from 1st gear descending to top gear (numeric array, 1-10 gears). For single-speed EVs use gearRatios: [1.0] and redline: 10000.',
     ].join('\n');
 
-    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const response = await fetch(apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0.1 },
-      }),
+    const { response } = await callGeminiWithFallback(env, {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: 'application/json' },
     });
     if (!response.ok) return jsonResponse({ ok: false, error: `Gear ratio lookup failed (${response.status})` }, 502);
 
@@ -983,7 +991,7 @@ export default {
       return jsonResponse({
         googleClientId: (env.GOOGLE_CLIENT_ID || '').trim() || null,
         aiEnabled: hasKey,
-        model: hasKey ? ((env.GEMINI_MODEL || 'gemini-2.5-flash').trim()) : null,
+        model: hasKey ? ((env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim()) : null,
       });
     }
 
