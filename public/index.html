@@ -10081,6 +10081,15 @@
 
     function applyLiveRoomUpdate(room) {
       if (!room) return;
+      // Preserve cached player car objects (and base64 images) on light 10 Hz WS ticks
+      if (raceRoom && Array.isArray(raceRoom.players) && Array.isArray(room.players)) {
+        room.players.forEach(p => {
+          if (p.car === undefined) {
+            const prev = raceRoom.players.find(x => x.id === p.id);
+            if (prev && prev.car) p.car = prev.car;
+          }
+        });
+      }
       raceRoom = room;
       if (typeof raceRoom.serverNow === 'number') {
         raceClockOffsetMs = raceRoom.serverNow - Date.now();
@@ -10167,18 +10176,23 @@
     }
 
     function connectRaceLiveStream() {
-      if (!raceRoom || raceIsBotMatch || !window.EventSource) return;
+      if (!raceRoom || raceIsBotMatch || !window.WebSocket) return;
       if (raceEventSource) { try { raceEventSource.close(); } catch (e) {} raceEventSource = null; }
       try {
-        raceEventSource = new EventSource(`/api/race/stream/${raceRoom.code}`);
-        raceEventSource.onmessage = (ev) => {
+        const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(`${wsProto}//${location.host}/api/race/ws/${raceRoom.code}`);
+        raceEventSource = ws;
+        ws.onmessage = (ev) => {
           try {
             const payload = JSON.parse(ev.data);
             if (payload && payload.room) applyLiveRoomUpdate(payload.room);
           } catch (e) {}
         };
-        raceEventSource.onerror = () => {
-          // Browser auto-reconnects; fallback poll keeps things alive in the meantime
+        ws.onclose = () => {
+          if (raceEventSource === ws) raceEventSource = null;
+        };
+        ws.onerror = () => {
+          try { ws.close(); } catch (e) {}
         };
       } catch (e) {}
     }
@@ -10188,8 +10202,9 @@
       clearInterval(racePollTimer);
       racePollTimer = setInterval(async () => {
         if (!raceRoom || raceIsBotMatch) return;
-        // Skip heavy poll if live SSE stream delivered a packet within the last 1.2s
-        if (raceEventSource && raceEventSource.readyState === 1 && Date.now() - raceLastBotPacketMs < 650) return;
+        // Skip HTTP fallback poll when WebSocket is open (reconnect if closed)
+        if (!raceEventSource || raceEventSource.readyState === 3) connectRaceLiveStream();
+        if (raceEventSource && raceEventSource.readyState === 1) return;
         try {
           const res = await fetch(`/api/race/state/${raceRoom.code}`);
           const data = await res.json();
@@ -11376,35 +11391,35 @@
           if (Math.abs(target - raceBotProg) < 0.0008) raceBotProg = target;
         }
 
-        // High-frequency non-overlapping sync (~20 Hz / 50ms) for both Drag & Race Track
-        const syncInterval = currentGlassTheme === 'light' ? 95 : 50;
-        if (raceSyncInFlight && now - raceSyncSentAtMs > 180) raceSyncInFlight = false;
-        if (!raceIsBotMatch && raceRoom && !raceSyncInFlight && now - raceLastSyncMs >= syncInterval) {
+        // 10 Hz (100 ms) WebSocket live sync (counts 20:1 on Cloudflare Free tier) with HTTP fallback
+        const syncInterval = 100;
+        if (raceSyncInFlight && now - raceSyncSentAtMs > 250) raceSyncInFlight = false;
+        if (!raceIsBotMatch && raceRoom && (raceLocalFinishMs || (!raceSyncInFlight && now - raceLastSyncMs >= syncInterval))) {
           raceLastSyncMs = now;
-          raceSyncInFlight = true;
-          raceSyncSentAtMs = now;
           const dragLive = raceMode === 'drag';
-          fetch('/api/race/progress', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              code: raceRoom.code, playerId: racePlayerId,
-              progress: raceLocalProg, speed: raceLocalSpeed, finishMs: raceLocalFinishMs, bonusCount: raceBonusCount,
-              crashed: dragLive ? dragCrashForfeit : (rtCrashTimer > 0),
-              swayY: dragLive ? dragSwayY : 0,
-              spinDeg: dragLive ? dragSpinDeg : 0,
-              burnout: dragLive ? (dragBurnoutTimer > 0) : false,
-              boosting: dragLive ? (hasTurbo && dragTurboPlayed && !raceLocalFinishMs) : false
-            })
-          }).then(r => r.json()).then(d => {
-            raceSyncInFlight = false;
-            if (d && d.room) {
-              applyLiveRoomUpdate(d.room);
-              raceRoom = d.room;
-              if (typeof raceRoom.serverNow === 'number') {
-                raceClockOffsetMs = raceRoom.serverNow - Date.now();
-              }
-            }
-          }).catch(() => { raceSyncInFlight = false; });
+          const tick = {
+            type: 'progress',
+            code: raceRoom.code, playerId: racePlayerId,
+            progress: raceLocalProg, speed: raceLocalSpeed, finishMs: raceLocalFinishMs, bonusCount: raceBonusCount,
+            crashed: dragLive ? dragCrashForfeit : (rtCrashTimer > 0),
+            swayY: dragLive ? dragSwayY : 0,
+            spinDeg: dragLive ? dragSpinDeg : 0,
+            burnout: dragLive ? (dragBurnoutTimer > 0) : false,
+            boosting: dragLive ? (hasTurbo && dragTurboPlayed && !raceLocalFinishMs) : false
+          };
+          if (raceEventSource && raceEventSource.readyState === 1) {
+            try { raceEventSource.send(JSON.stringify(tick)); } catch (e) {}
+          } else if (!raceSyncInFlight) {
+            raceSyncInFlight = true;
+            raceSyncSentAtMs = now;
+            fetch('/api/race/progress', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(tick)
+            }).then(r => r.json()).then(d => {
+              raceSyncInFlight = false;
+              if (d && d.room) applyLiveRoomUpdate(d.room);
+            }).catch(() => { raceSyncInFlight = false; });
+          }
         }
 
         // Show rival finished notice if they cross first, or waiting banner if you cross first
