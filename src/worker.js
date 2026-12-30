@@ -1128,7 +1128,7 @@ async function handleSyncPush(request, env) {
     }
 
     // Remove deleted cars from D1 (and delete orphaned R2 photo)
-    if (body.replaceAll === true) {
+    if (body.replaceAll === true && incomingUids.size > 0) {
       for (const [oldUid, oldKey] of existingKeys.entries()) {
         if (!incomingUids.has(oldUid)) {
           stmts.push(
