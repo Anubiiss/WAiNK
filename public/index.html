@@ -4142,6 +4142,15 @@
       });
     }
 
+    const CLOUD_TOKEN_KEY = 'waink_google_id_token';
+    let _cloudSyncTimer = null;
+    let _cloudSyncInFlight = false;
+    let _lastCloudSyncError = '';
+    let _cloudSyncHydrated = false;
+    let _cloudSyncEverPulled = false;
+    let _syncedCarUids = new Set();
+    let _syncingCarUids = new Set();
+
     async function hydrateGarageFromIndexedDB() {
       if (!state.user || !state.user.email) return;
       const key = garageKeyFor(state.user.email);
@@ -4252,14 +4261,7 @@
         scheduleCloudSyncPush();
       }
     }
-    const CLOUD_TOKEN_KEY = 'waink_google_id_token';
-    let _cloudSyncTimer = null;
-    let _cloudSyncInFlight = false;
-    let _lastCloudSyncError = '';
-    let _cloudSyncHydrated = false;
-    let _cloudSyncEverPulled = false;
-    let _syncedCarUids = new Set();
-    let _syncingCarUids = new Set();
+
 
     function _syncedKeyForUser() {
       return state.user && state.user.email ? `waink_synced_uids:${state.user.email.toLowerCase()}` : '';
@@ -11533,7 +11535,7 @@
             //   >= 650 HP -> serious wheelspin danger, higher crash risk
             const noTraction = !hasSlicks && !hasWing;
             const crashHazard = noTraction && myStats.hp >= 450;
-            const crashChancePerSec = myStats.hp >= 650 ? 0.45 : 0.16;
+            const crashChancePerSec = myStats.hp >= 650 ? 0.28 : 0.12;
 
             if (raceLocalFinishMs) {
               // Already crossed the finish line: park cleanly straight, zero sway/crash/disqualification!
@@ -11561,6 +11563,12 @@
                 banner.className = 'rounded-2xl py-2.5 text-center bg-red-600/35 border border-red-500/85 text-xs font-black tracking-widest text-red-200';
               }
               if (dragCrashConcludeTimer <= 0 && !raceHasFinished) {
+                if (raceLocalProg >= 1) {
+                  dragCrashForfeit = false;
+                  window._dragCrashForfeitFlag = false;
+                  finishRaceNow();
+                  return;
+                }
                 window._dragCrashForfeitFlag = true;
                 raceLocalFinishMs = Math.round(elapsed * 1000);
                 if (!raceBotFinishMs) raceBotFinishMs = Math.max(1000, raceLocalFinishMs - 10);
@@ -11578,11 +11586,19 @@
                 banner.className = 'rounded-2xl py-2.5 text-center bg-amber-500/25 border border-amber-400/75 text-xs font-black tracking-widest text-amber-200';
               }
               if (dragPreCrashTimer <= 0) {
-                dragCrashForfeit = true;
-                dragCrashConcludeTimer = 1.25;
-                raceLocalSpeed = 0;
-                raceBotSpeed = 0;
-                playCrashSfx();
+                const impactGap = Math.abs(raceLocalProg - raceBotProg);
+                if (raceLocalProg < 1 && impactGap < 0.06) {
+                  dragCrashForfeit = true;
+                  dragCrashConcludeTimer = 1.25;
+                  raceLocalSpeed = 0;
+                  raceBotSpeed = 0;
+                  playCrashSfx();
+                } else {
+                  // Pulled clear of rival (or crossed line) — caught the slide and kept going!
+                  dragPreCrashTimer = 0;
+                  dragSwayY = 0;
+                  dragSpinDeg = 0;
+                }
               }
             } else {
               botDragSwayY *= 0.85;
@@ -11595,7 +11611,7 @@
                 dragSwayY = Math.sin(dragLaunchTimeElapsed * 5.0) * 3.2;
                 dragSpinDeg = Math.cos(dragLaunchTimeElapsed * 5.0) * 2.5;
                 const gap = Math.abs(raceLocalProg - raceBotProg);
-                if (crashHazard && !dragHasCrashed && dragLaunchTimeElapsed > 1.4 && gap < 0.18 && Math.random() < dt * crashChancePerSec) {
+                if (crashHazard && !dragHasCrashed && dragLaunchTimeElapsed > 1.4 && gap < 0.035 && Math.random() < dt * crashChancePerSec) {
                   dragHasCrashed = true;
                   dragPreCrashTimer = 0.90;
                 }
@@ -12117,6 +12133,7 @@
       } else {
         myTime = myTime || (raceMode === 'track' ? 42000 : 14000);
         rivalTime = rivalTime || (myTime + 350);
+        if (raceLocalProg >= 1 && !dragCrashForfeit) window._dragCrashForfeitFlag = false;
         won = window._dragCrashForfeitFlag ? false : (myTime <= rivalTime);
       }
       if (window._dragCrashForfeitFlag) {
@@ -12441,10 +12458,10 @@
 
     /* INIT — Ask for camera access from the get-go */
     window.addEventListener('DOMContentLoaded', () => {
-      syncHeaderAuth();
-      renderGarage();
-      renderProfile();
-      loadRuntimeConfig();
+      try { syncHeaderAuth(); } catch (e) { console.error('syncHeaderAuth:', e); }
+      try { renderGarage(); } catch (e) { console.error('renderGarage:', e); }
+      try { renderProfile(); } catch (e) { console.error('renderProfile:', e); }
+      try { loadRuntimeConfig(); } catch (e) { console.error('loadRuntimeConfig:', e); }
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         // Trigger browser camera permission prompt right away, then release until Spot page opens
         navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })

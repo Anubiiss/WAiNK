@@ -1,4 +1,4 @@
-const CACHE_NAME = 'waink-shell-v30.11';
+const CACHE_NAME = 'waink-shell-v30.13';
 const ASSETS = [
   '/',
   '/index.html',
@@ -26,12 +26,17 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET' || event.request.url.includes('/api/') || event.request.url.includes('/audio/')) return;
+  const url = event.request.url || '';
+  if (event.request.method !== 'GET') return;
+  if (!url.startsWith(self.location.origin)) return;
+  if (url.includes('/api/') || url.includes('/audio/')) return;
   event.respondWith(
     fetch(event.request)
       .then((res) => {
-        const clone = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        if (res && res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+        }
         return res;
       })
       .catch(() => caches.match(event.request))
