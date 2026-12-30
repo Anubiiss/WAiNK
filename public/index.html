@@ -3299,7 +3299,7 @@
       </div>
       <div id="realGoogleBtnWrap" class="hidden flex justify-center mb-4"></div>
       <div id="demoAuthWrap">
-        <p class="text-xs text-slate-400 mb-3">Enter your email for a local profile (configure <code class="text-cyan-300">GOOGLE_CLIENT_ID</code> on Render for official Google OAuth).</p>
+        <p class="text-xs text-slate-400 mb-3">Enter your email for a local profile (configure <code class="text-cyan-300">GOOGLE_CLIENT_ID</code> on Cloudflare for official Google OAuth).</p>
         <div class="flex gap-2">
           <input id="customEmailInput" type="email" placeholder="you@gmail.com" class="flex-1 glass-pill rounded-xl px-3 py-2.5 text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400/60" />
           <button onclick="submitCustomSignIn()" class="px-4 py-2.5 rounded-xl bg-white text-black font-bold text-xs hover:bg-slate-200 cursor-pointer">Go</button>
@@ -4188,6 +4188,8 @@
         }
         state.lostPinkSlipFingerprints = deduped;
       } catch (e) {}
+      _cloudSyncHydrated = true;
+      cloudSyncPull({ pushAfter: true });
     }
 
     function compressDataUrl(dataUrl, maxDim = 960, quality = 0.78) {
@@ -4244,8 +4246,145 @@
         } catch (e) {
           // Silently skip mirror when over 5MB; IndexedDB holds the full garage safely
         }
+        scheduleCloudSyncPush();
       }
     }
+    const CLOUD_TOKEN_KEY = 'waink_google_id_token';
+    let _cloudSyncTimer = null;
+    let _cloudSyncInFlight = false;
+    let _cloudSyncHydrated = false;
+
+    function getCloudToken() {
+      try { return localStorage.getItem(CLOUD_TOKEN_KEY) || ''; } catch (e) { return ''; }
+    }
+
+    function setCloudToken(tok) {
+      try {
+        if (tok) localStorage.setItem(CLOUD_TOKEN_KEY, tok);
+        else localStorage.removeItem(CLOUD_TOKEN_KEY);
+      } catch (e) {}
+    }
+
+    function scheduleCloudSyncPush() {
+      if (!_cloudSyncHydrated) return;
+      if (!state.user || state.user.isGuest || !getCloudToken()) return;
+      clearTimeout(_cloudSyncTimer);
+      _cloudSyncTimer = setTimeout(() => { cloudSyncPush({ replaceAll: true }); }, 1500);
+    }
+
+    async function cloudSyncPull({ pushAfter = false } = {}) {
+      const token = getCloudToken();
+      if (!state.user || state.user.isGuest || !token || _cloudSyncInFlight) return false;
+      _cloudSyncInFlight = true;
+      try {
+        const res = await fetch('/api/sync/pull', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.status === 401 || res.status === 503 || !res.ok) {
+          _cloudSyncInFlight = false;
+          return false;
+        }
+        const data = await res.json();
+        if (!data || !data.ok) {
+          _cloudSyncInFlight = false;
+          return false;
+        }
+
+        // Merge garage cars by uid (never wipe local cars on first connect)
+        const remoteCars = Array.isArray(data.garage) ? data.garage : [];
+        const localCars = Array.isArray(state.garage) ? state.garage : [];
+        const byUid = new Map();
+        for (const c of remoteCars) { if (c && c.uid) byUid.set(c.uid, applyCustomCarRules(c)); }
+        for (const c of localCars) {
+          if (!c || !c.uid) continue;
+          if (!byUid.has(c.uid)) {
+            byUid.set(c.uid, applyCustomCarRules(c));
+          } else {
+            // Keep local base64 image if remote has no photo yet
+            const rem = byUid.get(c.uid);
+            if ((!rem.image || !rem.image.startsWith('/api/sync/photo/')) && c.image) {
+              rem.image = c.image;
+            }
+          }
+        }
+        const prevCount = state.garage.length;
+        state.garage = [...byUid.values()];
+
+        // Merge matchHistory by id/timestamp
+        const remMh = Array.isArray(data.matchHistory) ? data.matchHistory : [];
+        const locMh = Array.isArray(state.matchHistory) ? state.matchHistory : [];
+        const seenMh = new Set();
+        const mergedMh = [];
+        for (const m of locMh.concat(remMh)) {
+          if (!m) continue;
+          const k = m.id || `${m.date || m.ts || ''}|${m.opponent || ''}|${m.myTimeMs || ''}`;
+          if (seenMh.has(k)) continue;
+          seenMh.add(k);
+          mergedMh.push(m);
+        }
+        mergedMh.sort((a, b) => (Number(b.ts || b.createdAt || 0) - Number(a.ts || a.createdAt || 0)));
+        state.matchHistory = mergedMh.slice(0, 60);
+
+        // Merge lostPinkSlipFingerprints
+        const remLost = Array.isArray(data.lostPinkSlips) ? data.lostPinkSlips : [];
+        const locLost = Array.isArray(state.lostPinkSlipFingerprints) ? state.lostPinkSlipFingerprints : [];
+        const seenLost = new Set();
+        const mergedLost = [];
+        for (const rec of locLost.concat(remLost)) {
+          if (!rec) continue;
+          const k = `${String(rec.name || '').toLowerCase().trim()}|${String(rec.year || '').trim()}|${rec.fp || ''}`;
+          if (seenLost.has(k)) continue;
+          seenLost.add(k);
+          mergedLost.push(rec);
+        }
+        state.lostPinkSlipFingerprints = mergedLost;
+
+        // Persist merged state locally without triggering recursive push
+        _cloudSyncHydrated = false;
+        saveState();
+        _cloudSyncHydrated = true;
+
+        renderGarage();
+        renderProfile();
+        if (typeof renderRecentRaceBox === 'function') renderRecentRaceBox();
+        if (state.garage.length > prevCount) {
+          showToast(`Synced ${state.garage.length - prevCount} car${state.garage.length - prevCount === 1 ? '' : 's'} from cloud!`, 'bg-emerald-400');
+        }
+        _cloudSyncInFlight = false;
+        if (pushAfter) cloudSyncPush({ replaceAll: false });
+        return true;
+      } catch (e) {
+        _cloudSyncInFlight = false;
+        return false;
+      }
+    }
+
+    async function cloudSyncPush({ replaceAll = true } = {}) {
+      const token = getCloudToken();
+      if (!state.user || state.user.isGuest || !token || _cloudSyncInFlight) return false;
+      _cloudSyncInFlight = true;
+      try {
+        const res = await fetch('/api/sync/push', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            garage: Array.isArray(state.garage) ? state.garage : [],
+            matchHistory: Array.isArray(state.matchHistory) ? state.matchHistory : [],
+            lostPinkSlips: Array.isArray(state.lostPinkSlipFingerprints) ? state.lostPinkSlipFingerprints : [],
+            replaceAll
+          })
+        });
+        _cloudSyncInFlight = false;
+        return res.ok;
+      } catch (e) {
+        _cloudSyncInFlight = false;
+        return false;
+      }
+    }
+
 
     let runtimeConfig = { googleClientId: null, aiEnabled: false, model: null };
     let cameraStream = null;
@@ -8023,6 +8162,7 @@
           client_id: clientId,
           callback: (response) => {
             try {
+              setCloudToken(response.credential);
               const p = decodeJwtPayload(response.credential);
               const name = p.name || p.email.split('@')[0];
               const newUser = { name, email: p.email, initial: name.charAt(0).toUpperCase(), picture: p.picture || null };
@@ -8031,10 +8171,12 @@
               state.garage = loadGarageForUser(state.user).map(applyCustomCarRules);
               state.rarityFilter = 'all';
               saveState();
+              _cloudSyncHydrated = true;
               closeModal('modal-auth');
               syncHeaderAuth();
               renderGarage();
               renderProfile();
+              cloudSyncPull({ pushAfter: true });
               showToast(
                 migrated > 0
                   ? `Signed in as ${name} · Migrated ${migrated} guest car${migrated === 1 ? '' : 's'}!`
@@ -8097,6 +8239,7 @@
     }
 
     function signOut() {
+      setCloudToken('');
       if (state.user && state.user.email) {
         try { localStorage.setItem(garageKeyFor(state.user.email), JSON.stringify(state.garage)); } catch (e) {}
       }
