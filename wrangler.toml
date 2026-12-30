@@ -14,3 +14,12 @@ class_name = "RaceRoom"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RaceRoom"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "waink-db"
+database_id = "4b8995c9-b2b5-4712-8b0d-d3693093602d"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "waink-photos"
