@@ -4117,7 +4117,7 @@
         }
       }
     } catch (e) {}
-    state.garage = loadGarageForUser(state.user).map(applyCustomCarRules);
+    state.garage = loadGarageForUser(state.user);
 
     /* INDEXEDDB GARAGE STORAGE (avoids 5MB localStorage QuotaExceededError silently dropping cars!) */
     const GARAGE_DB_NAME = 'waink_garage_db_v1';
@@ -4947,13 +4947,13 @@
 
     function guessEngineSound(car) {
       if (!car) return 'commuter';
-      if (car.manualSoundOverride && car.engineSound && ENGINE_SOUND_LABELS[car.engineSound]) {
+      if (car.manualSoundOverride && car.engineSound && typeof ENGINE_SOUND_LABELS !== 'undefined' && ENGINE_SOUND_LABELS[car.engineSound]) {
         return car.engineSound;
       }
       const text = `${car.name || ''} ${car.trim || ''} ${car.description || ''}`;
       const inferred = inferEngineSound(text);
       if (inferred !== 'commuter') return inferred;
-      if (car.engineSound && car.engineSound !== 'commuter' && ENGINE_SOUND_LABELS[car.engineSound]) return car.engineSound;
+      if (car.engineSound && car.engineSound !== 'commuter' && typeof ENGINE_SOUND_LABELS !== 'undefined' && ENGINE_SOUND_LABELS[car.engineSound]) return car.engineSound;
       if (car.rarity === 'collectors') return 'collector';
       return 'commuter';
     }
@@ -12472,6 +12472,7 @@
 
     /* INIT — Ask for camera access from the get-go */
     window.addEventListener('DOMContentLoaded', () => {
+      try { state.garage = (state.garage || []).map(applyCustomCarRules); } catch (e) { console.error('applyCustomCarRules:', e); }
       try { syncHeaderAuth(); } catch (e) { console.error('syncHeaderAuth:', e); }
       try { renderGarage(); } catch (e) { console.error('renderGarage:', e); }
       try { renderProfile(); } catch (e) { console.error('renderProfile:', e); }
