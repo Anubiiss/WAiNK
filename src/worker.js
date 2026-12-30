@@ -1141,11 +1141,13 @@ async function handleSyncPush(request, env) {
       }
     }
 
-    stmts.push(
-      env.DB
-        .prepare('INSERT INTO user_meta (user_email, match_history_json, lost_pink_slips_json, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_email) DO UPDATE SET match_history_json=excluded.match_history_json, lost_pink_slips_json=excluded.lost_pink_slips_json, updated_at=excluded.updated_at')
-        .bind(user.email, JSON.stringify(matchHistory), JSON.stringify(lostPinkSlips), now)
-    );
+    if (matchHistory.length > 0 || lostPinkSlips.length > 0) {
+      stmts.push(
+        env.DB
+          .prepare('INSERT INTO user_meta (user_email, match_history_json, lost_pink_slips_json, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_email) DO UPDATE SET match_history_json=CASE WHEN length(excluded.match_history_json) > 2 THEN excluded.match_history_json ELSE user_meta.match_history_json END, lost_pink_slips_json=CASE WHEN length(excluded.lost_pink_slips_json) > 2 THEN excluded.lost_pink_slips_json ELSE user_meta.lost_pink_slips_json END, updated_at=excluded.updated_at')
+          .bind(user.email, JSON.stringify(matchHistory), JSON.stringify(lostPinkSlips), now)
+      );
+    }
 
     if (stmts.length > 0) {
       await env.DB.batch(stmts);
