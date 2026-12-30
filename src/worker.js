@@ -967,6 +967,212 @@ export class RaceRoom {
   }
 }
 
+
+/* ============================================================
+   CLOUD SYNC: D1 (metadata/history) + R2 (car photos)
+   Secured by verified Google OAuth ID token
+============================================================ */
+async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 20);
+}
+
+function base64ToBytes(dataUrl) {
+  const m = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/.exec(String(dataUrl || ''));
+  if (!m) return null;
+  const contentType = m[1];
+  const binStr = atob(m[2]);
+  const bytes = new Uint8Array(binStr.length);
+  for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+  return { contentType, bytes };
+}
+
+async function verifyGoogleToken(request, env) {
+  const auth = request.headers.get('Authorization') || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!token) return null;
+  const clientId = (env.GOOGLE_CLIENT_ID || '').trim();
+  try {
+    const resp = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(token)}`);
+    if (!resp.ok) return null;
+    const info = await resp.json();
+    if (!info || !info.email) return null;
+    if (info.email_verified !== 'true' && info.email_verified !== true) return null;
+    if (clientId && info.aud !== clientId) return null;
+    return {
+      email: String(info.email).toLowerCase().trim(),
+      name: String(info.name || info.email.split('@')[0]).slice(0, 60),
+      picture: typeof info.picture === 'string' ? info.picture : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function handleSyncPull(request, env) {
+  if (!env.DB) return jsonResponse({ ok: false, error: 'D1 binding (DB) not configured yet.' }, 503);
+  const user = await verifyGoogleToken(request, env);
+  if (!user) return jsonResponse({ ok: false, error: 'Unauthorized — please sign in with Google again.' }, 401);
+
+  try {
+    const { results: carRows } = await env.DB
+      .prepare('SELECT uid, data_json, photo_key, updated_at FROM cars WHERE user_email = ? ORDER BY updated_at DESC')
+      .bind(user.email)
+      .all();
+
+    const garage = (carRows || []).map(row => {
+      try {
+        const car = JSON.parse(row.data_json);
+        if (row.photo_key) {
+          car.image = `/api/sync/photo/${encodeURIComponent(row.photo_key)}`;
+        }
+        return car;
+      } catch {
+        return null;
+      }
+    }).filter(Boolean);
+
+    const meta = await env.DB
+      .prepare('SELECT match_history_json, lost_pink_slips_json, updated_at FROM user_meta WHERE user_email = ?')
+      .bind(user.email)
+      .first();
+
+    let matchHistory = [];
+    let lostPinkSlips = [];
+    try { if (meta && meta.match_history_json) matchHistory = JSON.parse(meta.match_history_json) || []; } catch {}
+    try { if (meta && meta.lost_pink_slips_json) lostPinkSlips = JSON.parse(meta.lost_pink_slips_json) || []; } catch {}
+
+    return jsonResponse({
+      ok: true,
+      user,
+      garage,
+      matchHistory,
+      lostPinkSlips,
+      serverTime: Date.now(),
+    });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: 'Cloud pull failed.' }, 500);
+  }
+}
+
+async function handleSyncPush(request, env) {
+  if (!env.DB) return jsonResponse({ ok: false, error: 'D1 binding (DB) not configured yet.' }, 503);
+  const user = await verifyGoogleToken(request, env);
+  if (!user) return jsonResponse({ ok: false, error: 'Unauthorized — please sign in with Google again.' }, 401);
+
+  const body = await readJson(request);
+  const now = Date.now();
+  const garage = Array.isArray(body.garage) ? body.garage : [];
+  const matchHistory = Array.isArray(body.matchHistory) ? body.matchHistory.slice(0, 60) : [];
+  const lostPinkSlips = Array.isArray(body.lostPinkSlips) ? body.lostPinkSlips.slice(0, 200) : [];
+
+  try {
+    const userHash = await sha256Hex(user.email);
+
+    // Upsert user profile
+    await env.DB
+      .prepare('INSERT INTO users (email, name, picture, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET name=excluded.name, picture=excluded.picture, updated_at=excluded.updated_at')
+      .bind(user.email, user.name, user.picture || '', now)
+      .run();
+
+    // Load existing photo_keys so we never lose an R2 photo if client sends a photo URL back
+    const { results: existingRows } = await env.DB
+      .prepare('SELECT uid, photo_key FROM cars WHERE user_email = ?')
+      .bind(user.email)
+      .all();
+    const existingKeys = new Map();
+    for (const r of (existingRows || [])) existingKeys.set(r.uid, r.photo_key);
+
+    const incomingUids = new Set();
+    const stmts = [];
+    for (const rawCar of garage) {
+      if (!rawCar || !rawCar.uid) continue;
+      const uid = String(rawCar.uid).slice(0, 100);
+      incomingUids.add(uid);
+
+      let photoKey = existingKeys.get(uid) || null;
+      const rawImg = typeof rawCar.image === 'string' ? rawCar.image : '';
+      if (rawImg.startsWith('data:image/') && env.PHOTOS) {
+        const decoded = base64ToBytes(rawImg);
+        if (decoded && decoded.bytes.length < 2_500_000) {
+          const ext = decoded.contentType.includes('png') ? 'png' : 'jpg';
+          photoKey = `${userHash}/${uid}.${ext}`;
+          await env.PHOTOS.put(photoKey, decoded.bytes, {
+            httpMetadata: {
+              contentType: decoded.contentType,
+              cacheControl: 'public, max-age=31536000, immutable',
+            },
+          });
+        }
+      } else if (rawImg.startsWith('/api/sync/photo/')) {
+        photoKey = decodeURIComponent(rawImg.slice('/api/sync/photo/'.length));
+      }
+
+      // Store lightweight metadata in D1 without base64 images
+      const slim = { ...rawCar };
+      if (photoKey) {
+        delete slim.image;
+      } else if (rawImg.length > 100000) {
+        delete slim.image;
+      }
+      // Strip oversized extra base64 photos from D1 row
+      if (Array.isArray(slim.extraPhotos)) {
+        slim.extraPhotos = slim.extraPhotos.filter(x => typeof x === 'string' && !x.startsWith('data:image/'));
+      }
+
+      stmts.push(
+        env.DB
+          .prepare('INSERT INTO cars (user_email, uid, data_json, photo_key, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_email, uid) DO UPDATE SET data_json=excluded.data_json, photo_key=COALESCE(excluded.photo_key, cars.photo_key), updated_at=excluded.updated_at')
+          .bind(user.email, uid, JSON.stringify(slim), photoKey, now)
+      );
+    }
+
+    // Remove deleted cars from D1 (and delete orphaned R2 photo)
+    if (body.replaceAll === true) {
+      for (const [oldUid, oldKey] of existingKeys.entries()) {
+        if (!incomingUids.has(oldUid)) {
+          stmts.push(
+            env.DB.prepare('DELETE FROM cars WHERE user_email = ? AND uid = ?').bind(user.email, oldUid)
+          );
+          if (oldKey && env.PHOTOS) {
+            try { await env.PHOTOS.delete(oldKey); } catch {}
+          }
+        }
+      }
+    }
+
+    stmts.push(
+      env.DB
+        .prepare('INSERT INTO user_meta (user_email, match_history_json, lost_pink_slips_json, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_email) DO UPDATE SET match_history_json=excluded.match_history_json, lost_pink_slips_json=excluded.lost_pink_slips_json, updated_at=excluded.updated_at')
+        .bind(user.email, JSON.stringify(matchHistory), JSON.stringify(lostPinkSlips), now)
+    );
+
+    if (stmts.length > 0) {
+      await env.DB.batch(stmts);
+    }
+
+    return jsonResponse({ ok: true, count: incomingUids.size, serverTime: now });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: 'Cloud push failed.' }, 500);
+  }
+}
+
+async function handleSyncPhotoGet(request, env, key) {
+  if (!env.PHOTOS) return new Response('R2 binding (PHOTOS) not configured', { status: 503 });
+  try {
+    const obj = await env.PHOTOS.get(key);
+    if (!obj) return new Response('Not found', { status: 404 });
+    const headers = new Headers();
+    obj.writeHttpMetadata(headers);
+    headers.set('etag', obj.httpEtag);
+    headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+    headers.set('Access-Control-Allow-Origin', '*');
+    return new Response(obj.body, { headers });
+  } catch {
+    return new Response('Error reading photo', { status: 500 });
+  }
+}
+
 /* ============================================================
    MAIN WORKER ROUTER
 ============================================================ */
@@ -992,6 +1198,7 @@ export default {
         googleClientId: (env.GOOGLE_CLIENT_ID || '').trim() || null,
         aiEnabled: hasKey,
         model: hasKey ? ((env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim()) : null,
+        cloudSyncEnabled: Boolean(env.DB),
       });
     }
 
@@ -1000,6 +1207,12 @@ export default {
     if (path === '/api/verify-car-photo' && request.method === 'POST') return handleVerifyCarPhoto(request, env);
     if (path === '/api/brand-logo' && request.method === 'POST') return handleBrandLogo(request);
     if (path === '/api/gear-ratios' && request.method === 'POST') return handleGearRatios(request, env);
+    if (path === '/api/sync/pull' && request.method === 'GET') return handleSyncPull(request, env);
+    if (path === '/api/sync/push' && request.method === 'POST') return handleSyncPush(request, env);
+    if (path.startsWith('/api/sync/photo/') && request.method === 'GET') {
+      const key = decodeURIComponent(path.slice('/api/sync/photo/'.length));
+      return handleSyncPhotoGet(request, env, key);
+    }
 
     // Create room: allocate a fresh 4-letter code in Durable Objects
     if (path === '/api/race/create' && request.method === 'POST') {
