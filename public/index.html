@@ -4363,22 +4363,38 @@
       const token = getCloudToken();
       if (!state.user || state.user.isGuest || !token || _cloudSyncInFlight) return false;
       _cloudSyncInFlight = true;
+      const allCars = Array.isArray(state.garage) ? state.garage : [];
+      const mh = Array.isArray(state.matchHistory) ? state.matchHistory : [];
+      const lost = Array.isArray(state.lostPinkSlipFingerprints) ? state.lostPinkSlipFingerprints : [];
+      const CHUNK = 5;
       try {
-        const res = await fetch('/api/sync/push', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify({
-            garage: Array.isArray(state.garage) ? state.garage : [],
-            matchHistory: Array.isArray(state.matchHistory) ? state.matchHistory : [],
-            lostPinkSlips: Array.isArray(state.lostPinkSlipFingerprints) ? state.lostPinkSlipFingerprints : [],
-            replaceAll: Boolean(replaceAll && Array.isArray(state.garage) && state.garage.length > 0)
-          })
-        });
+        if (allCars.length === 0) {
+          // Only sync metadata (never delete remote cars when local garage is empty)
+          const res = await fetch('/api/sync/push', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ garage: [], matchHistory: mh, lostPinkSlips: lost, replaceAll: false })
+          });
+          _cloudSyncInFlight = false;
+          return res.ok;
+        }
+        let allOk = true;
+        for (let i = 0; i < allCars.length; i += CHUNK) {
+          const slice = allCars.slice(i, i + CHUNK);
+          const res = await fetch('/api/sync/push', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              garage: slice,
+              matchHistory: i === 0 ? mh : [],
+              lostPinkSlips: i === 0 ? lost : [],
+              replaceAll: false
+            })
+          });
+          if (!res.ok) { allOk = false; break; }
+        }
         _cloudSyncInFlight = false;
-        return res.ok;
+        return allOk;
       } catch (e) {
         _cloudSyncInFlight = false;
         return false;
@@ -8384,15 +8400,28 @@
         state.garage = Array.from(mergedMap.values())
           .map(applyCustomCarRules)
           .sort((a, b) => (b.spottedAt || 0) - (a.spottedAt || 0));
+        _cloudSyncHydrated = true;
         saveState();
         renderGarage();
         renderProfile();
-        showToast(
-          added > 0
-            ? `Imported ${added} new car${added === 1 ? '' : 's'} into your garage!`
-            : `Garage already up to date (${data.cars.length} verified).`,
-          'bg-emerald-400'
-        );
+        if (getCloudToken()) {
+          showToast(`Imported ${added > 0 ? added + ' new car' + (added === 1 ? '' : 's') : data.cars.length + ' cars'} — syncing to cloud…`, 'bg-cyan-400');
+          clearTimeout(_cloudSyncTimer);
+          const synced = await cloudSyncPush({ replaceAll: false });
+          showToast(
+            synced
+              ? `All ${state.garage.length} cars synced to Cloudflare!`
+              : 'Saved locally — sign in with Google again to finish cloud sync.',
+            synced ? 'bg-emerald-400' : 'bg-amber-400'
+          );
+        } else {
+          showToast(
+            added > 0
+              ? `Imported ${added} new car${added === 1 ? '' : 's'} into your garage!`
+              : `Garage already up to date (${data.cars.length} verified).`,
+            'bg-emerald-400'
+          );
+        }
       } catch (e) {
         showToast('Could not read backup file. Make sure it is a valid WAiNK .json export.', 'bg-rose-400');
       }
