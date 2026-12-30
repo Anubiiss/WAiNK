@@ -4006,6 +4006,20 @@
   </div>
 
   <script>
+    window.addEventListener('error', (ev) => {
+      try {
+        if (!ev || !ev.message || String(ev.message).includes('Script error')) return;
+        let b = document.getElementById('wainkDebugErrBanner');
+        if (!b) {
+          b = document.createElement('div');
+          b.id = 'wainkDebugErrBanner';
+          b.style.cssText = 'position:fixed;top:12px;left:12px;right:12px;z-index:99999;background:#7f1d1d;color:#fecaca;border:1px solid #f87171;padding:10px 12px;border-radius:12px;font:600 12px/1.35 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5)';
+          b.onclick = () => b.remove();
+          document.body.appendChild(b);
+        }
+        b.textContent = `JS Error (tap to dismiss): ${ev.message} (line ${ev.lineno || '?'})`;
+      } catch (e) {}
+    });
     const RARITIES = {
       common:     { label: 'Common', rank: 1, score: 100,  cardClass: 'rarity-common',     badgeBg: 'bg-slate-500/20 border-slate-400/35 text-slate-200', stripBg: 'bg-slate-500/10 border-slate-400/25 text-slate-100', barColor: '#94a3b8', note: 'Everyday Sighting' },
       uncommon:   { label: 'Uncommon', rank: 2, score: 250, cardClass: 'rarity-uncommon',   badgeBg: 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200', stripBg: 'bg-emerald-500/12 border-emerald-400/35 text-emerald-100', barColor: '#10b981', note: 'Street Standout' },
@@ -12469,17 +12483,15 @@
           .catch(() => {});
       }
       if ('serviceWorker' in navigator) {
-        let swReloading = false;
-        const hadController = Boolean(navigator.serviceWorker.controller);
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (hadController && !swReloading) {
-            swReloading = true;
-            window.location.reload();
-          }
-        });
-        navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
-          .then(reg => { if (reg && reg.update) reg.update().catch(() => {}); })
+        // Permanently remove any stuck old Service Worker & stale caches so reloads never freeze
+        navigator.serviceWorker.getRegistrations()
+          .then(regs => Promise.all(regs.map(r => r.unregister().catch(() => {}))))
           .catch(() => {});
+        if (window.caches && caches.keys) {
+          caches.keys()
+            .then(keys => Promise.all(keys.map(k => caches.delete(k).catch(() => {}))))
+            .catch(() => {});
+        }
       }
       // Keep background Garage scroll strictly locked whenever any card/modal overlay is open (v22.24)
       const overlayIds = ['modal-car', 'raceModal', 'stackCarouselModal', 'photoLightboxModal', 'editPhotosModal', 'groupCardsModal', 'videoTrimmerModal', 'specChangeModal', 'modal-share', 'modal-auth'];
