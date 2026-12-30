@@ -3152,7 +3152,7 @@
             <div>
               <div class="flex items-center justify-center sm:justify-start gap-2">
                 <h1 id="profileName" class="text-xl font-extrabold tracking-tight">Spotter</h1>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">Active</span>
+                <button id="cloudSyncPill" type="button" onclick="handleCloudSyncPillClick()" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-400/30 cursor-pointer transition active:scale-95">Not Synced</button>
               </div>
               <p id="profileEmail" class="text-sm text-slate-400"></p>
             </div>
@@ -4189,7 +4189,9 @@
         }
         state.lostPinkSlipFingerprints = deduped;
       } catch (e) {}
+      loadSyncedCarUids();
       _cloudSyncHydrated = true;
+      updateCloudSyncPillUI();
       cloudSyncPull({ pushAfter: true });
     }
 
@@ -4255,6 +4257,159 @@
     let _cloudSyncInFlight = false;
     let _lastCloudSyncError = '';
     let _cloudSyncHydrated = false;
+    let _cloudSyncEverPulled = false;
+    let _syncedCarUids = new Set();
+    let _syncingCarUids = new Set();
+
+    function _syncedKeyForUser() {
+      return state.user && state.user.email ? `waink_synced_uids:${state.user.email.toLowerCase()}` : '';
+    }
+    function loadSyncedCarUids() {
+      _syncedCarUids = new Set();
+      const k = _syncedKeyForUser();
+      if (!k) return;
+      try {
+        const arr = JSON.parse(localStorage.getItem(k) || '[]');
+        if (Array.isArray(arr)) arr.forEach(id => _syncedCarUids.add(id));
+      } catch (e) {}
+    }
+    function saveSyncedCarUids() {
+      const k = _syncedKeyForUser();
+      if (!k) return;
+      try { localStorage.setItem(k, JSON.stringify([..._syncedCarUids])); } catch (e) {}
+    }
+
+    function getOutOfSyncCars() {
+      const list = Array.isArray(state.garage) ? state.garage : [];
+      return list.filter(c => c && c.uid && !_syncedCarUids.has(c.uid));
+    }
+
+    function getCloudSyncStatus() {
+      if (_cloudSyncInFlight || _syncingCarUids.size > 0) return 'syncing';
+      if (!state.user || state.user.isGuest || !getCloudToken()) return 'not_synced';
+      if (_lastCloudSyncError) return 'not_synced';
+      const out = getOutOfSyncCars();
+      if (out.length > 0) return 'not_synced';
+      if (state.garage.length === 0 && !_cloudSyncEverPulled) return 'not_synced';
+      return 'synced';
+    }
+
+    function updateCloudSyncPillUI() {
+      const pill = document.getElementById('cloudSyncPill');
+      if (pill) {
+        const status = getCloudSyncStatus();
+        if (status === 'syncing') {
+          pill.textContent = 'Syncing…';
+          pill.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 cursor-pointer transition animate-pulse active:scale-95';
+        } else if (status === 'synced') {
+          pill.textContent = 'Synced';
+          pill.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 cursor-pointer transition hover:bg-emerald-500/25 active:scale-95';
+        } else {
+          const outCount = getOutOfSyncCars().length;
+          pill.textContent = outCount > 0 ? `Not Synced (${outCount})` : 'Not Synced';
+          pill.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-500/15 text-rose-300 border border-rose-400/35 cursor-pointer transition hover:bg-rose-500/25 active:scale-95';
+        }
+      }
+      // Live-refresh modal if currently open
+      const modal = document.getElementById('modal-sync-status');
+      if (modal && !modal.classList.contains('hidden')) renderSyncStatusModal();
+    }
+
+    function renderSyncStatusModal() {
+      const sub = document.getElementById('syncModalSub');
+      const errEl = document.getElementById('syncModalError');
+      const listEl = document.getElementById('syncModalList');
+      const retryBtn = document.getElementById('syncModalRetryBtn');
+      const status = getCloudSyncStatus();
+      const allCars = Array.isArray(state.garage) ? state.garage : [];
+      const syncingCars = allCars.filter(c => c && c.uid && _syncingCarUids.has(c.uid));
+      const pendingCars = allCars.filter(c => c && c.uid && !_syncedCarUids.has(c.uid) && !_syncingCarUids.has(c.uid));
+
+      if (sub) {
+        if (status === 'syncing') {
+          sub.textContent = `Syncing ${syncingCars.length} car${syncingCars.length === 1 ? '' : 's'}… (${_syncedCarUids.size}/${allCars.length} done)`;
+        } else if (pendingCars.length > 0) {
+          sub.textContent = `${pendingCars.length} car${pendingCars.length === 1 ? '' : 's'} not synced yet`;
+        } else {
+          sub.textContent = 'All cars are backed up in Cloudflare.';
+        }
+      }
+
+      if (errEl) {
+        if (_lastCloudSyncError && status !== 'syncing') {
+          errEl.textContent = _lastCloudSyncError;
+          errEl.classList.remove('hidden');
+        } else {
+          errEl.classList.add('hidden');
+        }
+      }
+
+      if (retryBtn) {
+        retryBtn.disabled = status === 'syncing';
+        retryBtn.textContent = status === 'syncing' ? 'Syncing…' : 'Retry Sync Now';
+        retryBtn.classList.toggle('opacity-50', status === 'syncing');
+      }
+
+      if (listEl) {
+        const rows = [];
+        syncingCars.forEach(c => {
+          rows.push(`
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-cyan-500/10 border border-cyan-400/25">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">${c.year || ''} ${c.name || 'Car'}</p>
+                <p class="text-[10px] text-cyan-300">${c.image ? 'Uploading car + photo…' : 'Uploading specs…'}</p>
+              </div>
+              <span class="shrink-0 text-[10px] font-bold uppercase text-cyan-300 animate-pulse">Syncing</span>
+            </div>`);
+        });
+        pendingCars.forEach(c => {
+          rows.push(`
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/5 border border-white/10">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">${c.year || ''} ${c.name || 'Car'}</p>
+                <p class="text-[10px] text-slate-400">${c.image ? 'Waiting to upload' : 'No photo saved'}</p>
+              </div>
+              <span class="shrink-0 text-[10px] font-bold uppercase text-rose-300">Pending</span>
+            </div>`);
+        });
+        listEl.innerHTML = rows.length > 0
+          ? rows.join('')
+          : `<p class="text-center text-xs text-slate-400 py-6">No out-of-sync cars found.</p>`;
+      }
+    }
+
+    async function handleCloudSyncPillClick() {
+      const status = getCloudSyncStatus();
+      if (status === 'synced') {
+        showToast('Re-syncing garage with Cloudflare…', 'bg-cyan-400');
+        const ok = await cloudSyncPush({ replaceAll: false, waitForIdle: true });
+        if (ok) await cloudSyncPull({ pushAfter: false });
+        showToast(
+          ok ? `Backup verified — all ${state.garage.length} cars synced!` : `Sync failed: ${_lastCloudSyncError || 'check connection'}`,
+          ok ? 'bg-emerald-400' : 'bg-amber-400'
+        );
+        updateCloudSyncPillUI();
+        return;
+      }
+      renderSyncStatusModal();
+      openModal('modal-sync-status');
+    }
+
+    async function retryCloudSyncFromModal() {
+      if (!getCloudToken()) {
+        closeModal('modal-sync-status');
+        openGoogleSignIn();
+        return;
+      }
+      _lastCloudSyncError = '';
+      updateCloudSyncPillUI();
+      const ok = await cloudSyncPush({ replaceAll: false, waitForIdle: true });
+      updateCloudSyncPillUI();
+      if (ok) {
+        showToast(`All ${state.garage.length} cars synced to Cloudflare!`, 'bg-emerald-400');
+        setTimeout(() => closeModal('modal-sync-status'), 600);
+      }
+    }
 
     function getCloudToken() {
       try { return localStorage.getItem(CLOUD_TOKEN_KEY) || ''; } catch (e) { return ''; }
@@ -4276,8 +4431,9 @@
 
     async function cloudSyncPull({ pushAfter = false } = {}) {
       const token = getCloudToken();
-      if (!state.user || state.user.isGuest || !token || _cloudSyncInFlight) return false;
+      if (!state.user || state.user.isGuest || !token || _cloudSyncInFlight) { updateCloudSyncPillUI(); return false; }
       _cloudSyncInFlight = true;
+      updateCloudSyncPillUI();
       try {
         const res = await fetch('/api/sync/pull', {
           headers: { Authorization: `Bearer ${token}` }
@@ -4294,6 +4450,9 @@
 
         // Merge garage cars by uid (never wipe local cars on first connect)
         const remoteCars = Array.isArray(data.garage) ? data.garage : [];
+        _cloudSyncEverPulled = true;
+        _syncedCarUids = new Set(remoteCars.filter(c => c && c.uid).map(c => c.uid));
+        saveSyncedCarUids();
         const localCars = Array.isArray(state.garage) ? state.garage : [];
         const byUid = new Map();
         for (const c of remoteCars) { if (c && c.uid) byUid.set(c.uid, applyCustomCarRules(c)); }
@@ -4353,6 +4512,8 @@
           showToast(`Synced ${state.garage.length - prevCount} car${state.garage.length - prevCount === 1 ? '' : 's'} from cloud!`, 'bg-emerald-400');
         }
         _cloudSyncInFlight = false;
+        _lastCloudSyncError = '';
+        updateCloudSyncPillUI();
         if (pushAfter) cloudSyncPush({ replaceAll: false });
         return true;
       } catch (e) {
@@ -4393,8 +4554,11 @@
           _cloudSyncInFlight = false;
           return true;
         }
+        updateCloudSyncPillUI();
         for (let i = 0; i < allCars.length; i += CHUNK) {
           const slice = allCars.slice(i, i + CHUNK);
+          _syncingCarUids = new Set(slice.filter(c => c && c.uid).map(c => c.uid));
+          updateCloudSyncPillUI();
           const res = await fetch('/api/sync/push', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -4408,11 +4572,19 @@
           if (!res.ok) {
             const d = await res.json().catch(() => ({}));
             _lastCloudSyncError = d.error || `HTTP ${res.status} on batch ${Math.floor(i / CHUNK) + 1}`;
+            _syncingCarUids.clear();
             _cloudSyncInFlight = false;
+            updateCloudSyncPillUI();
             return false;
           }
+          slice.forEach(c => { if (c && c.uid) _syncedCarUids.add(c.uid); });
+          saveSyncedCarUids();
+          _syncingCarUids.clear();
+          updateCloudSyncPillUI();
         }
+        _lastCloudSyncError = '';
         _cloudSyncInFlight = false;
+        updateCloudSyncPillUI();
         return true;
       } catch (e) {
         _lastCloudSyncError = String((e && e.message) || 'Network error');
@@ -8294,6 +8466,10 @@
       clearTimeout(_cloudSyncTimer);
       _cloudSyncHydrated = false;
       setCloudToken('');
+      _syncedCarUids.clear();
+      _syncingCarUids.clear();
+      _cloudSyncEverPulled = false;
+      _lastCloudSyncError = '';
       if (state.user && state.user.email && Array.isArray(state.garage) && state.garage.length > 0) {
         const key = garageKeyFor(state.user.email);
         idbSaveGarage(key, state.garage).catch(() => {});
@@ -8673,6 +8849,7 @@
         outEl.classList.add('hidden');
         inEl.classList.remove('hidden'); inEl.classList.add('flex');
         document.getElementById('profileName').textContent = state.user.name;
+        if (typeof updateCloudSyncPillUI === 'function') updateCloudSyncPillUI();
         document.getElementById('profileEmail').textContent = state.user.isGuest ? 'Saved locally on this device' : state.user.email;
         const upBtn = document.getElementById('guestUpgradeBtn'); if (upBtn) upBtn.classList.toggle('hidden', !state.user.isGuest);
         const hintEl = document.getElementById('backupHintText');
@@ -12378,6 +12555,23 @@
         <button type="button" class="mh-tab" data-mhf="pink" onclick="setMatchHistoryFilter('pink')">Pink Slips</button>
       </div>
       <div id="mhFullList" class="space-y-3"></div>
+    </div>
+  </div>
+
+
+  <!-- Cloud Sync Status Modal (v30.11) -->
+  <div id="modal-sync-status" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" onclick="if(event.target===this)closeModal('modal-sync-status')">
+    <div class="glass w-full max-w-sm rounded-3xl p-5 border border-white/15 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">Cloud Sync Status</h3>
+          <p id="syncModalSub" class="text-[11px] text-slate-400 mt-0.5">Checking status…</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-sync-status')" class="glass-pill w-8 h-8 rounded-full flex items-center justify-center text-slate-300 hover:text-white cursor-pointer">×</button>
+      </div>
+      <div id="syncModalError" class="hidden mb-3 px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-400/30 text-[11px] text-rose-200"></div>
+      <div id="syncModalList" class="max-h-64 overflow-y-auto space-y-2 pr-1"></div>
+      <button id="syncModalRetryBtn" type="button" onclick="retryCloudSyncFromModal()" class="mt-4 w-full py-2.5 rounded-xl text-xs font-bold bg-pink-500 hover:bg-pink-400 text-white transition cursor-pointer">Retry Sync Now</button>
     </div>
   </div>
 
