@@ -1,7 +1,5 @@
-const CACHE_NAME = 'waink-shell-v30.13';
-const ASSETS = [
-  '/',
-  '/index.html',
+const CACHE_NAME = 'waink-shell-v30.14';
+const STATIC_ICONS = [
   '/manifest.json',
   '/icon-192.png',
   '/icon-512.png',
@@ -11,7 +9,7 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ICONS)).catch(() => {})
   );
   self.skipWaiting();
 });
@@ -26,19 +24,23 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  const url = event.request.url || '';
-  if (event.request.method !== 'GET') return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = req.url || '';
+  // Never intercept cross-origin scripts/CDNs, APIs, audio, or HTML documents
   if (!url.startsWith(self.location.origin)) return;
   if (url.includes('/api/') || url.includes('/audio/')) return;
+  if (req.mode === 'navigate' || url.endsWith('/') || url.endsWith('/index.html')) return;
   event.respondWith(
-    fetch(event.request)
-      .then((res) => {
+    caches.match(req).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((res) => {
         if (res && res.ok) {
           const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
         }
         return res;
-      })
-      .catch(() => caches.match(event.request))
+      });
+    })
   );
 });
