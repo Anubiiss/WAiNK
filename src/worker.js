@@ -998,7 +998,7 @@ async function verifyGoogleToken(request, env) {
     const info = await resp.json();
     if (!info || !info.email) return null;
     if (info.email_verified !== 'true' && info.email_verified !== true) return null;
-    if (clientId && info.aud !== clientId) return null;
+    if (clientId && info.aud !== clientId) return { _error: 'Google Client ID mismatch (aud)' };
     return {
       email: String(info.email).toLowerCase().trim(),
       name: String(info.name || info.email.split('@')[0]).slice(0, 60),
@@ -1012,7 +1012,7 @@ async function verifyGoogleToken(request, env) {
 async function handleSyncPull(request, env) {
   if (!env.DB) return jsonResponse({ ok: false, error: 'D1 binding (DB) not configured yet.' }, 503);
   const user = await verifyGoogleToken(request, env);
-  if (!user) return jsonResponse({ ok: false, error: 'Unauthorized — please sign in with Google again.' }, 401);
+  if (!user || user._error) return jsonResponse({ ok: false, error: (user && user._error) || 'Token invalid/expired — sign in with Google again.' }, 401);
 
   try {
     const { results: carRows } = await env.DB
@@ -1058,7 +1058,7 @@ async function handleSyncPull(request, env) {
 async function handleSyncPush(request, env) {
   if (!env.DB) return jsonResponse({ ok: false, error: 'D1 binding (DB) not configured yet.' }, 503);
   const user = await verifyGoogleToken(request, env);
-  if (!user) return jsonResponse({ ok: false, error: 'Unauthorized — please sign in with Google again.' }, 401);
+  if (!user || user._error) return jsonResponse({ ok: false, error: (user && user._error) || 'Token invalid/expired — sign in with Google again.' }, 401);
 
   const body = await readJson(request);
   const now = Date.now();
@@ -1097,12 +1097,16 @@ async function handleSyncPush(request, env) {
         if (decoded && decoded.bytes.length < 2_500_000) {
           const ext = decoded.contentType.includes('png') ? 'png' : 'jpg';
           photoKey = `${userHash}/${uid}.${ext}`;
-          await env.PHOTOS.put(photoKey, decoded.bytes, {
-            httpMetadata: {
-              contentType: decoded.contentType,
-              cacheControl: 'public, max-age=31536000, immutable',
-            },
-          });
+          try {
+            await env.PHOTOS.put(photoKey, decoded.bytes, {
+              httpMetadata: {
+                contentType: decoded.contentType,
+                cacheControl: 'public, max-age=31536000, immutable',
+              },
+            });
+          } catch (r2Err) {
+            photoKey = null;
+          }
         }
       } else if (rawImg.startsWith('/api/sync/photo/')) {
         photoKey = decodeURIComponent(rawImg.slice('/api/sync/photo/'.length));
@@ -1155,7 +1159,7 @@ async function handleSyncPush(request, env) {
 
     return jsonResponse({ ok: true, count: incomingUids.size, serverTime: now });
   } catch (err) {
-    return jsonResponse({ ok: false, error: 'Cloud push failed.' }, 500);
+    return jsonResponse({ ok: false, error: 'Cloud push failed: ' + String((err && err.message) || err).slice(0, 140) }, 500);
   }
 }
 
