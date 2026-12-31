@@ -12147,7 +12147,7 @@
       } else {
         myTime = myTime || (raceMode === 'track' ? 42000 : 14000);
         rivalTime = rivalTime || (myTime + 350);
-        if (raceLocalProg >= 1 && !dragCrashForfeit) window._dragCrashForfeitFlag = false;
+        if (raceLocalProg >= 1) window._dragCrashForfeitFlag = false;
         won = window._dragCrashForfeitFlag ? false : (myTime <= rivalTime);
       }
       if (window._dragCrashForfeitFlag) {
